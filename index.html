@@ -582,7 +582,7 @@
 
         .value-box:hover,
         .value-box.is-highlighted {
-            background: linear-gradient(180deg, rgba(255, 190, 118, 0.52), rgba(255, 190, 118, 0.22));
+            background: linear-gradient(180deg, rgba(255, 190, 118, 0.12), rgba(255, 190, 118, 0.02));
             transform: scale(1.045);
             box-shadow: 0 0 28px rgba(255, 190, 118, 0.18);
             z-index: 2;
@@ -990,6 +990,7 @@
 
     <div class="ambient"></div>
     <div class="transition-overlay"></div>
+    <audio id="welcomeAudio" src="assets/media/audio/welcome_to.mp3" preload="auto"></audio>
 
     <main>
         <section class="stage" id="activationStage">
@@ -1377,6 +1378,7 @@
         const activationStage = document.getElementById("activationStage");
         const titleScreen = document.getElementById("titleScreen");
         const wizardScreen = document.getElementById("wizardScreen");
+        const welcomeAudio = document.getElementById("welcomeAudio");
         const bottomStatus = document.getElementById("bottomStatus");
         const scanPercent = document.getElementById("scanPercent");
         const progressFill = document.getElementById("progressFill");
@@ -1386,6 +1388,11 @@
         hand.addEventListener("click", () => {
             if (started) return;
             started = true;
+
+            // Unlock audio on first user gesture so browser won't block autoplay later
+            if (welcomeAudio) {
+                welcomeAudio.load();
+            }
 
             hand.classList.add("scanning");
             scanner.classList.add("scanning");
@@ -1425,9 +1432,13 @@
                 activationStage.style.opacity = "0";
                 activationStage.style.transform = "scale(.94)";
                 titleScreen.classList.add("show");
+                if (welcomeAudio) {
+                    welcomeAudio.currentTime = 0;
+                    welcomeAudio.play().catch(err => console.warn("Audio gagal diputar:", err));
+                }
             }, 2750);
 
-            // After Welcome -> Start Briefing Wizard
+            // After Welcome (5s voice + 0.45s breathing room) -> Start Briefing Wizard
             setTimeout(() => {
                 titleScreen.style.transition = "opacity .8s ease, transform .8s ease";
                 titleScreen.style.opacity = "0";
@@ -1437,7 +1448,7 @@
                     wizardScreen.classList.add("show");
                     startWizardAutoplay();
                 }, 650);
-            }, 6200);
+            }, 8200);
         });
 
         /**
@@ -1448,8 +1459,8 @@
         const dots = Array.from(document.querySelectorAll(".wizard-dot"));
         const goToPortalBtn = document.getElementById("goToPortalBtn");
         const portalCountdownEl = document.getElementById("portalCountdown");
-        const ITEM_HIGHLIGHT_MS = 2000;
-        const DEFAULT_SLIDE_MS = 4000;
+        const ITEM_HIGHLIGHT_MS = 3000;
+        const DEFAULT_SLIDE_MS = 5000;
         let currentSlide = 0;
         let autoplayTimer = null;
         let redirectInterval = null;
