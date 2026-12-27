@@ -13,10 +13,26 @@ const RFIDService = {
   lookup: function(rfidId) {
     const id = ValidationService.normalizeId(rfidId);
     ValidationService.requireValue(id, 'ID RFID kosong.');
-    const rfid = this.getById(id);
-    if (!rfid) throw new Error('RFID ' + id + ' belum terdaftar di sheet RFID.');
+
+    // PRIORITAS 1: Cek apakah RFID sudah pernah di-assign.
     const used = AssignmentService.findByRfid(id);
-    if (used) throw new Error('RFID ini sudah digunakan oleh ' + used.playerName + '.');
+    if (used) {
+      throw new Error(
+        'WRISTBAND ALREADY ASSIGNED: RFID ' +
+        id + ' sudah digunakan oleh ' +
+        used.playerName + '.'
+      );
+    }
+
+    // PRIORITAS 2: Jika belum digunakan, cek master RFID.
+    const rfid = this.getById(id);
+    if (!rfid) {
+      throw new Error(
+        'RFID ' + id + ' belum terdaftar di sheet RFID.'
+      );
+    }
+
     return rfid;
   }
+
 };
