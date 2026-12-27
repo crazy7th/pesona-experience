@@ -147,7 +147,7 @@ function scheduleCapture(){
 async function captureScan(){
  if(scanBusy || activeScreen!=='portal')return;
  const raw=$('rfidInput').value; clearInput();
- const id=String(raw||'').replace(/\s+/g,'').trim(); if(!id)return;
+ const id=String(raw||'').replace(/[\s\u0000-\u001F]+/g,'').trim(); if(!id)return;
  scanBusy=true; $('portalStatus').textContent='IDENTIFYING PLAYER...';
  try{
   const player=await api('lookupParticipant',{rfidId:id});
