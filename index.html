@@ -350,9 +350,7 @@
         // For GitHub Pages, set this to the full Netlify Function URL, e.g.
         // https://YOUR-SITE.netlify.app/.netlify/functions/api
         // For a site hosted on Netlify itself, keep the relative default.
-        // const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-        const API_URL =
-            'https://NAMA-SITE.netlify.app/.netlify/functions/api';
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         let data = { players: [], assignments: [], stats: { players: 0, assigned: 0, available: 0 } }, currentRfid = null, currentPlayer = null;
         let scanTimer = null, scanBusy = false, pendingScans = [], scanInFlight = false, lastScan = '', lastScanAt = 0, step = 'scan';
         const $ = id => document.getElementById(id);
