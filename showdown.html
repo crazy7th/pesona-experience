@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#140603">
     <title>Spirit of The Warrior · Final Showdown</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -43,9 +44,19 @@
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(ellipse at 50% 45%, rgba(168, 56, 18, .26), transparent 65%),
+                radial-gradient(ellipse at 50% 45%, rgba(168, 56, 18, .28), transparent 62%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .2), transparent 65%),
                 linear-gradient(160deg, #0f0402, #240a04 50%, #0d0302);
             z-index: 0;
+        }
+
+        #particles {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
         }
 
         /* Top minimal bar (keeps center of photo completely clean) */
@@ -85,6 +96,7 @@
             align-items: center;
             justify-content: center;
             padding: 18px;
+            perspective: 1400px;
         }
 
         /* 6x4 Jigsaw Board */
@@ -94,13 +106,26 @@
             max-width: 1280px;
             aspect-ratio: 3 / 2;
             max-height: calc(100vh - 36px);
-            border-radius: 22px;
+            border-radius: 24px;
             overflow: hidden;
             box-shadow:
-                0 30px 90px rgba(0, 0, 0, .75),
-                0 0 0 1px rgba(255, 190, 118, .28),
-                0 0 60px rgba(217, 83, 30, .18);
+                0 40px 110px rgba(0, 0, 0, .88),
+                0 0 0 1px rgba(255, 215, 165, .42),
+                0 0 80px rgba(217, 83, 30, .25),
+                inset 0 0 40px rgba(0, 0, 0, .55);
             background: #140704;
+            transform-style: preserve-3d;
+            transition: transform .18s ease-out, box-shadow .35s ease;
+        }
+
+        .board-wrap::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            pointer-events: none;
+            z-index: 15;
+            box-shadow: inset 0 1px 0 rgba(255, 240, 215, .36), inset 0 0 0 1px rgba(255, 190, 118, .16);
         }
 
         /* Subtle zone corner labels */
@@ -110,28 +135,94 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 5px 12px;
+            padding: 6px 14px;
             border-radius: 999px;
             font-family: "Orbitron", sans-serif;
             font-size: clamp(9px, 1vw, 12px);
             font-weight: 700;
             letter-spacing: .12em;
-            background: rgba(12, 4, 2, .78);
-            backdrop-filter: blur(6px);
+            background: rgba(12, 4, 2, .84);
+            backdrop-filter: blur(10px);
             border: 1px solid currentColor;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
             pointer-events: none;
-            transition: transform .4s ease, box-shadow .4s ease;
+            transition: transform .4s ease, box-shadow .4s ease, opacity .4s ease;
+        }
+
+        .zone-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 10px currentColor;
         }
 
         .zone-tag.done {
-            box-shadow: 0 0 20px currentColor;
-            transform: scale(1.06);
+            box-shadow: 0 0 24px currentColor, 0 8px 24px rgba(0, 0, 0, .45);
+            transform: scale(1.07);
         }
 
         .zone-tag.red { top: 12px; left: 12px; color: #ff5e57; }
         .zone-tag.yellow { top: 12px; right: 12px; color: #ffd32a; }
         .zone-tag.green { bottom: 12px; left: 12px; color: #0be881; }
         .zone-tag.blue { bottom: 12px; right: 12px; color: #38a3ff; }
+
+        /* Hide all corner zone tags when photo is fully revealed (clean big screen view) */
+        .board-wrap.all-done .zone-tag {
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+        }
+
+        /* Floating Standings Button (appears after all 24 pieces are open) */
+        .standings-btn {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 25;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(20, 8, 4, .88);
+            border: 1px solid rgba(255, 190, 118, .55);
+            color: #fff3e4;
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .14em;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+            backdrop-filter: blur(8px);
+            transition: transform .2s ease, background .2s ease;
+        }
+
+        .standings-btn.visible {
+            display: inline-flex;
+        }
+
+        .standings-btn:hover {
+            background: rgba(255, 190, 118, .22);
+            transform: scale(1.04);
+        }
+
+        /* Auto ambient light sweep across the board (for big screen without mouse) */
+        .board-glare {
+            position: absolute;
+            inset: -25%;
+            pointer-events: none;
+            z-index: 14;
+            opacity: 1;
+            background: linear-gradient(120deg, transparent 36%, rgba(255, 240, 215, .14) 50%, transparent 64%);
+            transform: translateX(-65%) rotate(8deg);
+            animation: autoSweep 7s ease-in-out infinite;
+        }
+
+        @keyframes autoSweep {
+            0%, 10% { transform: translateX(-65%) rotate(8deg); }
+            55%, 100% { transform: translateX(65%) rotate(8deg); }
+        }
 
         /* Puzzle SVG canvas */
         #puzzleSvg {
@@ -141,9 +232,13 @@
         }
 
         .puzzle-piece {
-            transition: opacity .65s cubic-bezier(.16, 1, .3, 1), filter .65s ease;
+            transition: opacity .65s cubic-bezier(.16, 1, .3, 1), filter .35s ease, transform .3s cubic-bezier(.16, 1, .3, 1);
             transform-box: fill-box;
             transform-origin: center;
+        }
+
+        .puzzle-piece:not(.revealed):hover {
+            filter: brightness(1.45) drop-shadow(0 0 14px rgba(255, 224, 185, .45));
         }
 
         .puzzle-piece .piece-cover {
@@ -182,8 +277,8 @@
             align-items: center;
             justify-content: center;
             padding: 24px;
-            background: radial-gradient(ellipse at 50% 45%, rgba(60, 18, 6, .76), rgba(10, 3, 2, .92) 75%);
-            backdrop-filter: blur(8px);
+            background: radial-gradient(ellipse at 50% 45%, rgba(45, 14, 6, .42), rgba(10, 3, 2, .68) 78%);
+            backdrop-filter: blur(2px);
             text-align: center;
         }
 
@@ -215,7 +310,7 @@
 
         .sim-panel {
             position: fixed;
-            bottom: 54px;
+            top: 52px;
             right: 16px;
             z-index: 25;
             display: none;
@@ -226,6 +321,7 @@
             background: rgba(18, 6, 3, .92);
             border: 1px solid rgba(255, 190, 118, .35);
             backdrop-filter: blur(10px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
         }
 
         .sim-panel.open { display: flex; }
@@ -282,24 +378,26 @@
 </head>
 
 <body>
+    <canvas id="particles"></canvas>
     <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID reader input">
     <div id="toast" role="status"></div>
 
     <!-- Main 6x4 Jigsaw Arena -->
-    <main class="stage">
+    <main class="stage" id="boardStage">
         <div class="board-wrap" id="boardWrap">
+            <div class="board-glare" id="boardGlare"></div>
             <!-- Corner Faction Tags (clear of photo center) -->
             <div class="zone-tag red" id="tag-MERAH">
-                <span>RED</span><span class="font-mono opacity-80" id="prog-MERAH">0/6</span>
+                <span class="zone-dot"></span><span>RED</span><span class="font-mono opacity-80" id="prog-MERAH">0/6</span>
             </div>
             <div class="zone-tag yellow" id="tag-KUNING">
-                <span>YELLOW</span><span class="font-mono opacity-80" id="prog-KUNING">0/6</span>
+                <span class="zone-dot"></span><span>YELLOW</span><span class="font-mono opacity-80" id="prog-KUNING">0/6</span>
             </div>
             <div class="zone-tag green" id="tag-HIJAU">
-                <span>GREEN</span><span class="font-mono opacity-80" id="prog-HIJAU">0/6</span>
+                <span class="zone-dot"></span><span>GREEN</span><span class="font-mono opacity-80" id="prog-HIJAU">0/6</span>
             </div>
             <div class="zone-tag blue" id="tag-BIRU">
-                <span>BLUE</span><span class="font-mono opacity-80" id="prog-BIRU">0/6</span>
+                <span class="zone-dot"></span><span>BLUE</span><span class="font-mono opacity-80" id="prog-BIRU">0/6</span>
             </div>
 
             <!-- Interactive SVG Jigsaw Board -->
@@ -309,16 +407,22 @@
 
     <!-- Grand Finale Leaderboard Overlay -->
     <section class="finale-overlay" id="finaleOverlay">
-        <div class="font-mono text-xs tracking-[.38em] text-[#ffbe76] uppercase mb-3">ONE TEAM · ONE SPIRIT</div>
-        <h2 class="text-4xl sm:text-6xl font-black tracking-wider mb-8" style="font-family:'Orbitron',sans-serif;">
-            FINAL STANDINGS
+        <div class="font-mono text-xs tracking-[.38em] text-[#ffbe76] uppercase mb-3 hidden">ONE TEAM · ONE SPIRIT</div>
+        <h2 class="text-4xl sm:text-6xl font-black tracking-wider mb-8 hidden" style="font-family:'Orbitron',sans-serif;">
+            FINAL
+            <br/>STANDINGS
         </h2>
         <div id="leaderboardList" class="w-full max-w-md flex flex-col gap-3 mb-8"></div>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap justify-center gap-3">
             <button id="viewPhotoBtn"
                 class="px-6 py-3 rounded-full border border-[#ffbe76]/50 bg-black/50 text-[#fff3e4] font-bold tracking-[.14em] text-xs cursor-pointer"
                 style="font-family:'Orbitron',sans-serif;">
                 VIEW PHOTO
+            </button>
+            <button id="viewRecapBtn"
+                class="px-6 py-3 rounded-full border border-[#ffbe76]/60 bg-[#ffbe76] text-[#1a0702] font-bold tracking-[.14em] text-xs cursor-pointer"
+                style="font-family:'Orbitron',sans-serif;">
+                RECAP STAGES
             </button>
             <button id="resetBtn"
                 class="px-6 py-3 rounded-full border border-[#ffbe76]/60 bg-[#ffbe76] text-[#1a0702] font-bold tracking-[.14em] text-xs cursor-pointer"
@@ -327,6 +431,9 @@
             </button>
         </div>
     </section>
+
+    <!-- Standings Button (shown when photo is fully revealed so MC can reopen winners anytime) -->
+    <button class="standings-btn" id="standingsBtn" type="button">🏆 STANDINGS</button>
 
     <!-- Simulation Panel -->
     <button class="sim-toggle" id="simToggle" type="button">TEST / SIM</button>
@@ -352,10 +459,10 @@
         const PIECE_H = 800 / ROWS;  // 200
 
         const FACTIONS = {
-            MERAH: { name: 'RED NINJA', color: '#ff5e57', dark: '#360c10' },
-            KUNING: { name: 'YELLOW NINJA', color: '#ffd32a', dark: '#332606' },
-            HIJAU: { name: 'GREEN NINJA', color: '#0be881', dark: '#072e1d' },
-            BIRU: { name: 'BLUE NINJA', color: '#38a3ff', dark: '#081f3d' }
+            MERAH: { name: 'RED NINJA', color: '#ff5e57', dark: '#541219', deep: '#24070a' },
+            KUNING: { name: 'YELLOW NINJA', color: '#ffd32a', dark: '#4f3a0b', deep: '#211704' },
+            HIJAU: { name: 'GREEN NINJA', color: '#0be881', dark: '#0d472e', deep: '#051f14' },
+            BIRU: { name: 'BLUE NINJA', color: '#38a3ff', dark: '#0e3263', deep: '#06152b' }
         };
 
         /**
@@ -527,6 +634,7 @@
 
             document.getElementById('boardWrap').classList.remove('all-done');
             document.getElementById('finaleOverlay').classList.remove('show');
+            document.getElementById('standingsBtn').classList.remove('visible');
 
             // Alternating tabs for a balanced jigsaw grid
             const hTabs = Array.from({ length: ROWS - 1 }, (_, r) =>
@@ -542,6 +650,23 @@
 
             // Shared defs with the group photo and clip paths
             const defs = document.createElementNS(ns, 'defs');
+            Object.entries(FACTIONS).forEach(([key, f]) => {
+                const grad = document.createElementNS(ns, 'linearGradient');
+                grad.setAttribute('id', `cover-grad-${key}`);
+                grad.setAttribute('x1', '0');
+                grad.setAttribute('y1', '0');
+                grad.setAttribute('x2', '1');
+                grad.setAttribute('y2', '1');
+                const s1 = document.createElementNS(ns, 'stop');
+                s1.setAttribute('offset', '0%');
+                s1.setAttribute('stop-color', f.dark);
+                const s2 = document.createElementNS(ns, 'stop');
+                s2.setAttribute('offset', '100%');
+                s2.setAttribute('stop-color', f.deep);
+                grad.appendChild(s1);
+                grad.appendChild(s2);
+                defs.appendChild(grad);
+            });
             const piecesGroup = document.createElementNS(ns, 'g');
             svg.appendChild(defs);
             svg.appendChild(piecesGroup);
@@ -586,10 +711,10 @@
                     // Opaque cover layer shown before unlock
                     const cover = document.createElementNS(ns, 'path');
                     cover.setAttribute('d', pathD);
-                    cover.setAttribute('fill', f.dark);
+                    cover.setAttribute('fill', `url(#cover-grad-${teamKey})`);
                     cover.setAttribute('stroke', f.color);
-                    cover.setAttribute('stroke-opacity', '0.35');
-                    cover.setAttribute('stroke-width', '2');
+                    cover.setAttribute('stroke-opacity', '0.5');
+                    cover.setAttribute('stroke-width', '2.2');
                     cover.setAttribute('class', 'piece-cover');
                     g.appendChild(cover);
 
@@ -645,28 +770,55 @@
 
             if (total === 24) {
                 document.getElementById('boardWrap').classList.add('all-done');
+                document.getElementById('standingsBtn').classList.add('visible');
                 setTimeout(showFinale, 1500);
             }
+        }
+
+        function fireChampionConfetti() {
+            if (typeof confetti !== 'function') return;
+            const colors = ['#ffbe76', '#ffd32a', '#fff3e4', '#ff5e57', '#38a3ff', '#0be881'];
+            confetti({
+                particleCount: 90,
+                spread: 75,
+                origin: { y: 0.62 },
+                colors
+            });
+            setTimeout(() => {
+                confetti({ particleCount: 55, angle: 60, spread: 58, origin: { x: 0.08, y: 0.72 }, colors });
+                confetti({ particleCount: 55, angle: 120, spread: 58, origin: { x: 0.92, y: 0.72 }, colors });
+            }, 260);
         }
 
         function showFinale() {
             const list = document.getElementById('leaderboardList');
             list.innerHTML = '';
+            const medals = ['🏆', '🥈', '🥉', '#4'];
             finishOrder.forEach((teamKey, idx) => {
                 const f = FACTIONS[teamKey];
+                const isChamp = idx === 0;
                 const row = document.createElement('div');
-                row.className = 'flex items-center justify-between px-5 py-4 rounded-xl border bg-black/55';
-                row.style.borderColor = f.color + '88';
+                row.className = isChamp
+                    ? 'flex items-center justify-between px-6 py-5 rounded-2xl border-2 bg-black/90 shadow-2xl scale-105 mb-1 backdrop-blur-md'
+                    : 'flex items-center justify-between px-5 py-3.5 rounded-xl border bg-white/15 backdrop-blur-md';
+                row.style.borderColor = isChamp ? '#ffd32a' : f.color + '88';
+                if (isChamp) {
+                    row.style.boxShadow = `0 0 38px ${f.color}55, 0 12px 32px rgba(0,0,0,0.65)`;
+                }
                 row.innerHTML = `
                     <div class="flex items-center gap-4">
-                        <span class="text-2xl font-black" style="font-family:'Orbitron',sans-serif; color:${f.color}">#${idx + 1}</span>
-                        <span class="text-lg font-bold tracking-wider" style="font-family:'Orbitron',sans-serif;">${f.name}</span>
+                        <span class="${isChamp ? 'text-3xl' : 'text-xl font-black'}" style="font-family:'Orbitron',sans-serif;">${medals[idx] || '#' + (idx + 1)}</span>
+                        <div class="flex flex-col text-left">
+                            ${isChamp ? '<span class="font-mono text-[9px] tracking-[.28em] text-[#ffd32a] uppercase">CHAMPION</span>' : ''}
+                            <span class="${isChamp ? 'text-xl font-black' : 'text-base font-bold'} tracking-wider text-white" style="font-family:'Orbitron',sans-serif;">${f.name}</span>
+                        </div>
                     </div>
-                    <span class="font-mono text-xs tracking-widest text-[#ffbe76]">6/6</span>
+                    <span class="font-mono ${isChamp ? 'text-sm font-bold text-[#ffd32a]' : 'text-xs text-[#fff3e4]/90'} tracking-widest">6/6</span>
                 `;
                 list.appendChild(row);
             });
             document.getElementById('finaleOverlay').classList.add('show');
+            fireChampionConfetti();
         }
 
         // RFID Listener
@@ -722,6 +874,13 @@
         document.getElementById('viewPhotoBtn').addEventListener('click', () => {
             document.getElementById('finaleOverlay').classList.remove('show');
         });
+        document.getElementById('viewRecapBtn').addEventListener('click', () => {
+            window.location.href = 'stages.html';
+        });
+        document.getElementById('standingsBtn').addEventListener('click', () => {
+            document.getElementById('finaleOverlay').classList.add('show');
+            fireChampionConfetti();
+        });
         document.addEventListener('keydown', e => {
             if (e.key.toLowerCase() === 's') simPanel.classList.toggle('open');
         });
@@ -730,7 +889,53 @@
         });
 
         initBoard();
-        window.addEventListener('load', focusReader);
+        window.addEventListener('load', () => {
+            focusReader();
+            drawParticles();
+            animateParticles();
+        });
+        window.addEventListener('resize', drawParticles);
+
+        // Warm Ember Ambient Particles (synced with portal.html)
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function drawParticles() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = innerWidth, h = innerHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            particles = Array.from({ length: Math.min(60, Math.floor(w * h / 22000)) }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                vx: (Math.random() - .5) * .2,
+                vy: -(Math.random() * .28 + .06),
+                r: Math.random() * 1.6 + .4,
+                a: Math.random() * .48 + .12
+            }));
+        }
+
+        function animateParticles() {
+            const w = innerWidth, h = innerHeight;
+            ctx.clearRect(0, 0, w, h);
+            for (const p of particles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+                if (p.x < 0) p.x = w;
+                if (p.x > w) p.x = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 190, 118, ${p.a})`;
+                ctx.fill();
+            }
+            requestAnimationFrame(animateParticles);
+        }
     </script>
 </body>
 
