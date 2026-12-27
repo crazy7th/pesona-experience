@@ -47,3 +47,67 @@ function repairInvalidRfid12739806() {
     return removed + ' record untuk RFID 12739806 dihapus. Gelang sekarang belum ter-assign.';
   } finally { lock.releaseLock(); }
 }
+
+function testDuplicateRfid() {
+  const ss = SpreadsheetService.getSpreadsheet();
+  const sheet = SpreadsheetService.getSheet(
+    APP_CONFIG.SHEETS.ASSIGNMENTS
+  );
+
+  const lastRow = sheet.getLastRow();
+
+  const rows = lastRow >= 2
+    ? sheet.getRange(2, 1, lastRow - 1, 5).getDisplayValues()
+    : [];
+
+  const targetRfids = ['12783216', '12739806'];
+
+  const result = {
+    spreadsheetName: ss.getName(),
+    spreadsheetId: ss.getId(),
+    sheetName: sheet.getName(),
+    totalRecords: rows.length,
+    duplicates: {}
+  };
+
+  targetRfids.forEach(id => {
+    const matches = rows.filter(row =>
+      ValidationService.normalizeId(row[3]) === id
+    );
+
+    result.duplicates[id] = {
+      count: matches.length,
+      records: matches
+    };
+  });
+
+  Logger.log(JSON.stringify(result, null, 2));
+
+  return result;
+}
+
+function testLookupExistingRfid() {
+  const testIds = ['12783216', '12739806'];
+
+  const results = testIds.map(function(id) {
+    try {
+      const result = RFIDService.lookup(id);
+
+      return {
+        rfid: id,
+        status: 'ALLOWED',
+        result: result
+      };
+
+    } catch (error) {
+      return {
+        rfid: id,
+        status: 'BLOCKED',
+        message: error.message
+      };
+    }
+  });
+
+  Logger.log(JSON.stringify(results, null, 2));
+  return results;
+}

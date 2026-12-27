@@ -1,7 +1,7 @@
 const APP_CONFIG = Object.freeze({
   APP_TITLE: 'RFID Player Assignment',
   // Isi dengan Spreadsheet ID jika project Apps Script tidak bound ke spreadsheet.
-  SPREADSHEET_ID: '',
+  SPREADSHEET_ID: '1Z0y4l-zUwm6sqKYzdMGAGceCWPwL-T1fjEX6mb6PGn4',
   SHEETS: { PLAYERS: 'Players', RFID: 'RFID', ASSIGNMENTS: 'Assignments' },
   HEADERS: {
     PLAYERS: ['player_id', 'player_name'],
