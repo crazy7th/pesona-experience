@@ -11,6 +11,7 @@ function doPost(e) {
     switch (action) {
       case 'getInitialData': data = AssignmentService.getInitialData(); break;
       case 'lookupRfid': data = RFIDService.lookup(payload.rfidId); break;
+      case 'lookupParticipant': data = ParticipantService.lookup(payload.rfidId); break;
       case 'assignRfid': data = AssignmentService.assign(payload.playerId, payload.rfidId); break;
       default: throw new Error('Action API tidak dikenal.');
     }

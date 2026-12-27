@@ -45,3 +45,12 @@ You confirmed RFID `12739806` belongs to neither of the two previously listed pl
 
 ## Important security note
 The Apps Script Web App endpoint is accessible according to its deployment access setting. Do not put secrets in `index.html`. Netlify environment variable stores the endpoint, but if the web app is public, the API itself is still callable by anyone who can reach it. For a real event, restrict access where practical and consider adding server-side request authentication/rate limiting.
+
+
+## 6. Participant experience
+- Open `participant.html` on the same Netlify site (for example `/participant.html`).
+- The participant flow is welcome hand activation → biometric-style intro → RFID portal → player card → automatic return to portal.
+- Add `ParticipantService.gs` to the Apps Script project and deploy a **new version**.
+- The page calls the `lookupParticipant` API action. It returns only `playerName`, `team`, and `zone`; the RFID ID is never rendered in the participant UI.
+- RFID IDs are normalized to a 10-digit string on the backend, so legacy assignment values missing leading zeroes match the 10-digit master RFID.
+- A wristband with no assignment or multiple assignment records is rejected with an operator-facing message rather than displaying an ambiguous player.
