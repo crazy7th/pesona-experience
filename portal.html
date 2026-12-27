@@ -206,45 +206,53 @@
             background-image: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 0);
             background-size: 14px 14px;
             opacity: .35;
-        /* Exclusive Faction Themes - Deep Metallic Jewel Palette */
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Exclusive Faction Themes - Glossy Rich Edition */
         .card.red {
-            --card-glow: rgba(215, 58, 73, .36);
-            --accent: #f0656a;
+            --card-glow: rgba(255, 72, 66, .48);
+            --accent: #ff6b6b;
             background:
-                radial-gradient(circle at 88% 12%, rgba(220, 68, 78, .32), transparent 44%),
-                radial-gradient(circle at 10% 90%, rgba(140, 22, 34, .28), transparent 45%),
-                linear-gradient(145deg, #2d0d12 0%, #160609 52%, #0c0305 100%);
-            border-color: rgba(240, 125, 130, .42);
+                linear-gradient(155deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .04) 24%, transparent 42%),
+                radial-gradient(circle at 82% 14%, rgba(255, 118, 108, .55), transparent 46%),
+                radial-gradient(circle at 15% 88%, rgba(190, 24, 38, .45), transparent 50%),
+                linear-gradient(145deg, #8f1622 0%, #4a0a12 52%, #240408 100%);
+            border-color: rgba(255, 158, 150, .58);
         }
 
         .card.blue {
-            --card-glow: rgba(66, 135, 245, .36);
-            --accent: #68a8ff;
+            --card-glow: rgba(56, 152, 255, .48);
+            --accent: #4db8ff;
             background:
-                radial-gradient(circle at 88% 12%, rgba(72, 145, 255, .30), transparent 44%),
-                radial-gradient(circle at 10% 90%, rgba(18, 56, 112, .28), transparent 45%),
-                linear-gradient(145deg, #0b1c36 0%, #060f1e 52%, #030811 100%);
-            border-color: rgba(125, 180, 255, .42);
+                linear-gradient(155deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .04) 24%, transparent 42%),
+                radial-gradient(circle at 82% 14%, rgba(105, 190, 255, .52), transparent 46%),
+                radial-gradient(circle at 15% 88%, rgba(24, 88, 190, .45), transparent 50%),
+                linear-gradient(145deg, #11478f 0%, #09244d 52%, #041024 100%);
+            border-color: rgba(145, 208, 255, .58);
         }
 
         .card.yellow {
-            --card-glow: rgba(218, 178, 86, .34);
-            --accent: #e5c16c;
+            --card-glow: rgba(255, 204, 51, .46);
+            --accent: #ffd94a;
             background:
-                radial-gradient(circle at 88% 12%, rgba(225, 185, 92, .26), transparent 44%),
-                radial-gradient(circle at 10% 90%, rgba(120, 88, 22, .26), transparent 45%),
-                linear-gradient(145deg, #261d0b 0%, #140f05 52%, #0b0802 100%);
-            border-color: rgba(235, 200, 120, .44);
+                linear-gradient(155deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .04) 24%, transparent 42%),
+                radial-gradient(circle at 82% 14%, rgba(255, 224, 110, .48), transparent 46%),
+                radial-gradient(circle at 15% 88%, rgba(178, 128, 18, .45), transparent 50%),
+                linear-gradient(145deg, #87620e 0%, #453106 52%, #1f1502 100%);
+            border-color: rgba(255, 226, 130, .62);
         }
 
         .card.green {
-            --card-glow: rgba(45, 190, 138, .32);
-            --accent: #4cd4a3;
+            --card-glow: rgba(34, 218, 138, .46);
+            --accent: #2ef29f;
             background:
-                radial-gradient(circle at 88% 12%, rgba(56, 202, 148, .25), transparent 44%),
-                radial-gradient(circle at 10% 90%, rgba(14, 92, 66, .28), transparent 45%),
-                linear-gradient(145deg, #0a241b 0%, #05140f 52%, #020b08 100%);
-            border-color: rgba(110, 218, 176, .42);
+                linear-gradient(155deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .04) 24%, transparent 42%),
+                radial-gradient(circle at 82% 14%, rgba(90, 240, 175, .48), transparent 46%),
+                radial-gradient(circle at 15% 88%, rgba(18, 138, 86, .45), transparent 50%),
+                linear-gradient(145deg, #106e4d 0%, #073827 52%, #031a12 100%);
+            border-color: rgba(130, 242, 192, .56);
         }
 
         .card-accent-bar {
