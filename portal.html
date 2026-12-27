@@ -455,7 +455,14 @@
                 <article id="playerCard" class="card red text-left">
                     <div class="relative z-10 flex items-center justify-between">
                         <div class="card-chip"></div>
-                        <div id="teamOrdinal" class="display text-4xl font-bold tracking-widest opacity-90">01</div>
+                        <div id="teamOrdinal" class="display text-4xl font-bold tracking-widest opacity-90 hidden">01</div>
+                        <div class="seal shrink-0">
+                            <svg viewBox="0 0 80 80" width="42" height="42" fill="none" stroke="rgba(255,240,215,0.9)"
+                                stroke-width="2.2">
+                                <path d="M40 8 64 21v26L40 72 16 47V21L40 8Z" />
+                                <path d="m28 40 8 8 17-19" />
+                            </svg>
+                        </div>
                     </div>
 
                     <div class="relative z-10 mt-10">
@@ -475,21 +482,13 @@
                             <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">RED NINJA
                             </div>
                             <div id="zoneName"
-                                class="font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">RED ZONE</div>
-                        </div>
-
-                        <div class="seal shrink-0">
-                            <svg viewBox="0 0 80 80" width="42" height="42" fill="none" stroke="rgba(255,240,215,0.9)"
-                                stroke-width="2.2">
-                                <path d="M40 8 64 21v26L40 72 16 47V21L40 8Z" />
-                                <path d="m28 40 8 8 17-19" />
-                            </svg>
+                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">RED ZONE</div>
                         </div>
                     </div>
                 </article>
             </div>
 
-            <div class="mt-9">
+            <div class="mt-9 hidden">
                 <div id="direction" class="display text-3xl sm:text-5xl font-bold glow">RED ZONE</div>
             </div>
 
