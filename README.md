@@ -54,3 +54,10 @@ The Apps Script Web App endpoint is accessible according to its deployment acces
 - The page calls the `lookupParticipant` API action. It returns only `playerName`, `team`, and `zone`; the RFID ID is never rendered in the participant UI.
 - RFID IDs are normalized to a 10-digit string on the backend, so legacy assignment values missing leading zeroes match the 10-digit master RFID.
 - A wristband with no assignment or multiple assignment records is rejected with an operator-facing message rather than displaying an ambiguous player.
+
+
+## Participant experience (separated pages)
+- `welcome.html`: minimal editorial welcome screen inspired by the supplied Spirit of the Warrior reference. A large hand silhouette triggers a visible biometric-style scan animation, then reveals "WELCOME TO TEAM WORK PROGRAM" and "Spirit of the Warrior".
+- `portal.html`: separate RFID portal page. The reader is handled in the background; RFID is never shown to participants. Successful scans reveal the assigned player's faction card and zone.
+- `participant.html` redirects to `welcome.html` for backward compatibility.
+- The welcome page transitions automatically to `portal.html` after the title reveal.
