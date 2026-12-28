@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071329">
+  <title>The Great Draw · Spirit of The Warrior</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #06101f;
+      --panel: #0b1b31;
+      --panel2: #102640;
+      --line: rgba(123, 190, 220, .18);
+      --cyan: #65eaff;
+      --muted: #91a9c2;
+      --white: #f4fbff;
+      --red: #f04b5b;
+      --blue: #3998f4;
+      --yellow: #f5c84b;
+      --green: #32c98b;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--white);
+      font-family: Inter, system-ui, sans-serif
+    }
+
+    body {
+      min-height: 100svh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 50% -15%, rgba(22, 113, 155, .28), transparent 48%),
+        radial-gradient(ellipse at 5% 85%, rgba(12, 63, 105, .18), transparent 35%),
+        linear-gradient(145deg, #071326, #050b16 70%);
+    }
+
+    body:before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .16;
+      background-image: linear-gradient(rgba(92, 191, 220, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(92, 191, 220, .12) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, black, transparent 88%);
+    }
+
+    button {
+      font: inherit
+    }
+
+    .shell {
+      position: relative;
+      width: min(1500px, 100%);
+      margin: auto;
+      padding: clamp(16px, 2.4vw, 34px);
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(16px, 2vh, 24px)
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 15px
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(101, 234, 255, .55);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: var(--cyan);
+      font: 900 23px "Barlow Condensed";
+      box-shadow: 0 0 22px rgba(101, 234, 255, .12), inset 0 0 18px rgba(101, 234, 255, .08)
+    }
+
+    .brand-copy strong {
+      display: block;
+      font: 800 16px "Barlow Condensed";
+      letter-spacing: 2px
+    }
+
+    .brand-copy span {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 2.2px;
+      margin-top: 2px
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #b8d2e4;
+      font-size: 10px;
+      letter-spacing: 1.7px;
+      font-weight: 800;
+      border: 1px solid var(--line);
+      background: rgba(10, 29, 49, .7);
+      border-radius: 999px;
+      padding: 9px 13px
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green)
+    }
+
+    .hero {
+      text-align: center;
+      padding: clamp(4px, 1vh, 12px) 0 0
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      text-transform: uppercase
+    }
+
+    h1 {
+      font: 900 clamp(42px, 7vw, 88px)/.88 "Barlow Condensed", sans-serif;
+      letter-spacing: 1px;
+      margin: 12px 0 9px;
+      text-transform: uppercase;
+      text-shadow: 0 0 35px rgba(63, 212, 245, .13)
+    }
+
+    h1 span {
+      color: var(--cyan)
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: clamp(10px, 1.2vw, 13px);
+      letter-spacing: 2.2px;
+      text-transform: uppercase
+    }
+
+    .stage {
+      position: relative;
+      overflow: hidden;
+      min-height: 190px;
+      border: 1px solid rgba(101, 234, 255, .23);
+      border-radius: 20px;
+      background: linear-gradient(125deg, rgba(14, 39, 64, .94), rgba(7, 20, 37, .96));
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .22), inset 0 0 55px rgba(30, 142, 178, .06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px
+    }
+
+    .stage:before,
+    .stage:after {
+      content: "";
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-color: var(--cyan);
+      opacity: .55;
+      pointer-events: none
+    }
+
+    .stage:before {
+      top: 12px;
+      left: 12px;
+      border-top: 2px solid;
+      border-left: 2px solid
+    }
+
+    .stage:after {
+      bottom: 12px;
+      right: 12px;
+      border-bottom: 2px solid;
+      border-right: 2px solid
+    }
+
+    .stage-inner {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      width: 100%
+    }
+
+    .stage-kicker {
+      color: #77b9d0;
+      font-size: 10px;
+      letter-spacing: 3px;
+      font-weight: 800;
+      text-transform: uppercase
+    }
+
+    .stage-title {
+      font: 800 clamp(26px, 4vw, 48px)/1 "Barlow Condensed";
+      margin: 10px 0 7px;
+      letter-spacing: 1px
+    }
+
+    .stage-note {
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .shuffle-visual {
+      display: none;
+      margin: 0 auto 12px;
+      width: 64px;
+      height: 64px;
+      position: relative
+    }
+
+    .shuffle-visual i {
+      position: absolute;
+      inset: 8px;
+      border: 2px solid var(--cyan);
+      border-radius: 13px;
+      box-shadow: 0 0 22px rgba(101, 234, 255, .22);
+      animation: flip .65s ease-in-out infinite alternate
+    }
+
+    .shuffle-visual i:nth-child(2) {
+      transform: rotate(45deg);
+      opacity: .5;
+      animation-delay: -.3s
+    }
+
+    .shuffle-visual i:nth-child(3) {
+      transform: rotate(90deg);
+      opacity: .25;
+      animation-delay: -.15s
+    }
+
+    @keyframes flip {
+      from {
+        transform: rotate(0) scale(.75)
+      }
+
+      to {
+        transform: rotate(180deg) scale(1.05)
+      }
+    }
+
+    .rolling-name {
+      min-height: 30px;
+      color: var(--cyan);
+      font: 700 clamp(20px, 3vw, 32px) "Barlow Condensed";
+      letter-spacing: 2px;
+      margin-top: 10px
+    }
+
+    .progress-wrap {
+      width: min(500px, 90%);
+      margin: 18px auto 0
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      color: #8ca9bd;
+      font-size: 10px;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      margin-bottom: 7px
+    }
+
+    .progress-track {
+      height: 5px;
+      border-radius: 99px;
+      background: #18334b;
+      overflow: hidden
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #1ca9d2, var(--cyan));
+      box-shadow: 0 0 14px var(--cyan);
+      transition: width .25s ease
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 14px 25px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      transition: transform .18s, filter .18s, opacity .18s
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.1)
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    .btn-primary {
+      color: #04121d;
+      background: linear-gradient(110deg, #55dff4, #8bf4ff);
+      box-shadow: 0 8px 28px rgba(52, 211, 238, .2)
+    }
+
+    .btn-secondary {
+      color: #c4d9e8;
+      background: #122a42;
+      border: 1px solid rgba(130, 190, 215, .24)
+    }
+
+    .summary {
+      display: flex;
+      justify-content: center;
+      gap: clamp(12px, 3vw, 38px);
+      flex-wrap: wrap;
+      color: #8ca9bd;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase
+    }
+
+    .summary strong {
+      color: #f4fbff;
+      font-size: 15px;
+      margin-right: 5px
+    }
+
+    .factions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 13px;
+      flex: 1;
+      align-content: start
+    }
+
+    .faction {
+      --accent: var(--cyan);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+      border-radius: 14px;
+      background: linear-gradient(160deg, rgba(15, 37, 59, .96), rgba(7, 19, 34, .98));
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .faction:before {
+      content: "";
+      height: 4px;
+      background: var(--accent);
+      box-shadow: 0 0 18px var(--accent)
+    }
+
+    .faction-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 13px 13px 10px;
+      border-bottom: 1px solid rgba(150, 190, 210, .1)
+    }
+
+    .faction-name {
+      font: 800 clamp(16px, 2vw, 23px)/1 "Barlow Condensed";
+      letter-spacing: 1px
+    }
+
+    .faction-symbol {
+      width: 27px;
+      height: 27px;
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font: 800 14px "Barlow Condensed"
+    }
+
+    .faction-count {
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      white-space: nowrap
+    }
+
+    .member-list {
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #31516a transparent
+    }
+
+    .member {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border: 1px solid rgba(155, 196, 215, .1);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, .035);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .3px;
+      animation: memberIn .38s cubic-bezier(.2, .8, .2, 1) both
+    }
+
+    .member:before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 9px var(--accent);
+      flex: none
+    }
+
+    .member .pid {
+      margin-left: auto;
+      color: #6f8ba1;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 1px
+    }
+
+    @keyframes memberIn {
+      from {
+        opacity: 0;
+        transform: translateY(9px) scale(.97);
+        filter: blur(4px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+        filter: none
+      }
+    }
+
+    .faction.active {
+      box-shadow: 0 0 0 1px var(--accent), 0 0 32px color-mix(in srgb, var(--accent) 20%, transparent)
+    }
+
+    .faction.active .faction-head {
+      background: color-mix(in srgb, var(--accent) 10%, transparent)
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #58758b;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border-top: 1px solid var(--line);
+      padding-top: 12px
+    }
+
+    .footer strong {
+      color: #91b2c8;
+      font-weight: 700
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(2, 8, 16, .82);
+      backdrop-filter: blur(12px)
+    }
+
+    .overlay.show {
+      display: grid
+    }
+
+    .reveal-card {
+      width: min(520px, 94vw);
+      border: 1px solid rgba(101, 234, 255, .45);
+      border-radius: 18px;
+      background: linear-gradient(145deg, #102a44, #071426);
+      padding: clamp(24px, 5vw, 42px);
+      text-align: center;
+      box-shadow: 0 20px 90px rgba(0, 0, 0, .5), 0 0 50px rgba(52, 211, 238, .12);
+      animation: pop .35s cubic-bezier(.2, .9, .3, 1) both
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: scale(.88) translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .reveal-label {
+      color: var(--cyan);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 3px
+    }
+
+    .reveal-name {
+      font: 900 clamp(38px, 8vw, 64px)/.95 "Barlow Condensed";
+      margin: 15px 0 18px;
+      text-transform: uppercase;
+      overflow-wrap: anywhere
+    }
+
+    .reveal-faction {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 16px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      color: #fff;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      font: 800 16px "Barlow Condensed";
+      letter-spacing: 1.5px
+    }
+
+    .reveal-faction:before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent)
+    }
+
+    .status-line {
+      min-height: 16px;
+      color: #86a6bb;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-top: 18px
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: 22px;
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      pointer-events: none;
+      background: #7f2430;
+      color: white;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 8px 30px #0008;
+      transition: .2s
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0)
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    @media (max-width:900px) {
+      .factions {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+      }
+
+      .member-list {
+        max-height: 190px
+      }
+    }
+
+    @media (max-width:560px) {
+      .shell {
+        padding: 14px;
+        gap: 14px
+      }
+
+      .live-pill {
+        font-size: 8px;
+        padding: 8px
+      }
+
+      .brand-copy span {
+        font-size: 7px
+      }
+
+      .stage {
+        min-height: 175px;
+        padding: 18px
+      }
+
+      .factions {
+        gap: 9px
+      }
+
+      .faction-head {
+        padding: 10px
+      }
+
+      .member-list {
+        padding: 7px;
+        max-height: 170px
+      }
+
+      .member {
+        font-size: 10px;
+        padding: 7px
+      }
+
+      .footer {
+        font-size: 8px
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      *,
+      *:before,
+      *:after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">SW</div>
+        <div class="brand-copy">
+          <strong>SPIRIT OF THE WARRIOR</strong>
+          <span>PESONA EXPERIENCE</span>
+        </div>
+      </div>
+      <div class="live-pill"><span class="live-dot"></span> FACTION ASSIGNMENT</div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Four factions · One destiny</div>
+      <h1>THE GREAT <span>DRAW</span></h1>
+      <div class="subtitle">Every warrior has a place. Discover yours.</div>
+    </section>
+
+    <section class="stage" aria-live="polite">
+      <div class="stage-inner">
+        <div class="shuffle-visual" id="shuffleVisual"><i></i><i></i><i></i></div>
+        <div class="stage-kicker" id="stageKicker">SYSTEM READY</div>
+        <div class="stage-title" id="stageTitle">THE FACTIONS AWAIT</div>
+        <div class="stage-note" id="stageNote">Participants are loaded from the official assignment records.</div>
+        <div class="rolling-name" id="rollingName"></div>
+        <div class="progress-wrap hidden" id="progressWrap">
+          <div class="progress-meta"><span id="progressLabel">DRAW PROGRESS</span><span id="progressCount">0 / 0</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="startBtn" disabled>LOADING PARTICIPANTS...</button>
+      <button class="btn btn-secondary hidden" id="replayBtn">REPLAY ANIMATION</button>
+      <button class="btn btn-secondary" id="refreshBtn">REFRESH DATA</button>
+    </div>
+
+    <div class="summary">
+      <span><strong id="totalCount">—</strong> PARTICIPANTS</span>
+      <span><strong id="revealedCount">0</strong> REVEALED</span>
+      <span><strong id="remainingCount">—</strong> REMAINING</span>
+    </div>
+
+    <section class="factions" id="factions">
+      <article class="faction" data-faction="RED NINJA" style="--accent:var(--red)">
+        <div class="faction-head">
+          <div class="faction-name">RED NINJA</div>
+          <div class="faction-symbol">R</div>
+        </div>
+        <div class="faction-count"><span class="count">0</span> WARRIORS</div>
+        <div class="member-list"></div>
+      </article>
+      <article class="faction" data-faction="BLUE NINJA" style="--accent:var(--blue)">
+        <div class="faction-head">
+          <div class="faction-name">BLUE NINJA</div>
+          <div class="faction-symbol">B</div>
+        </div>
+        <div class="faction-count"><span class="count">0</span> WARRIORS</div>
+        <div class="member-list"></div>
+      </article>
+      <article class="faction" data-faction="YELLOW NINJA" style="--accent:var(--yellow)">
+        <div class="faction-head">
+          <div class="faction-name">YELLOW NINJA</div>
+          <div class="faction-symbol">Y</div>
+        </div>
+        <div class="faction-count"><span class="count">0</span> WARRIORS</div>
+        <div class="member-list"></div>
+      </article>
+      <article class="faction" data-faction="GREEN NINJA" style="--accent:var(--green)">
+        <div class="faction-head">
+          <div class="faction-name">GREEN NINJA</div>
+          <div class="faction-symbol">G</div>
+        </div>
+        <div class="faction-count"><span class="count">0</span> WARRIORS</div>
+        <div class="member-list"></div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>POWER <strong>·</strong> TRUST <strong>·</strong> RESPECT</span>
+      <span id="dataStatus">CONNECTING TO ASSIGNMENT DATABASE</span>
+    </footer>
+  </main>
+
+  <div class="overlay" id="revealOverlay">
+    <div class="reveal-card" id="revealCard">
+      <div class="reveal-label">WARRIOR IDENTIFIED</div>
+      <div class="reveal-name" id="revealName">PARTICIPANT</div>
+      <div class="reveal-faction" id="revealFaction">RED NINJA</div>
+      <div class="status-line" id="revealStatus">YOUR FACTION HAS BEEN SELECTED</div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Uses the same Netlify proxy as the existing RFID frontend.
+    const API_URL = '/.netlify/functions/api';
+
+    const FACTION_ORDER = ['RED NINJA', 'BLUE NINJA', 'YELLOW NINJA', 'GREEN NINJA'];
+    const FACTION_COLORS = {
+      'RED NINJA': '#f04b5b',
+      'BLUE NINJA': '#3998f4',
+      'YELLOW NINJA': '#f5c84b',
+      'GREEN NINJA': '#32c98b'
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let sourceData = null;
+    let drawQueue = [];
+    let isDrawing = false;
+    let stopRequested = false;
+
+    function shuffleArray(items) {
+      const array = items.slice();
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function setStage(kicker, title, note) {
+      $('stageKicker').textContent = kicker;
+      $('stageTitle').textContent = title;
+      $('stageNote').textContent = note;
+    }
+
+    function showToast(message) {
+      const toast = $('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    async function fetchDrawData() {
+      $('startBtn').disabled = true;
+      $('startBtn').textContent = 'LOADING PARTICIPANTS...';
+      $('dataStatus').textContent = 'CONNECTING TO ASSIGNMENT DATABASE';
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'getDrawData' })
+        });
+
+        if (!response.ok) throw new Error('API request failed (' + response.status + ')');
+        const result = await response.json();
+        if (!result || result.success !== true || !result.data) {
+          throw new Error(result && result.error ? result.error : 'Unable to load assignment data.');
+        }
+
+        sourceData = normalizeDrawData(result.data);
+        resetBoard();
+        $('totalCount').textContent = sourceData.total;
+        $('remainingCount').textContent = sourceData.total;
+        $('dataStatus').textContent = 'DATABASE CONNECTED · ' + sourceData.total + ' RECORDS';
+        $('startBtn').disabled = sourceData.total === 0;
+        $('startBtn').textContent = sourceData.total ? 'START THE DRAW' : 'NO PARTICIPANTS FOUND';
+        setStage('SYSTEM READY', 'THE FACTIONS AWAIT', 'All existing assignments are loaded. Start the ceremony when ready.');
+      } catch (error) {
+        console.error(error);
+        $('dataStatus').textContent = 'DATABASE CONNECTION FAILED';
+        $('startBtn').disabled = true;
+        $('startBtn').textContent = 'CONNECTION ERROR';
+        setStage('CONNECTION ERROR', 'DATA UNAVAILABLE', 'Check the API connection, then refresh the page.');
+        showToast(error.message || 'Unable to load participants.');
+      }
+    }
+
+    function normalizeDrawData(data) {
+      if (!data.factions || typeof data.factions !== 'object') {
+        throw new Error('Invalid API response: factions are missing.');
+      }
+
+      const flattened = [];
+      FACTION_ORDER.forEach(faction => {
+        const list = data.factions[faction];
+        if (!Array.isArray(list)) throw new Error('Missing faction: ' + faction);
+
+        list.forEach(person => {
+          if (!person || !person.playerId || !person.playerName) {
+            throw new Error('Invalid participant record in ' + faction + '.');
+          }
+          flattened.push({
+            playerId: String(person.playerId),
+            playerName: String(person.playerName),
+            faction
+          });
+        });
+      });
+
+      if (Number(data.total) !== flattened.length) {
+        throw new Error('Participant total does not match faction records.');
+      }
+
+      return { total: flattened.length, participants: flattened };
+    }
+
+    function resetBoard() {
+      document.querySelectorAll('.faction').forEach(card => {
+        card.querySelector('.member-list').innerHTML = '';
+        card.querySelector('.count').textContent = '0';
+        card.classList.remove('active');
+      });
+      $('revealedCount').textContent = '0';
+      $('remainingCount').textContent = sourceData ? sourceData.total : '—';
+      $('progressWrap').classList.add('hidden');
+      $('progressFill').style.width = '0%';
+      $('rollingName').textContent = '';
+      $('shuffleVisual').style.display = 'none';
+      $('replayBtn').classList.add('hidden');
+      $('startBtn').classList.remove('hidden');
+      $('startBtn').disabled = !sourceData || sourceData.total === 0;
+      $('startBtn').textContent = 'START THE DRAW';
+      $('refreshBtn').disabled = false;
+    }
+
+    function updateProgress(done, total) {
+      $('revealedCount').textContent = done;
+      $('remainingCount').textContent = total - done;
+      $('progressCount').textContent = done + ' / ' + total;
+      $('progressFill').style.width = (total ? (done / total * 100) : 0) + '%';
+    }
+
+    function addParticipant(person) {
+      const card = document.querySelector('.faction[data-faction="' + person.faction + '"]');
+      if (!card) throw new Error('Faction card not found: ' + person.faction);
+
+      const member = document.createElement('div');
+      member.className = 'member';
+      const name = document.createElement('span');
+      name.textContent = person.playerName;
+      const id = document.createElement('span');
+      id.className = 'pid';
+      id.textContent = '#' + person.playerId;
+      member.append(name, id);
+      card.querySelector('.member-list').appendChild(member);
+      card.querySelector('.count').textContent =
+        card.querySelectorAll('.member').length;
+
+      card.classList.add('active');
+      setTimeout(() => card.classList.remove('active'), 650);
+    }
+
+    async function runDraw() {
+      if (!sourceData || isDrawing || sourceData.total === 0) return;
+      isDrawing = true;
+      stopRequested = false;
+      resetBoard();
+      $('startBtn').disabled = true;
+      $('refreshBtn').disabled = true;
+      $('progressWrap').classList.remove('hidden');
+      $('shuffleVisual').style.display = 'block';
+
+      // The assignment is never recalculated: only presentation order is shuffled.
+      drawQueue = shuffleArray(sourceData.participants);
+
+      setStage('PHASE 01 · RANDOMIZATION', 'SHUFFLING WARRIORS', 'Mixing the reveal order. Existing faction assignments remain unchanged.');
+      const previewNames = drawQueue.map(p => p.playerName);
+      const shuffleUntil = Date.now() + 3600;
+      let previewIndex = 0;
+      while (Date.now() < shuffleUntil) {
+        $('rollingName').textContent = previewNames[previewIndex % previewNames.length].toUpperCase();
+        previewIndex++;
+        await sleep(75);
+      }
+
+      $('shuffleVisual').style.display = 'none';
+      setStage('PHASE 02 · FACTION REVEAL', 'THE DRAW BEGINS', 'Watch each warrior discover their assigned faction.');
+      await sleep(650);
+
+      for (let i = 0; i < drawQueue.length; i++) {
+        if (stopRequested) break;
+        const person = drawQueue[i];
+
+        $('rollingName').textContent = person.playerName.toUpperCase();
+        $('stageKicker').textContent = 'PARTICIPANT ' + String(i + 1).padStart(2, '0');
+        $('stageTitle').textContent = 'FACTION REVEAL';
+        $('stageNote').textContent = 'A warrior has been assigned.';
+
+        $('revealName').textContent = person.playerName;
+        $('revealFaction').textContent = person.faction;
+        $('revealCard').style.setProperty('--accent', FACTION_COLORS[person.faction]);
+        $('revealStatus').textContent = 'YOUR FACTION HAS BEEN SELECTED';
+        $('revealOverlay').classList.add('show');
+
+        // Varied reveal time keeps the ceremony from feeling mechanical.
+        await sleep(650 + Math.floor(Math.random() * 420));
+        $('revealOverlay').classList.remove('show');
+
+        addParticipant(person);
+        updateProgress(i + 1, drawQueue.length);
+
+        await sleep(260 + Math.floor(Math.random() * 340));
+      }
+
+      $('revealOverlay').classList.remove('show');
+      $('shuffleVisual').style.display = 'none';
+      $('startBtn').classList.add('hidden');
+      $('replayBtn').classList.remove('hidden');
+      $('refreshBtn').disabled = false;
+      isDrawing = false;
+
+      if (!stopRequested) {
+        setStage('PHASE 03 · COMPLETE', 'FACTIONS ASSEMBLED', 'Every warrior has been revealed. The challenge begins now.');
+        $('rollingName').textContent = 'POWER · TRUST · RESPECT';
+      } else {
+        setStage('DRAW PAUSED', 'ANIMATION STOPPED', 'Replay the ceremony to reveal all participants again.');
+      }
+    }
+
+    $('startBtn').addEventListener('click', runDraw);
+    $('replayBtn').addEventListener('click', runDraw);
+    $('refreshBtn').addEventListener('click', async () => {
+      if (isDrawing) return;
+      await fetchDrawData();
+    });
+
+    fetchDrawData();
+  </script>
+</body>
+
+</html>

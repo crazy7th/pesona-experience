@@ -13,6 +13,7 @@ function doPost(e) {
       case 'lookupRfid': data = RFIDService.lookup(payload.rfidId); break;
       case 'lookupParticipant': data = ParticipantService.lookup(payload.rfidId); break;
       case 'assignRfid': data = AssignmentService.assign(payload.playerId, payload.rfidId); break;
+      case 'getDrawData': data = AssignmentService.getDrawData(); break;
       default: throw new Error('Action API tidak dikenal.');
     }
     return jsonOutput_({ success: true, data: data });
@@ -111,4 +112,18 @@ function testLookupExistingRfid() {
 
   Logger.log(JSON.stringify(results, null, 2));
   return results;
+}
+
+function testGetDrawData() {
+  try {
+    const result = AssignmentService.getDrawData();
+
+    Logger.log(JSON.stringify(result, null, 2));
+
+    return result;
+
+  } catch (error) {
+    Logger.log('ERROR: ' + error.message);
+    throw error;
+  }
 }
