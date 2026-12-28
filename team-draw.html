@@ -733,76 +733,102 @@
       return audioCtx;
     }
 
-    // Sound effect saat dadu berputar (ketukan/klik mengikuti ritme roll)
+    // Soft muted low thud saat dadu berputar (elegan, seperti ketukan kayu/drum lembut)
     function playDiceTick(ratio = 0) {
       try {
         const ctx = getAudioCtx();
         if (!ctx) return;
         const now = ctx.currentTime;
         const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
-        osc.type = 'triangle';
-        const baseFreq = 260 + ratio * 220;
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.045);
+
+        osc.type = 'sine';
+        const startFreq = 145 - ratio * 35; // 145Hz -> 110Hz (rendah & dalam)
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.065);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(320, now);
+
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-        osc.connect(gain);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+
+        osc.connect(filter);
+        filter.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.055);
+        osc.stop(now + 0.08);
       } catch (_) { }
     }
 
-    // Sound effect penutup saat DRAW COMPLETE
+    // Warm low chord saat DRAW COMPLETE (tenang & sinematik)
     function playDrawComplete() {
       try {
         const ctx = getAudioCtx();
         if (!ctx) return;
         const now = ctx.currentTime;
-        [523.25, 659.25, 783.99].forEach((freq, i) => {
-          const t = now + i * 0.07;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, now);
+        filter.connect(ctx.destination);
+
+        [196.0, 246.94, 293.66, 392.0].forEach((freq, i) => {
+          const t = now + i * 0.05;
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'sine';
+          osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, t);
           gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.exponentialRampToValueAtTime(0.06, t + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+          gain.gain.exponentialRampToValueAtTime(0.045, t + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
           osc.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(filter);
           osc.start(t);
-          osc.stop(t + 0.45);
+          osc.stop(t + 0.9);
         });
       } catch (_) { }
     }
 
-    // Sound effect "ting!" setiap kali peserta masuk ke faksinya
+    // Soft wooden pulse saat nama masuk ke tim (sangat halus, diberi jeda agar tidak ramai)
+    let lastAssignSoundAt = 0;
     function playAssignTing(faction) {
       try {
+        const nowMs = performance.now();
+        if (nowMs - lastAssignSoundAt < 180) return;
+        lastAssignSoundAt = nowMs;
+
         const ctx = getAudioCtx();
         if (!ctx) return;
         const now = ctx.currentTime;
         const pitchMap = {
-          'RED NINJA': 880,
-          'BLUE NINJA': 987.77,
-          'YELLOW NINJA': 1046.5,
-          'GREEN NINJA': 1174.66
+          'RED NINJA': 220,
+          'BLUE NINJA': 247,
+          'YELLOW NINJA': 262,
+          'GREEN NINJA': 294
         };
-        const freq = pitchMap[faction] || 987.77;
+        const freq = pitchMap[faction] || 247;
         const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
+
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.07);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(520, now);
+
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-        osc.connect(gain);
+        gain.gain.exponentialRampToValueAtTime(0.032, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+
+        osc.connect(filter);
+        filter.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.18);
+        osc.stop(now + 0.09);
       } catch (_) { }
     }
 
