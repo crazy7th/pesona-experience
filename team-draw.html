@@ -739,64 +739,27 @@
         const ctx = getAudioCtx();
         if (!ctx) return;
         const now = ctx.currentTime;
-
         const osc = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
 
-        // Pitch naik sedikit saat melambat agar terasa "menegangkan" sebelum berhenti
-        osc.type = 'triangle';
-        const fStart = 155 + ratio * 95;
-        osc.frequency.setValueAtTime(fStart, now);
-        osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
+        osc.type = 'sine';
+        const startFreq = 145 - ratio * 35; // 145Hz -> 110Hz (rendah & dalam)
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.065);
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(420 + ratio * 380, now);
+        filter.frequency.setValueAtTime(320, now);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.055 + ratio * 0.025, now + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
 
         osc.connect(filter);
         filter.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.07);
-      } catch (_) { }
-    }
-
-    function playDiceLand() {
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-
-        // Thud berhenti
-        const thud = ctx.createOscillator();
-        const thudGain = ctx.createGain();
-        thud.type = 'sine';
-        thud.frequency.setValueAtTime(125, now);
-        thud.frequency.exponentialRampToValueAtTime(42, now + 0.16);
-        thudGain.gain.setValueAtTime(0.0001, now);
-        thudGain.gain.exponentialRampToValueAtTime(0.11, now + 0.01);
-        thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-        thud.connect(thudGain);
-        thudGain.connect(ctx.destination);
-        thud.start(now);
-        thud.stop(now + 0.24);
-
-        // 1 "ding" lock halus sebagai ending roll
-        const ding = ctx.createOscillator();
-        const dingGain = ctx.createGain();
-        ding.type = 'sine';
-        ding.frequency.setValueAtTime(784, now + 0.03); // G5
-        dingGain.gain.setValueAtTime(0.0001, now + 0.03);
-        dingGain.gain.exponentialRampToValueAtTime(0.045, now + 0.045);
-        dingGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-        ding.connect(dingGain);
-        dingGain.connect(ctx.destination);
-        ding.start(now + 0.03);
-        ding.stop(now + 0.58);
+        osc.stop(now + 0.08);
       } catch (_) { }
     }
 
@@ -833,34 +796,39 @@
     function playAssignTing(faction) {
       try {
         const nowMs = performance.now();
-        if (nowMs - lastAssignSoundAt < 520) return; // jarang -> tidak berisik
+        if (nowMs - lastAssignSoundAt < 180) return;
         lastAssignSoundAt = nowMs;
 
         const ctx = getAudioCtx();
         if (!ctx) return;
         const now = ctx.currentTime;
-
         const pitchMap = {
-          'RED NINJA': 587.33,    // D5
-          'BLUE NINJA': 659.25,   // E5
-          'YELLOW NINJA': 783.99, // G5
-          'GREEN NINJA': 880.0    // A5
+          'RED NINJA': 220,
+          'BLUE NINJA': 220,
+          'YELLOW NINJA': 220,
+          'GREEN NINJA': 220
         };
-        const freq = pitchMap[faction] || 659.25;
-
+        const freq = pitchMap[faction] || 220;
         const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
+
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.07);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(520, now);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.026, now + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        gain.gain.exponentialRampToValueAtTime(0.032, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
 
-        osc.connect(gain);
+        osc.connect(filter);
+        filter.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.26);
+        osc.stop(now + 0.09);
       } catch (_) { }
     }
 
