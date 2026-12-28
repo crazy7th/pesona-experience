@@ -119,6 +119,7 @@
             display: grid;
             place-items: center;
             min-height: 0;
+            margin: 48px;
         }
 
         .scanner {
@@ -147,6 +148,7 @@
 
         /* TARGET HUD RINGS */
         .target-ring-outer {
+            scale: 1.7;
             position: absolute;
             z-index: 1;
             width: min(90vw, 440px);
@@ -159,6 +161,7 @@
         }
 
         .target-ring {
+            scale: 1.7;
             position: absolute;
             z-index: 1;
             width: min(72vw, 340px);
@@ -174,6 +177,7 @@
         }
 
         .target-crosshair {
+            scale: 1.7;
             position: absolute;
             z-index: 1;
             width: min(85vw, 400px);
@@ -207,6 +211,7 @@
         }
 
         .hand-svg {
+            scale: 1.7;
             position: relative;
             z-index: 2;
             width: min(92%, 380px);
@@ -1568,7 +1573,7 @@
         /**
          * Biometric Scanner Sequence -> Welcome -> Auto-Play Wizard
          */
-        const hand = document.getElementById("handButton");
+        const hand = document.getElementById("activationStage");
         const scanner = document.getElementById("scanner");
         const activationStage = document.getElementById("activationStage");
         const titleScreen = document.getElementById("titleScreen");
