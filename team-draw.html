@@ -735,33 +735,35 @@
 
     // Soft muted low thud saat dadu berputar (elegan, seperti ketukan kayu/drum lembut)
     function playDiceTick(ratio = 0) {
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
 
-        osc.type = 'sine';
-        const startFreq = 145 - ratio * 35; // 145Hz -> 110Hz (rendah & dalam)
-        osc.frequency.setValueAtTime(startFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(52, now + 0.065);
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
 
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(320, now);
+      // Pitch naik sedikit saat melambat agar terasa "menegangkan" sebelum berhenti
+      osc.type = 'triangle';
+      const fStart = 155 + ratio * 95;
+      osc.frequency.setValueAtTime(fStart, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
 
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420 + ratio * 380, now);
 
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.08);
-      } catch (_) { }
-    }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.055 + ratio * 0.025, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } catch (_) {}
+  }
 
     // Warm low chord saat DRAW COMPLETE (tenang & sinematik)
     function playDrawComplete() {
@@ -796,40 +798,35 @@
     function playAssignTing(faction) {
       try {
         const nowMs = performance.now();
-        if (nowMs - lastAssignSoundAt < 180) return;
+        if (nowMs - lastAssignSoundAt < 520) return; // jarang -> tidak berisik
         lastAssignSoundAt = nowMs;
 
         const ctx = getAudioCtx();
         if (!ctx) return;
         const now = ctx.currentTime;
-        const pitchMap = {
-          'RED NINJA': 220,
-          'BLUE NINJA': 247,
-          'YELLOW NINJA': 262,
-          'GREEN NINJA': 294
-        };
-        const freq = pitchMap[faction] || 247;
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
 
+        const pitchMap = {
+          'RED NINJA': 587.33,    // D5
+          'BLUE NINJA': 659.25,   // E5
+          'YELLOW NINJA': 783.99, // G5
+          'GREEN NINJA': 880.0    // A5
+        };
+        const freq = pitchMap[faction] || 659.25;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.07);
-
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(520, now);
 
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.032, now + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        gain.gain.exponentialRampToValueAtTime(0.026, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
 
-        osc.connect(filter);
-        filter.connect(gain);
+        osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.09);
-      } catch (_) { }
+        osc.stop(now + 0.26);
+      } catch (_) {}
     }
 
     function shuffleArray(items) {
