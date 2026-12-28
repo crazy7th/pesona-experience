@@ -725,103 +725,106 @@
     let ghostTimer = null;
     let audioCtx = null;
 
-    function getAudioCtx() {
+    let masterGain = null;
+
+    async function getAudioCtx() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
-      if (!audioCtx) audioCtx = new AudioContextClass();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
       return audioCtx;
     }
-
     // Soft muted low thud saat dadu berputar (elegan, seperti ketukan kayu/drum lembut)
     function playDiceTick(ratio = 0) {
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
 
-        osc.type = 'sine';
-        const startFreq = 145 - ratio * 35; // 145Hz -> 110Hz (rendah & dalam)
-        osc.frequency.setValueAtTime(startFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(52, now + 0.065);
+      // Klik mekanik tipis + body kayu supaya terdengar jelas tanpa menusuk
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const freq = 320 + ratio * 260;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.045);
 
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(320, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.14 + ratio * 0.06, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
 
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.08);
-      } catch (_) { }
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.06);
     }
 
-    // Warm low chord saat DRAW COMPLETE (tenang & sinematik)
     function playDrawComplete() {
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(900, now);
-        filter.connect(ctx.destination);
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
 
-        [196.0, 246.94, 293.66, 392.0].forEach((freq, i) => {
-          const t = now + i * 0.05;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.exponentialRampToValueAtTime(0.045, t + 0.06);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
-          osc.connect(gain);
-          gain.connect(filter);
-          osc.start(t);
-          osc.stop(t + 0.9);
-        });
-      } catch (_) { }
+      // Chime 100% yang lebih tegas (C5 - G5 - C6)
+      [523.25, 783.99, 1046.5].forEach((freq, i) => {
+        const t = now + i * 0.075;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + 0.58);
+      });
     }
 
     // Soft wooden pulse saat nama masuk ke tim (sangat halus, diberi jeda agar tidak ramai)
     let lastAssignSoundAt = 0;
+
     function playAssignTing() {
-      try {
-        const nowMs = performance.now();
-        if (nowMs - lastAssignSoundAt < 500) return;
-        lastAssignSoundAt = nowMs;
+      if (!audioCtx || !masterGain) return;
+      const nowMs = performance.now();
+      // 260ms cukup jarang agar tidak seperti slot, tapi tetap terdengar saat tim terisi
+      if (nowMs - lastAssignSoundAt < 260) return;
+      lastAssignSoundAt = nowMs;
 
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
+      const now = audioCtx.currentTime;
+      const baseFreq = 1046.5; // C6 - satu nada tetap
 
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
 
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(987.77, now); // 1 nada tetap (B5)
+      osc1.type = 'sine';
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(baseFreq, now);
+      osc2.frequency.setValueAtTime(baseFreq * 2, now); // overtone tipis biar berasa "ding"
 
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.03, now + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      const g2 = audioCtx.createGain();
+      g2.gain.value = 0.25;
 
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.3);
-        osc.onended = () => {
-          osc.disconnect();
-          gain.disconnect();
-        };
-      } catch (_) {}
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+      osc1.connect(gain);
+      osc2.connect(g2);
+      g2.connect(gain);
+      gain.connect(masterGain);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.28);
+      osc2.stop(now + 0.28);
     }
 
     function shuffleArray(items) {
