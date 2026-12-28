@@ -827,6 +827,53 @@
       osc2.stop(now + 0.28);
     }
 
+    function playBoardComplete() {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+
+      // 1. Sub-impact penutup (menandakan papan penuh)
+      const sub = audioCtx.createOscillator();
+      const subGain = audioCtx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(110, now);
+      sub.frequency.exponentialRampToValueAtTime(46, now + 0.35);
+
+      subGain.gain.setValueAtTime(0.0001, now);
+      subGain.gain.exponentialRampToValueAtTime(0.24, now + 0.015);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+      sub.connect(subGain);
+      subGain.connect(masterGain);
+      sub.start(now);
+      sub.stop(now + 0.7);
+
+      // 2. Final resolved chord (D4 - A4 - D5 - F#5) dengan fade-in halus
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(600, now);
+      lp.frequency.exponentialRampToValueAtTime(2200, now + 0.55);
+      lp.frequency.exponentialRampToValueAtTime(900, now + 1.8);
+      lp.connect(masterGain);
+
+      [293.66, 440.0, 587.33, 739.99].forEach((freq, idx) => {
+        const t = now + 0.04 + idx * 0.045;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(idx === 0 ? 0.14 : 0.09, t + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.65);
+
+        osc.connect(gain);
+        gain.connect(lp);
+        osc.start(t);
+        osc.stop(t + 1.72);
+      });
+    }
+
     function shuffleArray(items) {
       const array = items.slice();
       for (let i = array.length - 1; i > 0; i--) {
@@ -1002,6 +1049,7 @@
         await sleep(110);
       }
 
+      playBoardComplete();
       $('replayBtn').classList.remove('hidden');
       isDrawing = false;
     }
