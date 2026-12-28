@@ -723,6 +723,88 @@
     let sourceData = null;
     let isDrawing = false;
     let ghostTimer = null;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    // Sound effect saat dadu berputar (ketukan/klik mengikuti ritme roll)
+    function playDiceTick(ratio = 0) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = 260 + ratio * 220;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.045);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      } catch (_) { }
+    }
+
+    // Sound effect penutup saat DRAW COMPLETE
+    function playDrawComplete() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const t = now + i * 0.07;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.06, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        });
+      } catch (_) { }
+    }
+
+    // Sound effect "ting!" setiap kali peserta masuk ke faksinya
+    function playAssignTing(faction) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const pitchMap = {
+          'RED NINJA': 880,
+          'BLUE NINJA': 987.77,
+          'YELLOW NINJA': 1046.5,
+          'GREEN NINJA': 1174.66
+        };
+        const freq = pitchMap[faction] || 987.77;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + 0.08);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } catch (_) { }
+    }
 
     function shuffleArray(items) {
       const array = items.slice();
@@ -849,6 +931,7 @@
     async function runDraw() {
       if (!sourceData || isDrawing || !sourceData.total) return;
       isDrawing = true;
+      getAudioCtx();
       $('startBtn').disabled = true;
       $('startBtn').classList.add('hidden');
       $('drawTitleWrap').classList.add('hidden');
@@ -873,6 +956,7 @@
         $('progressCount').textContent = progress + '%';
         $('rollingName').textContent = queue[previewIndex % queue.length].playerName.toUpperCase();
         dice.textContent = DICE_FACES[previewIndex % DICE_FACES.length];
+        playDiceTick(ratio);
         previewIndex++;
         if (ratio >= 1) break;
         // Decelerate smoothly near the end of the roll
@@ -883,6 +967,7 @@
       dice.classList.remove('rolling');
       stopGhostCloud();
       $('rollingName').textContent = 'DRAW COMPLETE';
+      playDrawComplete();
       await sleep(750);
 
       // Step 2: switch to the team board, then animate each name into its assigned faction.
@@ -892,6 +977,7 @@
 
       for (let i = 0; i < queue.length; i++) {
         addParticipant(queue[i]);
+        playAssignTing(queue[i].faction);
         await sleep(110);
       }
 
