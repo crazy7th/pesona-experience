@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#140603">
     <title>Spirit of The Warrior · Portal</title>
+
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#8f2d0e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -376,33 +383,72 @@
         }
 
         @keyframes orbit {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         @keyframes orbitReverse {
-            to { transform: rotate(-360deg); }
+            to {
+                transform: rotate(-360deg);
+            }
         }
 
         @keyframes pulseRing {
-            0% { transform: scale(.96); opacity: .75; }
-            100% { transform: scale(1.28); opacity: 0; }
+            0% {
+                transform: scale(.96);
+                opacity: .75;
+            }
+
+            100% {
+                transform: scale(1.28);
+                opacity: 0;
+            }
         }
 
         @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
         }
 
         @keyframes scan {
-            0% { top: 28%; opacity: 0; }
-            18% { opacity: 1; }
-            82% { opacity: 1; }
-            100% { top: 72%; opacity: 0; }
+            0% {
+                top: 28%;
+                opacity: 0;
+            }
+
+            18% {
+                opacity: 1;
+            }
+
+            82% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 72%;
+                opacity: 0;
+            }
         }
 
         @keyframes foilSweep {
-            0%, 15% { transform: translateX(-75%) rotate(12deg); }
-            55%, 100% { transform: translateX(75%) rotate(12deg); }
+
+            0%,
+            15% {
+                transform: translateX(-75%) rotate(12deg);
+            }
+
+            55%,
+            100% {
+                transform: translateX(75%) rotate(12deg);
+            }
         }
 
         @keyframes cardIn {
@@ -411,6 +457,7 @@
                 transform: translateY(32px) scale(.92) rotateX(10deg);
                 filter: blur(10px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0) scale(1) rotateX(0);
@@ -419,8 +466,13 @@
         }
 
         @media (max-width: 600px) {
-            .portal { width: min(86vw, 340px); }
-            .screen { padding: 18px; }
+            .portal {
+                width: min(86vw, 340px);
+            }
+
+            .screen {
+                padding: 18px;
+            }
         }
     </style>
 </head>
@@ -462,21 +514,22 @@
                 <article id="playerCard" class="card red text-left">
                     <div class="card-accent-bar"></div>
                     <svg class="card-watermark" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-                        <polygon points="50,6 84,26 76,72 50,94 24,72 16,26" stroke="#fff" stroke-width="2.5"/>
-                        <path d="M31 46 L46 52 L36 58 Z" fill="#fff"/>
-                        <path d="M69 46 L54 52 L64 58 Z" fill="#fff"/>
+                        <polygon points="50,6 84,26 76,72 50,94 24,72 16,26" stroke="#fff" stroke-width="2.5" />
+                        <path d="M31 46 L46 52 L36 58 Z" fill="#fff" />
+                        <path d="M69 46 L54 52 L64 58 Z" fill="#fff" />
                     </svg>
                     <div class="relative z-10 flex items-center justify-between">
                         <div class="card-chip"></div>
-                        <div id="teamOrdinal" class="display text-4xl font-bold tracking-widest opacity-90 hidden">01</div>
+                        <div id="teamOrdinal" class="display text-4xl font-bold tracking-widest opacity-90 hidden">01
+                        </div>
                         <div class="seal shrink-0">
                             <svg viewBox="0 0 100 100" width="44" height="44" fill="none" aria-hidden="true">
-                                <polygon points="50,8 82,27 75,71 50,92 25,71 18,27"
-                                    fill="rgba(0,0,0,0.45)" stroke="var(--accent, #ffbe76)" stroke-width="3.5"/>
-                                <polygon points="50,18 72,31 67,64 50,80 33,64 28,31"
-                                    fill="none" stroke="rgba(255,243,228,0.45)" stroke-width="1.4"/>
-                                <path d="M33 46 L46 51 L37 56 Z" fill="var(--accent, #ffbe76)"/>
-                                <path d="M67 46 L54 51 L63 56 Z" fill="var(--accent, #ffbe76)"/>
+                                <polygon points="50,8 82,27 75,71 50,92 25,71 18,27" fill="rgba(0,0,0,0.45)"
+                                    stroke="var(--accent, #ffbe76)" stroke-width="3.5" />
+                                <polygon points="50,18 72,31 67,64 50,80 33,64 28,31" fill="none"
+                                    stroke="rgba(255,243,228,0.45)" stroke-width="1.4" />
+                                <path d="M33 46 L46 51 L37 56 Z" fill="var(--accent, #ffbe76)" />
+                                <path d="M67 46 L54 51 L63 56 Z" fill="var(--accent, #ffbe76)" />
                             </svg>
                         </div>
                     </div>
@@ -498,7 +551,8 @@
                             <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">RED NINJA
                             </div>
                             <div id="zoneName"
-                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">RED ZONE</div>
+                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">RED
+                                ZONE</div>
                         </div>
                     </div>
                 </article>
@@ -708,6 +762,20 @@
 
         drawParticles();
         animateParticles();
+    </script>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .then((registration) => {
+                        console.log("PWA registered:", registration.scope);
+                    })
+                    .catch((error) => {
+                        console.error("PWA registration failed:", error);
+                    });
+            });
+        }
     </script>
 </body>
 

@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#140603">
     <title>Spirit of The Warrior · Final Showdown</title>
+    
+
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#8f2d0e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -162,10 +170,29 @@
             transform: scale(1.07);
         }
 
-        .zone-tag.red { top: 12px; left: 12px; color: #ff5e57; }
-        .zone-tag.yellow { top: 12px; right: 12px; color: #ffd32a; }
-        .zone-tag.green { bottom: 12px; left: 12px; color: #0be881; }
-        .zone-tag.blue { bottom: 12px; right: 12px; color: #38a3ff; }
+        .zone-tag.red {
+            top: 12px;
+            left: 12px;
+            color: #ff5e57;
+        }
+
+        .zone-tag.yellow {
+            top: 12px;
+            right: 12px;
+            color: #ffd32a;
+        }
+
+        .zone-tag.green {
+            bottom: 12px;
+            left: 12px;
+            color: #0be881;
+        }
+
+        .zone-tag.blue {
+            bottom: 12px;
+            right: 12px;
+            color: #38a3ff;
+        }
 
         /* Hide all corner zone tags when photo is fully revealed (clean big screen view) */
         .board-wrap.all-done .zone-tag {
@@ -220,8 +247,16 @@
         }
 
         @keyframes autoSweep {
-            0%, 10% { transform: translateX(-65%) rotate(8deg); }
-            55%, 100% { transform: translateX(65%) rotate(8deg); }
+
+            0%,
+            10% {
+                transform: translateX(-65%) rotate(8deg);
+            }
+
+            55%,
+            100% {
+                transform: translateX(65%) rotate(8deg);
+            }
         }
 
         /* Puzzle SVG canvas */
@@ -263,8 +298,15 @@
         }
 
         @keyframes piecePop {
-            0% { filter: brightness(2.4) drop-shadow(0 0 22px #fff); transform: scale(1.06); }
-            100% { filter: brightness(1); transform: scale(1); }
+            0% {
+                filter: brightness(2.4) drop-shadow(0 0 22px #fff);
+                transform: scale(1.06);
+            }
+
+            100% {
+                filter: brightness(1);
+                transform: scale(1);
+            }
         }
 
         /* Grand Finale Leaderboard Overlay */
@@ -306,7 +348,9 @@
             transition: opacity .2s ease;
         }
 
-        .sim-toggle:hover { opacity: 1; }
+        .sim-toggle:hover {
+            opacity: 1;
+        }
 
         .sim-panel {
             position: fixed;
@@ -324,7 +368,9 @@
             box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
         }
 
-        .sim-panel.open { display: flex; }
+        .sim-panel.open {
+            display: flex;
+        }
 
         .sim-btn {
             padding: 6px 12px;
@@ -339,7 +385,9 @@
             transition: transform .15s ease;
         }
 
-        .sim-btn:active { transform: scale(.94); }
+        .sim-btn:active {
+            transform: scale(.94);
+        }
 
         #rfidInput {
             position: fixed;
@@ -368,11 +416,22 @@
             transition: opacity .25s ease;
         }
 
-        #toast.show { opacity: 1; }
+        #toast.show {
+            opacity: 1;
+        }
 
         @keyframes finaleIn {
-            from { opacity: 0; transform: scale(1.04); filter: blur(10px); }
-            to { opacity: 1; transform: scale(1); filter: blur(0); }
+            from {
+                opacity: 0;
+                transform: scale(1.04);
+                filter: blur(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+                filter: blur(0);
+            }
         }
     </style>
 </head>
@@ -388,16 +447,20 @@
             <div class="board-glare" id="boardGlare"></div>
             <!-- Corner Faction Tags (clear of photo center) -->
             <div class="zone-tag red" id="tag-MERAH">
-                <span class="zone-dot"></span><span>RED</span><span class="font-mono opacity-80" id="prog-MERAH">0/6</span>
+                <span class="zone-dot"></span><span>RED</span><span class="font-mono opacity-80"
+                    id="prog-MERAH">0/6</span>
             </div>
             <div class="zone-tag yellow" id="tag-KUNING">
-                <span class="zone-dot"></span><span>YELLOW</span><span class="font-mono opacity-80" id="prog-KUNING">0/6</span>
+                <span class="zone-dot"></span><span>YELLOW</span><span class="font-mono opacity-80"
+                    id="prog-KUNING">0/6</span>
             </div>
             <div class="zone-tag green" id="tag-HIJAU">
-                <span class="zone-dot"></span><span>GREEN</span><span class="font-mono opacity-80" id="prog-HIJAU">0/6</span>
+                <span class="zone-dot"></span><span>GREEN</span><span class="font-mono opacity-80"
+                    id="prog-HIJAU">0/6</span>
             </div>
             <div class="zone-tag blue" id="tag-BIRU">
-                <span class="zone-dot"></span><span>BLUE</span><span class="font-mono opacity-80" id="prog-BIRU">0/6</span>
+                <span class="zone-dot"></span><span>BLUE</span><span class="font-mono opacity-80"
+                    id="prog-BIRU">0/6</span>
             </div>
 
             <!-- Interactive SVG Jigsaw Board -->
@@ -408,9 +471,10 @@
     <!-- Grand Finale Leaderboard Overlay -->
     <section class="finale-overlay" id="finaleOverlay">
         <div class="font-mono text-xs tracking-[.38em] text-[#ffbe76] uppercase mb-3 hidden">ONE TEAM · ONE SPIRIT</div>
-        <h2 class="text-4xl sm:text-6xl font-black tracking-wider mb-8 hidden" style="font-family:'Orbitron',sans-serif;">
+        <h2 class="text-4xl sm:text-6xl font-black tracking-wider mb-8 hidden"
+            style="font-family:'Orbitron',sans-serif;">
             FINAL
-            <br/>STANDINGS
+            <br />STANDINGS
         </h2>
         <div id="leaderboardList" class="w-full max-w-md flex flex-col gap-3 mb-8"></div>
         <div class="flex flex-wrap justify-center gap-3">
@@ -493,12 +557,12 @@
                     <!-- Warm silhouettes of team standing shoulder-to-shoulder -->
                     <g fill="#1a0705">
                         ${[260, 345, 430, 515, 600, 685, 770, 855, 940].map((x, idx) => {
-                            const h = idx % 2 === 0 ? 18 : 0;
-                            return `
+                const h = idx % 2 === 0 ? 18 : 0;
+                return `
                                 <circle cx="${x}" cy="${472 + h}" r="24"/>
                                 <path d="M${x - 32} ${660} L${x - 24} ${512 + h} Q${x} ${498 + h} ${x + 24} ${512 + h} L${x + 32} ${660} Z"/>
                             `;
-                        }).join('')}
+            }).join('')}
                     </g>
                     <!-- Subtle raised hands glow -->
                     <text x="600" y="185" text-anchor="middle" fill="#fff3e4" font-family="Orbitron, sans-serif" font-weight="800" font-size="48" letter-spacing="10" opacity="0.92">
@@ -935,6 +999,20 @@
                 ctx.fill();
             }
             requestAnimationFrame(animateParticles);
+        }
+    </script>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .then((registration) => {
+                        console.log("PWA registered:", registration.scope);
+                    })
+                    .catch((error) => {
+                        console.error("PWA registration failed:", error);
+                    });
+            });
         }
     </script>
 </body>

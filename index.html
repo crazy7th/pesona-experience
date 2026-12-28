@@ -7,6 +7,12 @@
     <meta name="theme-color" content="#3a1005">
     <title>Spirit of The Warrior · Pesona Experience</title>
 
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#8f2d0e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -263,12 +269,29 @@
             transition: opacity .35s ease;
         }
 
-        .bio-node:nth-child(2) .bio-node-ring { animation-delay: 0.3s; }
-        .bio-node:nth-child(3) .bio-node-ring { animation-delay: 0.6s; }
-        .bio-node:nth-child(4) .bio-node-ring { animation-delay: 0.9s; }
-        .bio-node:nth-child(5) .bio-node-ring { animation-delay: 1.2s; }
-        .bio-node:nth-child(6) .bio-node-ring { animation-delay: 0.5s; }
-        .bio-node:nth-child(7) .bio-node-ring { animation-delay: 1.1s; }
+        .bio-node:nth-child(2) .bio-node-ring {
+            animation-delay: 0.3s;
+        }
+
+        .bio-node:nth-child(3) .bio-node-ring {
+            animation-delay: 0.6s;
+        }
+
+        .bio-node:nth-child(4) .bio-node-ring {
+            animation-delay: 0.9s;
+        }
+
+        .bio-node:nth-child(5) .bio-node-ring {
+            animation-delay: 1.2s;
+        }
+
+        .bio-node:nth-child(6) .bio-node-ring {
+            animation-delay: 0.5s;
+        }
+
+        .bio-node:nth-child(7) .bio-node-ring {
+            animation-delay: 1.1s;
+        }
 
         /* SVG LASER SCANNER OVERLAY */
         .laser-line {
@@ -525,15 +548,27 @@
             display: flex;
         }
 
-        .wizard-slide.active > * {
+        .wizard-slide.active>* {
             opacity: 0;
             transform: translateY(18px);
             animation: staggerUp .65s cubic-bezier(.16, 1, .3, 1) forwards;
         }
-        .wizard-slide.active > *:nth-child(1) { animation-delay: .05s; }
-        .wizard-slide.active > *:nth-child(2) { animation-delay: .15s; }
-        .wizard-slide.active > *:nth-child(3) { animation-delay: .28s; }
-        .wizard-slide.active > *:nth-child(4) { animation-delay: .42s; }
+
+        .wizard-slide.active>*:nth-child(1) {
+            animation-delay: .05s;
+        }
+
+        .wizard-slide.active>*:nth-child(2) {
+            animation-delay: .15s;
+        }
+
+        .wizard-slide.active>*:nth-child(3) {
+            animation-delay: .28s;
+        }
+
+        .wizard-slide.active>*:nth-child(4) {
+            animation-delay: .42s;
+        }
 
         .wizard-kicker {
             font-family: "DM Mono", monospace;
@@ -580,7 +615,7 @@
             transition: background .35s ease, transform .4s cubic-bezier(.16, 1, .3, 1), opacity .35s ease, box-shadow .35s ease;
         }
 
-        .value-box + .value-box {
+        .value-box+.value-box {
             border-left: 1px solid rgba(255, 190, 118, 0.22);
         }
 
@@ -867,95 +902,225 @@
 
         /* ANIMATIONS */
         @keyframes ambientPulse {
-            0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.92); }
-            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+
+            0%,
+            100% {
+                opacity: .55;
+                transform: translate(-50%, -50%) scale(.92);
+            }
+
+            50% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.08);
+            }
         }
 
-        @keyframes ringRotate { to { transform: rotate(360deg); } }
-        @keyframes ringRotateReverse { to { transform: rotate(-360deg); } }
+        @keyframes ringRotate {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes ringRotateReverse {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
 
         @keyframes promptPulse {
-            0%, 100% { opacity: .52; }
-            50% { opacity: 1; }
+
+            0%,
+            100% {
+                opacity: .52;
+            }
+
+            50% {
+                opacity: 1;
+            }
         }
 
         @keyframes statusBlink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: .25; }
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .25;
+            }
         }
 
         @keyframes nodePulse {
-            0%, 100% { transform: scale(1); opacity: 0.4; }
-            50% { transform: scale(1.35); opacity: 0.85; }
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.4;
+            }
+
+            50% {
+                transform: scale(1.35);
+                opacity: 0.85;
+            }
         }
 
         @keyframes nodeScanPulse {
-            0%, 100% { transform: scale(1); opacity: 0.6; }
-            50% { transform: scale(1.6); opacity: 1; }
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.6;
+            }
+
+            50% {
+                transform: scale(1.6);
+                opacity: 1;
+            }
         }
 
         @keyframes svgFillLine {
-            0% { transform: translateY(450px); opacity: 0; }
-            6% { opacity: 1; }
-            94% { opacity: 1; }
-            100% { transform: translateY(28px); opacity: 0; }
+            0% {
+                transform: translateY(450px);
+                opacity: 0;
+            }
+
+            6% {
+                opacity: 1;
+            }
+
+            94% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(28px);
+                opacity: 0;
+            }
         }
 
         @keyframes svgHandFill {
-            0% { opacity: 0; y: 450px; height: 0px; }
-            6% { opacity: 0.72; }
-            94% { opacity: 0.72; y: 28px; height: 422px; }
-            100% { opacity: 0.5; y: 28px; height: 422px; }
+            0% {
+                opacity: 0;
+                y: 450px;
+                height: 0px;
+            }
+
+            6% {
+                opacity: 0.72;
+            }
+
+            94% {
+                opacity: 0.72;
+                y: 28px;
+                height: 422px;
+            }
+
+            100% {
+                opacity: 0.5;
+                y: 28px;
+                height: 422px;
+            }
         }
 
         @keyframes handScanGlow {
-            0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 175, 95, .4)); }
-            45%, 80% { filter: drop-shadow(0 0 22px rgba(255, 224, 178, .92)) drop-shadow(0 0 48px rgba(217, 83, 30, .55)); }
+
+            0%,
+            100% {
+                filter: drop-shadow(0 0 10px rgba(255, 175, 95, .4));
+            }
+
+            45%,
+            80% {
+                filter: drop-shadow(0 0 22px rgba(255, 224, 178, .92)) drop-shadow(0 0 48px rgba(217, 83, 30, .55));
+            }
         }
 
         @keyframes titleReveal {
-            from { opacity: 0; transform: scale(1.06); filter: blur(16px); }
-            to { opacity: 1; transform: scale(1); filter: blur(0); }
+            from {
+                opacity: 0;
+                transform: scale(1.06);
+                filter: blur(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+                filter: blur(0);
+            }
         }
 
         @keyframes staggerUp {
-            to { opacity: 1; transform: translateY(0); }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         @keyframes wizardProgress {
-            from { width: 0%; }
-            to { width: 100%; }
+            from {
+                width: 0%;
+            }
+
+            to {
+                width: 100%;
+            }
         }
 
-        @keyframes lineReveal { to { transform: scaleX(1); } }
-        @keyframes subReveal { to { opacity: 1; transform: none; } }
+        @keyframes lineReveal {
+            to {
+                transform: scaleX(1);
+            }
+        }
+
+        @keyframes subReveal {
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
 
         @keyframes transitionFlash {
-            0% { opacity: 0; }
-            35% { opacity: .65; }
-            100% { opacity: 0; }
+            0% {
+                opacity: 0;
+            }
+
+            35% {
+                opacity: .65;
+            }
+
+            100% {
+                opacity: 0;
+            }
         }
 
         @media (max-width: 768px) {
+
             .values-grid,
             .steps-list {
                 grid-template-columns: 1fr;
             }
-            .value-box + .value-box {
+
+            .value-box+.value-box {
                 border-left: none;
                 border-top: 1px solid rgba(255, 190, 118, 0.22);
             }
+
             .station-row {
                 grid-template-columns: 38px 1fr;
                 gap: 6px 12px;
             }
+
             .station-spec {
                 grid-column: 2;
             }
         }
 
         @media(max-width:600px) {
-            main { padding: 18px 14px; }
+            main {
+                padding: 18px 14px;
+            }
+
             .scanner {
                 width: min(94vw, 480px);
                 height: min(72vh, 630px);
@@ -963,12 +1128,23 @@
                 min-height: 380px;
                 padding: 4px 18px 16px;
             }
-            .hand-svg { width: 96%; height: 95%; }
-            .prompt { bottom: -42px; font-size: 9.5px; }
+
+            .hand-svg {
+                width: 96%;
+                height: 95%;
+            }
+
+            .prompt {
+                bottom: -42px;
+                font-size: 9.5px;
+            }
         }
 
         @media(prefers-reduced-motion:reduce) {
-            *, *::before, *::after {
+
+            *,
+            *::before,
+            *::after {
                 animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
             }
@@ -981,14 +1157,14 @@
         <div class="hex-overlay"></div>
         <!-- Decorative circuit lines -->
         <svg class="circuit-bg" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice">
-            <path d="M0 150 H180 L230 200 H360" stroke="#ffbe76" stroke-width="1" opacity="0.4"/>
-            <circle cx="360" cy="200" r="3" fill="#ffbe76"/>
-            <path d="M0 720 H220 L270 670 H390" stroke="#ffbe76" stroke-width="1" opacity="0.35"/>
-            <circle cx="390" cy="670" r="3" fill="#ffbe76"/>
-            <path d="M1440 180 H1260 L1210 230 H1080" stroke="#ffbe76" stroke-width="1" opacity="0.4"/>
-            <circle cx="1080" cy="230" r="3" fill="#ffbe76"/>
-            <path d="M1440 740 H1220 L1170 690 H1050" stroke="#ffbe76" stroke-width="1" opacity="0.35"/>
-            <circle cx="1050" cy="690" r="3" fill="#ffbe76"/>
+            <path d="M0 150 H180 L230 200 H360" stroke="#ffbe76" stroke-width="1" opacity="0.4" />
+            <circle cx="360" cy="200" r="3" fill="#ffbe76" />
+            <path d="M0 720 H220 L270 670 H390" stroke="#ffbe76" stroke-width="1" opacity="0.35" />
+            <circle cx="390" cy="670" r="3" fill="#ffbe76" />
+            <path d="M1440 180 H1260 L1210 230 H1080" stroke="#ffbe76" stroke-width="1" opacity="0.4" />
+            <circle cx="1080" cy="230" r="3" fill="#ffbe76" />
+            <path d="M1440 740 H1220 L1170 690 H1050" stroke="#ffbe76" stroke-width="1" opacity="0.35" />
+            <circle cx="1050" cy="690" r="3" fill="#ffbe76" />
         </svg>
     </div>
 
@@ -1105,11 +1281,13 @@
                                     <path d="M 304 206 C 316 208, 326 215, 336 224" />
                                 </g>
 
-                                <rect class="scan-beam-fill" x="0" y="450" width="400" height="0" fill="url(#laserGlowGrad)" />
+                                <rect class="scan-beam-fill" x="0" y="450" width="400" height="0"
+                                    fill="url(#laserGlowGrad)" />
                             </g>
 
                             <g class="laser-line">
-                                <line x1="15" y1="0" x2="385" y2="0" stroke="#fff3e4" stroke-width="2.2" filter="drop-shadow(0 0 8px #ffbe76) drop-shadow(0 0 18px #d9531e)" />
+                                <line x1="15" y1="0" x2="385" y2="0" stroke="#fff3e4" stroke-width="2.2"
+                                    filter="drop-shadow(0 0 8px #ffbe76) drop-shadow(0 0 18px #d9531e)" />
                             </g>
 
                             <g id="biometricNodes">
@@ -1182,7 +1360,8 @@
                         <div class="value-box">
                             <span class="value-index">PILLAR 01</span>
                             <h3>POWER</h3>
-                            <p>The strength to start and keep going. Explosive legs, strong grip, and the courage to leap.</p>
+                            <p>The strength to start and keep going. Explosive legs, strong grip, and the courage to
+                                leap.</p>
                         </div>
                         <div class="value-box">
                             <span class="value-index">PILLAR 02</span>
@@ -1203,10 +1382,14 @@
                     <h2 class="wizard-title">Test Your Strength</h2>
                     <p class="wizard-desc">Explosive movement, grip, and nerve across four power stations.</p>
                     <div class="station-ledger">
-                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Zigzag Jump</span><span class="station-spec">5m · 7 Steps</span></div>
-                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Monkey Bar</span><span class="station-spec">2.7m Height</span></div>
-                        <div class="station-row"><span class="station-idx">03</span><span class="station-name">Agility Jump</span><span class="station-spec">5 Leaps</span></div>
-                        <div class="station-row"><span class="station-idx">04</span><span class="station-name">Slide the Barrel</span><span class="station-spec">3m Steel Bench</span></div>
+                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Zigzag
+                                Jump</span><span class="station-spec">5m · 7 Steps</span></div>
+                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Monkey
+                                Bar</span><span class="station-spec">2.7m Height</span></div>
+                        <div class="station-row"><span class="station-idx">03</span><span class="station-name">Agility
+                                Jump</span><span class="station-spec">5 Leaps</span></div>
+                        <div class="station-row"><span class="station-idx">04</span><span class="station-name">Slide the
+                                Barrel</span><span class="station-spec">3m Steel Bench</span></div>
                     </div>
                 </div>
 
@@ -1216,11 +1399,16 @@
                     <h2 class="wizard-title">Move As One Team</h2>
                     <p class="wizard-desc">Rhythm, clear voices, and lifting each other through five trust stations.</p>
                     <div class="station-ledger">
-                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Balancing Speed Walk</span><span class="station-spec">Pairs</span></div>
-                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Silent Signals</span><span class="station-spec">Blind Maze</span></div>
-                        <div class="station-row"><span class="station-idx">03</span><span class="station-name">Net Climbing</span><span class="station-spec">3m Rope Net</span></div>
-                        <div class="station-row"><span class="station-idx">04</span><span class="station-name">Cylinder Relay</span><span class="station-spec">5 Cylinders</span></div>
-                        <div class="station-row"><span class="station-idx">05</span><span class="station-name">Wall Climb</span><span class="station-spec">Team Boost</span></div>
+                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Balancing
+                                Speed Walk</span><span class="station-spec">Pairs</span></div>
+                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Silent
+                                Signals</span><span class="station-spec">Blind Maze</span></div>
+                        <div class="station-row"><span class="station-idx">03</span><span class="station-name">Net
+                                Climbing</span><span class="station-spec">3m Rope Net</span></div>
+                        <div class="station-row"><span class="station-idx">04</span><span class="station-name">Cylinder
+                                Relay</span><span class="station-spec">5 Cylinders</span></div>
+                        <div class="station-row"><span class="station-idx">05</span><span class="station-name">Wall
+                                Climb</span><span class="station-spec">Team Boost</span></div>
                     </div>
                 </div>
 
@@ -1230,8 +1418,10 @@
                     <h2 class="wizard-title">Honour The Finish</h2>
                     <p class="wizard-desc">Stay steady, respect the order, and ring the bell together at the podium.</p>
                     <div class="station-ledger">
-                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Triangle Bar Walk</span><span class="station-spec">4m Frame</span></div>
-                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Bell &amp; Podium Finish</span><span class="station-spec">2m Ramp</span></div>
+                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Triangle
+                                Bar Walk</span><span class="station-spec">4m Frame</span></div>
+                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Bell
+                                &amp; Podium Finish</span><span class="station-spec">2m Ramp</span></div>
                     </div>
                 </div>
 
@@ -1262,7 +1452,8 @@
                 <!-- SLIDE 6: READY CALL (AUTO-REDIRECT) -->
                 <div class="wizard-slide" data-slide="5">
                     <div class="wizard-kicker">06 · ENTER THE ARENA</div>
-                    <h2 class="wizard-title" style="font-size: clamp(38px, 6.4vw, 76px);">ARE YOU READY,<br>WARRIOR?</h2>
+                    <h2 class="wizard-title" style="font-size: clamp(38px, 6.4vw, 76px);">ARE YOU READY,<br>WARRIOR?
+                    </h2>
                     <button class="cta-btn" id="goToPortalBtn" type="button">LET'S GO →</button>
                     <div class="redirect-hint">Entering portal in <span id="portalCountdown">5</span>s</div>
                 </div>
@@ -1573,6 +1764,19 @@
             dot.addEventListener("click", () => updateWizard(Number(dot.dataset.dot)));
         });
         goToPortalBtn.addEventListener("click", goToPortal);
+    </script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .then((registration) => {
+                        console.log("PWA registered:", registration.scope);
+                    })
+                    .catch((error) => {
+                        console.error("PWA registration failed:", error);
+                    });
+            });
+        }
     </script>
 </body>
 
