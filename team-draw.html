@@ -735,35 +735,70 @@
 
     // Soft muted low thud saat dadu berputar (elegan, seperti ketukan kayu/drum lembut)
     function playDiceTick(ratio = 0) {
-    try {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
 
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
 
-      // Pitch naik sedikit saat melambat agar terasa "menegangkan" sebelum berhenti
-      osc.type = 'triangle';
-      const fStart = 155 + ratio * 95;
-      osc.frequency.setValueAtTime(fStart, now);
-      osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
+        // Pitch naik sedikit saat melambat agar terasa "menegangkan" sebelum berhenti
+        osc.type = 'triangle';
+        const fStart = 155 + ratio * 95;
+        osc.frequency.setValueAtTime(fStart, now);
+        osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
 
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(420 + ratio * 380, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420 + ratio * 380, now);
 
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.055 + ratio * 0.025, now + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055 + ratio * 0.025, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
 
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.07);
-    } catch (_) {}
-  }
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } catch (_) { }
+    }
+
+    function playDiceLand() {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Thud berhenti
+        const thud = ctx.createOscillator();
+        const thudGain = ctx.createGain();
+        thud.type = 'sine';
+        thud.frequency.setValueAtTime(125, now);
+        thud.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+        thudGain.gain.setValueAtTime(0.0001, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.11, now + 0.01);
+        thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        thud.connect(thudGain);
+        thudGain.connect(ctx.destination);
+        thud.start(now);
+        thud.stop(now + 0.24);
+
+        // 1 "ding" lock halus sebagai ending roll
+        const ding = ctx.createOscillator();
+        const dingGain = ctx.createGain();
+        ding.type = 'sine';
+        ding.frequency.setValueAtTime(784, now + 0.03); // G5
+        dingGain.gain.setValueAtTime(0.0001, now + 0.03);
+        dingGain.gain.exponentialRampToValueAtTime(0.045, now + 0.045);
+        dingGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        ding.connect(dingGain);
+        dingGain.connect(ctx.destination);
+        ding.start(now + 0.03);
+        ding.stop(now + 0.58);
+      } catch (_) { }
+    }
 
     // Warm low chord saat DRAW COMPLETE (tenang & sinematik)
     function playDrawComplete() {
@@ -826,7 +861,7 @@
         gain.connect(ctx.destination);
         osc.start(now);
         osc.stop(now + 0.26);
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function shuffleArray(items) {
