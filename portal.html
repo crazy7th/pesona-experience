@@ -6,13 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#140603">
     <title>Spirit of The Warrior · Portal</title>
-    
+
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
 
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#8f2d0e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -49,7 +48,6 @@
             -webkit-user-select: none;
         }
 
-        /* Ambient Background synced with index.html */
         body::before {
             content: "";
             position: fixed;
@@ -192,7 +190,6 @@
             animation: cardIn .85s cubic-bezier(.16, 1, .3, 1) both;
         }
 
-        /* Metallic foil diagonal shimmer */
         .card::before {
             content: "";
             position: absolute;
@@ -209,7 +206,6 @@
             z-index: 2;
         }
 
-        /* Subtle dark matte grain texture */
         .card::after {
             content: "";
             position: absolute;
@@ -221,8 +217,7 @@
             z-index: 1;
         }
 
-        /* Exclusive Faction Themes - Glossy Rich Edition */
-        .card.red {
+        .card.tiger {
             --card-glow: rgba(255, 72, 66, .48);
             --accent: #ff6b6b;
             background:
@@ -233,7 +228,7 @@
             border-color: rgba(255, 158, 150, .58);
         }
 
-        .card.blue {
+        .card.cobra {
             --card-glow: rgba(56, 152, 255, .48);
             --accent: #4db8ff;
             background:
@@ -244,7 +239,7 @@
             border-color: rgba(145, 208, 255, .58);
         }
 
-        .card.yellow {
+        .card.leopard {
             --card-glow: rgba(255, 204, 51, .46);
             --accent: #ffd94a;
             background:
@@ -255,7 +250,7 @@
             border-color: rgba(255, 226, 130, .62);
         }
 
-        .card.green {
+        .card.crocodile {
             --card-glow: rgba(34, 218, 138, .46);
             --accent: #2ef29f;
             background:
@@ -515,7 +510,7 @@
     <section id="reveal" class="screen">
         <div class="text-center w-full max-w-xl flex flex-col items-center">
             <div class="card-stage">
-                <article id="playerCard" class="card red text-left">
+                <article id="playerCard" class="card tiger text-left">
                     <div class="card-accent-bar"></div>
                     <svg class="card-watermark" viewBox="0 0 100 100" fill="none" aria-hidden="true">
                         <polygon points="50,6 84,26 76,72 50,94 24,72 16,26" stroke="#fff" stroke-width="2.5" />
@@ -551,11 +546,11 @@
 
                     <div class="relative z-10 flex items-end justify-between gap-4">
                         <div>
-                            <div class="text-[9.5px] font-mono tracking-[.3em] text-white/55 uppercase">FACTION</div>
-                            <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">RED NINJA
+                            <div class="text-[9.5px] font-mono tracking-[.3em] text-white/55 uppercase">TEAM</div>
+                            <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">TIGER
                             </div>
                             <div id="zoneName"
-                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">RED
+                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">TIGER
                                 ZONE</div>
                         </div>
                     </div>
@@ -563,7 +558,7 @@
             </div>
 
             <div class="mt-9">
-                <div id="direction" class="display text-3xl sm:text-5xl font-bold glow hidden">RED ZONE</div>
+                <div id="direction" class="display text-3xl sm:text-5xl font-bold glow hidden">TIGER ZONE</div>
             </div>
 
             <div class="flex items-center justify-center mt-8">
@@ -587,11 +582,23 @@
             countdownTimer = null;
 
         const TEAM = {
-            MERAH: { key: 'red', name: 'RED NINJA', zone: 'RED ZONE', ordinal: '01' },
-            BIRU: { key: 'blue', name: 'BLUE NINJA', zone: 'BLUE ZONE', ordinal: '02' },
-            KUNING: { key: 'yellow', name: 'YELLOW NINJA', zone: 'YELLOW ZONE', ordinal: '03' },
-            HIJAU: { key: 'green', name: 'GREEN NINJA', zone: 'GREEN ZONE', ordinal: '04' }
+            tiger: { key: 'tiger', name: 'TIGER', zone: 'TIGER ZONE', ordinal: '01' },
+            cobra: { key: 'cobra', name: 'COBRA', zone: 'COBRA ZONE', ordinal: '02' },
+            leopard: { key: 'leopard', name: 'LEOPARD', zone: 'LEOPARD ZONE', ordinal: '03' },
+            crocodile: { key: 'crocodile', name: 'CROCODILE', zone: 'CROCODILE ZONE', ordinal: '04' }
         };
+
+        const TEAM_ALIASES = {
+            tiger: 'tiger', merah: 'tiger', red: 'tiger', 'red ninja': 'tiger',
+            cobra: 'cobra', biru: 'cobra', blue: 'cobra', 'blue ninja': 'cobra',
+            leopard: 'leopard', kuning: 'leopard', yellow: 'leopard', 'yellow ninja': 'leopard',
+            crocodile: 'crocodile', hijau: 'crocodile', green: 'crocodile', 'green ninja': 'crocodile'
+        };
+
+        function normalizeTeam(raw) {
+            const k = String(raw || '').trim().toLowerCase();
+            return TEAM_ALIASES[k] || '';
+        }
 
         function showScreen(name) {
             activeScreen = name;
@@ -643,10 +650,11 @@
             $('portalStatus').textContent = 'VERIFYING...';
             try {
                 const player = await api('lookupParticipant', { rfidId: id });
-                if (!player || !player.playerName || !TEAM[player.team]) {
+                const teamKey = normalizeTeam(player && player.team);
+                if (!player || !player.playerName || !TEAM[teamKey]) {
                     throw new Error('Data peserta tidak lengkap. Silakan hubungi petugas.');
                 }
-                showPlayer(player);
+                showPlayer(player, teamKey);
             } catch (err) {
                 $('portalStatus').textContent = 'NOT RECOGNIZED';
                 toast(err.message);
@@ -660,8 +668,8 @@
             }
         }
 
-        function showPlayer(player) {
-            const team = TEAM[player.team];
+        function showPlayer(player, teamKey) {
+            const team = TEAM[teamKey];
             const card = $('playerCard');
             card.className = 'card ' + team.key + ' text-left';
             card.style.transform = 'rotateX(0deg) rotateY(0deg)';
@@ -692,7 +700,6 @@
             showScreen('portal');
         }
 
-        // Interactive 3D Card Tilt Effect
         const playerCard = $('playerCard');
         const cardStage = document.querySelector('.card-stage');
         cardStage.addEventListener('pointermove', (e) => {
@@ -718,7 +725,6 @@
         });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) focusReader(); });
 
-        // Warm Ember Ambient Particles
         const canvas = $('particles'), ctx = canvas.getContext('2d');
         let particles = [], pointer = { x: -9999, y: -9999 };
 
