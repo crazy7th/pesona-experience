@@ -177,6 +177,30 @@
             transform: none;
         }
 
+        .secondary-btn {
+            width: 100%;
+            min-height: 52px;
+            border-radius: 11px;
+            border: 1px solid #0891b2;
+            color: #0891b2;
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: .06em;
+            transition: .2s;
+        }
+
+        .secondary-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        .secondary-btn:disabled {
+            background: #cbd5e1;
+            color: #64748b;
+            cursor: not-allowed;
+            transform: none;
+        }
+
         /* STATUS */
         .status {
             display: none;
@@ -498,14 +522,26 @@
                 <!-- STATUS -->
                 <div id="statusBox" class="status mb-4" aria-live="polite"></div>
 
-                <!-- SUBMIT -->
-                <button id="registerBtn" class="primary-btn flex items-center justify-center gap-2" type="button"
-                    disabled>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 5v14m-7-7h14" />
-                    </svg>
-                    REGISTER WRISTBAND
-                </button>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <!-- SUBMIT -->
+                    <button id="registerBtn" class="primary-btn flex items-center justify-center gap-2" type="button"
+                        disabled>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M12 5v14m-7-7h14" />
+                        </svg>
+                        REGISTER WRISTBAND
+                    </button>
+
+                    <!-- CLEAR -->
+                    <button id="clearBtn" class="secondary-btn flex items-center justify-center gap-2" type="button">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
+                        CLEAR FORM
+                    </button>
+                </div>
 
             </section>
 
@@ -570,6 +606,7 @@
         const playerIdInput = document.getElementById('playerId');
         const playerNameInput = document.getElementById('playerName');
         const registerBtn = document.getElementById('registerBtn');
+        const clearBtn = document.getElementById('clearBtn');
         const statusBox = document.getElementById('statusBox');
         const recentBody = document.getElementById('recentBody');
 
@@ -643,6 +680,7 @@
                 }
             );
 
+            rfidInput.focus();
             updateButtonState();
         }
         async function lookupWristband() {
@@ -916,6 +954,7 @@
         );
 
         registerBtn.addEventListener('click', registerWristband);
+        clearBtn.addEventListener('click', clearForm);
 
         document.getElementById('refreshBtn').addEventListener(
             'click',
