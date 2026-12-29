@@ -2,7 +2,6 @@ const CACHE_NAME = "pesona-experience-v1";
 
 const APP_FILES = [
   "./",
-  "./welcome.html",
   "./portal.html",
   "./manifest.json",
   "./icons/icon-192.png",
