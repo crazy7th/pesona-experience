@@ -26,8 +26,11 @@
       content: "";
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at 50% 45%, rgba(168, 56, 18, .35), #120402 72%);
+      background:
+        radial-gradient(circle at 50% 45%, rgba(217, 83, 30, .28), rgba(18, 4, 2, .94) 68%),
+        repeating-radial-gradient(circle at 50% 50%, rgba(255, 190, 118, .03) 0 2px, transparent 2px 44px);
       z-index: 0;
+      pointer-events: none;
     }
 
     .screen {
@@ -42,18 +45,95 @@
 
     .screen.active { display: flex; }
 
-    .display { font-family: "Orbitron", sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+    .display { font-family: "Orbitron", sans-serif; text-transform: uppercase; letter-spacing: .08em; }
     .mono { font-family: "DM Mono", monospace; }
 
+    /* Scanner Portal */
+    .portal-wrap {
+      position: relative;
+      width: min(76vw, 380px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .portal-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 190, 118, .38);
+      animation: spinSlow 22s linear infinite;
+    }
+
+    .portal-ring-mid {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      border-top-color: rgba(255, 190, 118, .85);
+      border-right-color: rgba(255, 120, 48, .45);
+      animation: spinFast 5.5s linear infinite;
+    }
+
+    .portal-sweep {
+      position: absolute;
+      inset: 11%;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        rgba(255, 170, 82, .34) 0deg,
+        rgba(255, 120, 48, .08) 65deg,
+        transparent 130deg 360deg
+      );
+      -webkit-mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+      mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+      animation: spinFast 3.4s linear infinite;
+    }
+
+    .portal-pulse {
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 190, 118, .5);
+      animation: pulseRing 2.2s ease-out infinite;
+    }
+
     .portal {
-      width: min(70vw, 340px);
+      position: relative;
+      width: 72%;
       aspect-ratio: 1;
       border-radius: 50%;
       display: grid;
       place-items: center;
-      border: 1.5px solid rgba(255, 190, 118, .45);
-      background: radial-gradient(circle, rgba(217, 83, 30, .2), rgba(18, 4, 2, .85) 72%);
-      box-shadow: 0 0 60px rgba(217, 83, 30, .22);
+      border: 1.5px solid rgba(255, 190, 118, .65);
+      background: radial-gradient(circle, rgba(234, 88, 12, .28), rgba(20, 5, 3, .92) 74%);
+      box-shadow:
+        0 0 55px rgba(217, 83, 30, .32),
+        inset 0 0 30px rgba(255, 190, 118, .14);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+
+    .portal-wrap.is-busy .portal-sweep,
+    .portal-wrap.is-busy .portal-ring-mid {
+      animation-duration: .85s;
+    }
+
+    .portal-wrap.is-busy .portal {
+      transform: scale(.96);
+      border-color: #fde68a;
+      box-shadow: 0 0 80px rgba(251, 191, 36, .48);
+    }
+
+    .portal-wrap.is-error .portal {
+      border-color: #f87171;
+      box-shadow: 0 0 75px rgba(239, 68, 68, .55);
+    }
+
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes spinFast { to { transform: rotate(-360deg); } }
+    @keyframes pulseRing {
+      0% { transform: scale(.86); opacity: .75; }
+      100% { transform: scale(1.16); opacity: 0; }
     }
 
     .card {
@@ -62,6 +142,12 @@
       padding: 36px;
       border: 1px solid rgba(255, 220, 175, .45);
       box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
+      animation: cardIn .22s ease-out;
+    }
+
+    @keyframes cardIn {
+      from { transform: scale(.94) translateY(8px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
     }
 
     .card.tiger { background: linear-gradient(145deg, #8f1622, #240408); }
@@ -122,7 +208,13 @@
   <!-- Gate Start -->
   <section id="gateScreen" class="screen active">
     <div class="text-center flex flex-col items-center gap-6">
-      <h1 class="display text-3xl font-extrabold">S1 · CP1</h1>
+      <div class="portal-wrap" style="width:220px">
+        <div class="portal-ring-outer"></div>
+        <div class="portal-ring-mid"></div>
+        <div class="portal">
+          <span class="display text-xl font-extrabold">S1 · CP1</span>
+        </div>
+      </div>
       <p id="gateMsg" class="mono text-xs text-[#ffbe76]">CHECKING...</p>
       <button id="startBtn" type="button" class="btn-gold" disabled>Start</button>
     </div>
@@ -130,8 +222,17 @@
 
   <!-- Portal Scan -->
   <section id="portalScreen" class="screen">
-    <div class="portal">
-      <span id="portalText" class="display text-2xl font-bold text-[#ffbe76]">TAP</span>
+    <div id="portalWrap" class="portal-wrap">
+      <div class="portal-ring-outer"></div>
+      <div class="portal-ring-mid"></div>
+      <div class="portal-sweep"></div>
+      <div class="portal-pulse"></div>
+      <div class="portal">
+        <div class="text-center">
+          <div id="portalText" class="display text-2xl font-bold text-[#ffbe76]">TAP</div>
+          <div id="portalSub" class="mono text-[10px] tracking-[.24em] text-[#ffbe76]/75 mt-1">CP1_A · S1</div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -157,8 +258,10 @@
 
     document.getElementById('ctxReaderId').value = readerId;
     document.getElementById('ctxReaderSlot').value = readerSlot;
+    document.getElementById('portalSub').textContent = `${readerId} · ${session}`;
 
     const rfidInput = document.getElementById('rfidInput');
+    const portalWrap = document.getElementById('portalWrap');
     let activeScreen = 'gateScreen';
     let scanTimer = null;
     let scanBusy = false;
@@ -216,6 +319,7 @@
 
     function backToPortal() {
       clearTimeout(returnTimer);
+      portalWrap.classList.remove('is-busy', 'is-error');
       document.getElementById('portalText').textContent = 'TAP';
       showScreen('portalScreen');
     }
@@ -240,15 +344,18 @@
       if (!rfidId) return;
 
       scanBusy = true;
-      document.getElementById('portalText').textContent = '...';
+      portalWrap.classList.remove('is-error');
+      portalWrap.classList.add('is-busy');
+      document.getElementById('portalText').textContent = 'SCAN';
       try {
         const data = await api('processRfidTap', {
           rfidId, session, checkpoint, readerId, readerSlot
         });
         showReveal(data);
       } catch (err) {
+        portalWrap.classList.add('is-error');
         toast(err.message || 'Ditolak');
-        backToPortal();
+        setTimeout(backToPortal, 450);
       } finally {
         scanBusy = false;
         rfidInput.value = '';

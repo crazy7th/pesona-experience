@@ -20,9 +20,12 @@
             --ink: #0f172a;
         }
 
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
-        html, body {
+        html,
+        body {
             margin: 0;
             min-height: 100%;
             background: var(--bg-base);
@@ -45,14 +48,19 @@
             pointer-events: none;
         }
 
-        .display { font-family: "Orbitron", sans-serif; }
-        .mono { font-family: "DM Mono", monospace; }
+        .display {
+            font-family: "Orbitron", sans-serif;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+        }
 
         .floating-dock {
-            background: rgba(255, 255, 255, 0.82);
+            background: rgba(255, 255, 255, 0.88);
             border: 1px solid rgba(15, 23, 42, 0.08);
             box-shadow: 0 12px 34px rgba(15, 23, 42, 0.08);
-            backdrop-filter: blur(18px);
+            backdrop-filter: blur(14px);
         }
 
         .timer-pill {
@@ -66,10 +74,13 @@
             background: linear-gradient(135deg, #0f172a, #1e293b);
             color: #ffffff;
             box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
-            transition: transform 0.18s ease, opacity 0.18s ease;
+            transition: transform 0.15s ease, opacity 0.15s ease;
         }
 
-        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
 
         .rank-card {
             position: relative;
@@ -134,11 +145,31 @@
             min-height: 0;
         }
 
-        .player-row.running { background: #f0f9ff; border-color: #0284c7; }
-        .player-row.warn { background: #fef9c3; border: 1.5px dashed #ca8a04; }
-        .player-row.crit { background: #fee2e2; border: 1.5px solid #dc2626; }
-        .player-row.pass { background: #ecfdf5; border-color: #6ee7b7; }
-        .player-row.fail { background: #0f172a; border-color: #dc2626; color: #f8fafc; }
+        .player-row.running {
+            background: #f0f9ff;
+            border-color: #0284c7;
+        }
+
+        .player-row.warn {
+            background: #fef9c3;
+            border: 1.5px dashed #ca8a04;
+        }
+
+        .player-row.crit {
+            background: #fee2e2;
+            border: 1.5px solid #dc2626;
+        }
+
+        .player-row.pass {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+        }
+
+        .player-row.fail {
+            background: #0f172a;
+            border-color: #dc2626;
+            color: #f8fafc;
+        }
 
         .status-badge {
             font-family: "DM Mono", monospace;
@@ -161,7 +192,9 @@
             border-top: 1px solid rgba(255, 255, 255, 0.08);
         }
 
-        .spotlight-team { color: var(--spot-accent); }
+        .spotlight-team {
+            color: var(--spot-accent);
+        }
 
         .cp-popup {
             position: fixed;
@@ -175,42 +208,53 @@
             transition: opacity 0.25s ease;
         }
 
-        .cp-popup.show { opacity: 1; }
+        .cp-popup.show {
+            opacity: 1;
+        }
 
         .cp-popup-card {
             background: rgba(15, 23, 42, 0.94);
             border: 2px solid var(--pop-accent, #fbbf24);
-            backdrop-filter: blur(18px);
+            backdrop-filter: blur(14px);
         }
     </style>
 </head>
 
 <body>
-    <div class="relative z-10 min-h-screen lg:h-screen lg:overflow-hidden w-full px-3 sm:px-4 pt-2.5 sm:pt-3 pb-14 flex flex-col gap-2.5">
+    <div
+        class="relative z-10 min-h-screen lg:h-screen lg:overflow-hidden w-full px-3 sm:px-4 pt-2.5 sm:pt-3 pb-14 flex flex-col gap-2.5">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-3">
-                <div id="headerBar" class="w-2 h-9 rounded-full bg-gradient-to-b from-amber-400 via-orange-500 to-red-600 shrink-0"></div>
-                <h1 id="mainHeaderTitle" class="display text-lg sm:text-2xl font-black tracking-wide text-slate-900 uppercase">
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-red-600">POWER</span> OF THE WARRIOR
+                <div id="headerBar"
+                    class="w-2 h-9 rounded-full bg-gradient-to-b from-amber-400 via-orange-500 to-red-600 shrink-0">
+                </div>
+                <h1 id="mainHeaderTitle"
+                    class="display text-lg sm:text-2xl font-black tracking-wide text-slate-900 uppercase">
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-red-600">POWER</span>
+                    OF THE WARRIOR
                 </h1>
             </div>
 
             <div class="flex flex-wrap items-center justify-center gap-2">
-                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist" aria-label="Pilih Sesi">
+                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist"
+                    aria-label="Pilih Sesi">
                     <button type="button" class="view-pill active" data-batch="1">S1</button>
                     <button type="button" class="view-pill" data-batch="2">S2</button>
                 </div>
-                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist" aria-label="Pilih Checkpoint">
+                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist"
+                    aria-label="Pilih Checkpoint">
                     <button type="button" class="view-pill active" data-cp="1">CP1</button>
                     <button type="button" class="view-pill" data-cp="2">CP2</button>
                     <button type="button" class="view-pill" data-cp="3">CP3</button>
                 </div>
                 <div class="floating-dock rounded-2xl p-1 pl-3.5 flex items-center gap-2.5">
                     <div id="timerDisplay" class="timer-pill text-lg sm:text-xl font-extrabold min-w-[84px]">00:00</div>
-                    <button id="startBtn" type="button" class="btn-primary rounded-xl px-4 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
+                    <button id="startBtn" type="button"
+                        class="btn-primary rounded-xl px-4 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
                         ▶ START
                     </button>
-                    <button id="syncBtn" type="button" class="rounded-xl px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 display text-[11px] font-bold tracking-widest transition cursor-pointer">
+                    <button id="syncBtn" type="button"
+                        class="rounded-xl px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 display text-[11px] font-bold tracking-widest transition cursor-pointer">
                         SYNC
                     </button>
                 </div>
@@ -221,22 +265,25 @@
     </div>
 
     <footer id="spotlightBar" class="spotlight-bar px-6 py-2.5 flex items-center justify-center text-center">
-        <span id="spotlightText" class="display text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[.15em] text-white uppercase">
-            SYNCING · S1 · CP1
+        <span id="spotlightText"
+            class="display text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[.15em] text-white uppercase">
+            PRE-START · S1 · CP1
         </span>
     </footer>
 
     <div id="cpPopup" class="cp-popup px-4" aria-hidden="true">
         <div id="cpPopupCard" class="cp-popup-card rounded-3xl px-8 sm:px-12 py-6 sm:py-8 text-center max-w-lg w-full">
-            <div id="cpPopupLabel" class="mono text-xs sm:text-sm font-semibold tracking-[.28em] text-amber-300 uppercase"></div>
+            <div id="cpPopupLabel"
+                class="mono text-xs sm:text-sm font-semibold tracking-[.28em] text-amber-300 uppercase"></div>
             <div id="cpPopupTeam" class="display text-3xl sm:text-5xl font-black tracking-tight text-white mt-2"></div>
-            <div id="cpPopupTime" class="mono text-sm sm:text-base font-semibold tracking-[.2em] text-slate-300 mt-2"></div>
+            <div id="cpPopupTime" class="mono text-sm sm:text-base font-semibold tracking-[.2em] text-slate-300 mt-2">
+            </div>
         </div>
     </div>
 
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-        const POLL_MS = 6000;
+        const POLL_MS = 10000;
         const WARN_SEC = 11 * 60;
         const CRIT_SEC = 13.5 * 60;
 
@@ -256,14 +303,16 @@
 
         let viewBatch = 1;
         let viewCp = 1;
-        let statusData = { status: 'NOT_STARTED', globalStartTime: '', winnerTeam: '', results: [] };
+        const statusCache = {};
+        const lineupCache = {};
         let leaderboardMap = {};
         let announcedWinners = new Set();
         let popupTimer = null;
-        let syncBusy = false;
+        let activeFetchId = 0;
 
         function getSessionCode() { return `S${viewBatch}`; }
         function getCheckpointCode() { return `CP${viewCp}`; }
+        function getTabKey(s = getSessionCode(), cp = getCheckpointCode()) { return `${s}|${cp}`; }
 
         function formatMinSec(sec) {
             const total = Math.max(0, Math.floor(Number(sec) || 0));
@@ -296,6 +345,50 @@
             return json.data;
         }
 
+        async function ensureLineupsLoaded() {
+            const missing = TEAM_ORDER.filter(t => !lineupCache[t]);
+            if (!missing.length) return;
+            const results = await Promise.all(
+                missing.map(async team => {
+                    try {
+                        const data = await api('getTeamManageData', { team });
+                        return [team, Array.isArray(data && data.players) ? data.players : []];
+                    } catch (_) {
+                        return [team, null];
+                    }
+                })
+            );
+            results.forEach(([team, players]) => {
+                if (players) lineupCache[team] = players;
+            });
+        }
+
+        function buildPreviewResults(session, checkpoint) {
+            const rows = [];
+            TEAM_ORDER.forEach(teamKey => {
+                const players = lineupCache[teamKey] || [];
+                const filtered = players
+                    .filter(p => String(p.session || '').toUpperCase() === session && String(p.playerName || '').trim())
+                    .sort((a, b) => Number(a.queueOrder || 999) - Number(b.queueOrder || 999));
+                filtered.forEach((p, idx) => {
+                    rows.push({
+                        session,
+                        checkpoint,
+                        team: teamKey,
+                        playerId: p.playerId,
+                        playerName: p.playerName,
+                        queueOrder: Number(p.queueOrder || idx + 1),
+                        status: 'PRE-START',
+                        deadlineAt: '',
+                        durationSec: null,
+                        cumulativeSec: null,
+                        points: 0
+                    });
+                });
+            });
+            return rows;
+        }
+
         function showWinnerPopup(teamKey, session, cp, cumSec) {
             const meta = TEAM_META[teamKey];
             if (!meta) return;
@@ -321,57 +414,72 @@
             }
         }
 
-        async function syncArena() {
-            if (syncBusy) return;
-            syncBusy = true;
+        async function refreshLeaderboard() {
+            try {
+                const lb = await api('getLeaderboard');
+                const nextMap = {};
+                (lb && Array.isArray(lb.leaderboard) ? lb.leaderboard : []).forEach(item => {
+                    nextMap[String(item.team || '').toLowerCase()] = item;
+                });
+                leaderboardMap = nextMap;
+                renderArena();
+            } catch (_) { }
+        }
+
+        async function syncActiveTab(includeLeaderboard = false) {
             const session = getSessionCode();
             const checkpoint = getCheckpointCode();
+            const key = getTabKey(session, checkpoint);
+            const fetchId = ++activeFetchId;
 
             try {
-                const [st, lb] = await Promise.all([
-                    api('getCompetitionStatus', { session, checkpoint }),
-                    api('getLeaderboard')
-                ]);
+                const st = await api('getCompetitionStatus', { session, checkpoint });
+                if (fetchId !== activeFetchId) return;
 
-                statusData = st || statusData;
-                leaderboardMap = {};
-                (lb && Array.isArray(lb.leaderboard) ? lb.leaderboard : []).forEach(item => {
-                    leaderboardMap[String(item.team || '').toLowerCase()] = item;
-                });
+                const prev = statusCache[key];
+                statusCache[key] = st || { status: 'NOT_STARTED', globalStartTime: '', winnerTeam: '', results: [] };
 
-                const winnerKey = String(statusData.winnerTeam || '').toLowerCase();
-                if (String(statusData.status || '').toUpperCase() === 'FINISHED' && TEAM_META[winnerKey]) {
-                    const maxCum = Math.max(0, ...(statusData.results || []).map(r => Number(r.cumulativeSec) || 0));
-                    showWinnerPopup(winnerKey, session, checkpoint, maxCum);
-                    setSpotlight(`${session} · ${TEAM_META[winnerKey].name} WINS ${checkpoint} (+70 PTS)`, TEAM_META[winnerKey].accent, TEAM_META[winnerKey].name);
-                } else {
-                    setSpotlight(`${String(statusData.status || 'NOT_STARTED')} · ${session} · ${checkpoint}`);
+                if (!Array.isArray(statusCache[key].results) || statusCache[key].results.length === 0) {
+                    await ensureLineupsLoaded();
                 }
 
-                renderArena();
+                const curr = statusCache[key];
+                const winnerKey = String(curr.winnerTeam || '').toLowerCase();
+                if (String(curr.status || '').toUpperCase() === 'FINISHED' && TEAM_META[winnerKey]) {
+                    const maxCum = Math.max(0, ...(curr.results || []).map(r => Number(r.cumulativeSec) || 0));
+                    showWinnerPopup(winnerKey, session, checkpoint, maxCum);
+                }
+
+                if (includeLeaderboard || (prev && prev.status !== curr.status)) {
+                    await refreshLeaderboard();
+                } else {
+                    renderArena();
+                }
             } catch (err) {
+                if (fetchId !== activeFetchId) return;
                 setSpotlight(`SYNC ERROR · ${err.message || 'Gagal memuat data'}`);
-            } finally {
-                syncBusy = false;
             }
         }
 
         function updateElapsedClock() {
+            const current = statusCache[getTabKey()];
             const timerEl = document.getElementById('timerDisplay');
-            const st = String(statusData.status || '').toUpperCase();
-            if (st !== 'RUNNING' || !statusData.globalStartTime) {
+            if (!current || String(current.status || '').toUpperCase() !== 'RUNNING' || !current.globalStartTime) {
                 timerEl.textContent = '00:00';
                 return;
             }
-            const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(statusData.globalStartTime).getTime()) / 1000));
+            const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(current.globalStartTime).getTime()) / 1000));
             timerEl.textContent = formatMinSec(elapsedSec);
         }
 
         function renderArena() {
             const session = getSessionCode();
             const checkpoint = getCheckpointCode();
-            const st = String(statusData.status || 'NOT_STARTED').toUpperCase();
-            const results = Array.isArray(statusData.results) ? statusData.results : [];
+            const key = getTabKey(session, checkpoint);
+            const cached = statusCache[key] || { status: 'NOT_STARTED', globalStartTime: '', winnerTeam: '', results: [] };
+            const st = String(cached.status || 'NOT_STARTED').toUpperCase();
+            const hasBackendResults = Array.isArray(cached.results) && cached.results.length > 0;
+            const results = hasBackendResults ? cached.results : buildPreviewResults(session, checkpoint);
 
             document.querySelectorAll('[data-batch]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.batch) === viewBatch));
             document.querySelectorAll('[data-cp]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.cp) === viewCp));
@@ -386,6 +494,13 @@
             startBtn.textContent = st === 'RUNNING' ? 'LIVE' : st === 'FINISHED' ? 'DONE' : '▶ START';
 
             updateElapsedClock();
+
+            const winnerKey = String(cached.winnerTeam || '').toLowerCase();
+            if (st === 'FINISHED' && TEAM_META[winnerKey]) {
+                setSpotlight(`${session} · ${TEAM_META[winnerKey].name} WINS ${checkpoint} (+70 PTS)`, TEAM_META[winnerKey].accent, TEAM_META[winnerKey].name);
+            } else {
+                setSpotlight(`${hasBackendResults ? st : 'PRE-START'} · ${session} · ${checkpoint}`);
+            }
 
             const grouped = TEAM_ORDER.map(teamKey => {
                 const rows = results
@@ -407,7 +522,6 @@
             }).map(g => g.teamKey);
 
             const rankLabels = ['01', '02', '03', '04'];
-            const winnerKey = String(statusData.winnerTeam || '').toLowerCase();
 
             document.getElementById('standingsGrid').innerHTML = grouped.map(g => {
                 const meta = TEAM_META[g.teamKey];
@@ -416,7 +530,7 @@
                 const isLeader = rankIdx === 0 && (g.doneCount > 0 || isWinner);
 
                 const rowsHtml = g.rows.length ? g.rows.map(r => {
-                    const status = String(r.status || 'WAITING').toUpperCase();
+                    const status = String(r.status || 'WAIT').toUpperCase();
                     let rowClass = '';
                     let badge = '<span class="status-badge bg-slate-200/70 text-slate-500">WAIT</span>';
                     let timeText = '--:--';
@@ -435,6 +549,8 @@
                         rowClass = 'running' + (elapsedInTurn >= CRIT_SEC ? ' crit' : elapsedInTurn >= WARN_SEC ? ' warn' : '');
                         badge = '<span class="status-badge bg-sky-500/15 text-sky-700">LIVE</span>';
                         timeText = formatMinSec(remSec);
+                    } else if (status === 'PRE-START') {
+                        badge = '<span class="status-badge bg-amber-100 text-amber-800">QUEUE</span>';
                     }
 
                     return `
@@ -449,7 +565,7 @@
                             </div>
                         </div>
                     `;
-                }).join('') : '<div class="py-6 text-center text-xs text-slate-400">Belum ada antrean</div>';
+                }).join('') : '<div class="py-6 text-center text-xs text-slate-400">Belum ada pemain di sesi ini</div>';
 
                 return `
                     <article class="rank-card ${isLeader ? 'is-leader' : ''} rounded-3xl flex flex-col min-h-0" style="--accent:${meta.accent}">
@@ -483,30 +599,46 @@
         }
 
         document.querySelectorAll('[data-batch]').forEach(btn => {
-            btn.addEventListener('click', () => { viewBatch = Number(btn.dataset.batch); syncArena(); });
+            btn.addEventListener('click', () => {
+                viewBatch = Number(btn.dataset.batch);
+                renderArena();
+                syncActiveTab(false);
+            });
         });
+
         document.querySelectorAll('[data-cp]').forEach(btn => {
-            btn.addEventListener('click', () => { viewCp = Number(btn.dataset.cp); syncArena(); });
+            btn.addEventListener('click', () => {
+                viewCp = Number(btn.dataset.cp);
+                renderArena();
+                syncActiveTab(false);
+            });
         });
 
         document.getElementById('startBtn').addEventListener('click', async () => {
             const btn = document.getElementById('startBtn');
+            const session = getSessionCode();
+            const checkpoint = getCheckpointCode();
             btn.disabled = true;
+            btn.textContent = 'STARTING...';
             try {
-                await api('startCompetition', { session: getSessionCode(), checkpoint: getCheckpointCode() });
-                await syncArena();
+                await api('startCompetition', { session, checkpoint });
+                await syncActiveTab(true);
             } catch (err) {
                 setSpotlight(`START GAGAL · ${err.message || ''}`);
                 btn.disabled = false;
+                btn.textContent = '▶ START';
             }
         });
 
-        document.getElementById('syncBtn').addEventListener('click', syncArena);
+        document.getElementById('syncBtn').addEventListener('click', () => syncActiveTab(true));
 
-        syncArena();
-        setInterval(syncArena, POLL_MS);
+        ensureLineupsLoaded().then(() => renderArena());
+        syncActiveTab(true);
+
+        setInterval(() => syncActiveTab(false), POLL_MS);
         setInterval(() => {
-            if (String(statusData.status || '').toUpperCase() === 'RUNNING') {
+            const current = statusCache[getTabKey()];
+            if (current && String(current.status || '').toUpperCase() === 'RUNNING') {
                 updateElapsedClock();
                 renderArena();
             }
