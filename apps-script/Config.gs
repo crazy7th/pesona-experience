@@ -10,7 +10,9 @@ const APP_CONFIG = Object.freeze({
     TEAM: 'Team',
     TEAM_LINEUP: 'TeamLineup',
     COMPETITION_SESSIONS: 'CompetitionSessions',
-    COMPETITION_RESULTS: 'CompetitionResults'
+    COMPETITION_RESULTS: 'CompetitionResults',
+    TEAM_SCORE_SUMMARY: 'TeamScoreSummary',
+    TEAM_POINTS_LOG: 'TeamPointsLog'
   }),
   HEADERS: Object.freeze({
     PLAYERS: ['player_id', 'player_name'],
@@ -35,6 +37,28 @@ const APP_CONFIG = Object.freeze({
       'points',
       'reader_id',
       'updated_at'
+    ],
+    TEAM_SCORE_SUMMARY: [
+      'team',
+      'pass_count',
+      'fail_count',
+      'base_points',
+      'win_cp_count',
+      'bonus_points',
+      'total_points',
+      'total_time_sec',
+      'rank',
+      'updated_at'
+    ],
+    TEAM_POINTS_LOG: [
+      'timestamp',
+      'session',
+      'checkpoint',
+      'team',
+      'source',
+      'points',
+      'ref_id',
+      'note'
     ]
   }),
   VALID_TEAMS: Object.freeze(['tiger', 'cobra', 'crocodile', 'leopard']),

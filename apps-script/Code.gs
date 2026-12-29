@@ -28,6 +28,10 @@ function doPost(e) {
       case 'checkTimeouts': data = CompetitionService.checkTimeouts(); break;
 
       case 'processRfidTap': data = CheckpointService.processRfidTap(payload); break;
+
+      case 'getLeaderboard': data = StatisticsService.getLeaderboard(); break;
+      case 'getTeamStats': data = StatisticsService.getTeamStats(payload.team); break;
+      case 'recalculateStatistics': data = StatisticsService.recalculate(); break;
       default: throw new Error('Action API tidak dikenal.');
     }
     return jsonOutput_({ success: true, data: data });

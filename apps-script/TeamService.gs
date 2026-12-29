@@ -3,9 +3,11 @@ const TeamService = {
   LINEUP_SHEET_NAME: APP_CONFIG.SHEETS.TEAM_LINEUP || 'TeamLineup',
 
   TEAM_HEADERS: [
-    'team',
+    'team_id',
+    'team_name',
     'assignment_status',
-    'locked_at'
+    'locked_at',
+    'team_color'
   ],
 
   LINEUP_HEADERS: [
@@ -33,10 +35,17 @@ const TeamService = {
     }
 
     if (sheet.getLastRow() === 1) {
+      const defaults = {
+        tiger: ['Tiger', 'merah'],
+        cobra: ['Cobra', 'biru'],
+        crocodile: ['Crocodile', 'hijau'],
+        leopard: ['Leopard', 'kuning']
+      };
       const rows = this.VALID_TEAMS.map(function (team) {
-        return [team, 'DRAFT', ''];
+        const meta = defaults[team] || [team, ''];
+        return [team, meta[0], 'DRAFT', '', meta[1]];
       });
-      sheet.getRange(2, 1, rows.length, 3).setValues(rows);
+      sheet.getRange(2, 1, rows.length, 5).setValues(rows);
     }
 
     return sheet;
@@ -342,13 +351,13 @@ const TeamService = {
       return { team: team, assignmentStatus: 'DRAFT', lockedAt: '' };
     }
 
-    const values = sheet.getRange(2, 1, lastRow - 1, 3).getDisplayValues();
+    const values = sheet.getRange(2, 1, lastRow - 1, 5).getDisplayValues();
     for (let i = 0; i < values.length; i++) {
       if (String(values[i][0]).trim().toLowerCase() === team) {
         return {
           team: team,
-          assignmentStatus: String(values[i][1] || 'DRAFT').trim().toUpperCase(),
-          lockedAt: String(values[i][2] || '').trim()
+          assignmentStatus: String(values[i][2] || 'DRAFT').trim().toUpperCase(),
+          lockedAt: String(values[i][3] || '').trim()
         };
       }
     }
@@ -360,15 +369,15 @@ const TeamService = {
     const sheet = this.getTeamSheet();
     const lastRow = sheet.getLastRow();
     if (lastRow >= 2) {
-      const values = sheet.getRange(2, 1, lastRow - 1, 3).getDisplayValues();
+      const values = sheet.getRange(2, 1, lastRow - 1, 5).getDisplayValues();
       for (let i = 0; i < values.length; i++) {
         if (String(values[i][0]).trim().toLowerCase() === team) {
-          sheet.getRange(i + 2, 2, 1, 2).setValues([['LOCKED', lockedAtIso]]);
+          sheet.getRange(i + 2, 3, 1, 2).setValues([['LOCKED', lockedAtIso]]);
           return;
         }
       }
     }
-    sheet.appendRow([team, 'LOCKED', lockedAtIso]);
+    sheet.appendRow([team, team, 'LOCKED', lockedAtIso, '']);
   },
 
   _readTeamLineupMap: function (team) {

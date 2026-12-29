@@ -226,12 +226,16 @@ const CheckpointService = {
       });
 
     const winnerTeam = ranked[0] ? ranked[0].team : '';
+
     const sessionMeta = CompetitionService._findSessionRow(session, checkpoint);
     if (sessionMeta && sessionMeta.status !== 'FINISHED') {
       const sessionSheet = CompetitionService.getSessionSheet();
       sessionSheet.getRange(sessionMeta.rowIndex, 3, 1, 4).setValues([
         ['FINISHED', sessionMeta.globalStartTime, new Date().toISOString(), winnerTeam]
       ]);
+      if (winnerTeam) {
+        StatisticsService.recordCheckpointWinnerBonus(session, checkpoint, winnerTeam);
+      }
     }
 
     return { finished: true, winnerTeam: winnerTeam };

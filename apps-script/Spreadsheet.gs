@@ -34,6 +34,9 @@ const SpreadsheetService = {
 
     this.ensureSheet_(ss, APP_CONFIG.SHEETS.COMPETITION_SESSIONS, APP_CONFIG.HEADERS.COMPETITION_SESSIONS || [], []);
     this.ensureSheet_(ss, APP_CONFIG.SHEETS.COMPETITION_RESULTS, APP_CONFIG.HEADERS.COMPETITION_RESULTS || [], []);
+
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.TEAM_SCORE_SUMMARY, APP_CONFIG.HEADERS.TEAM_SCORE_SUMMARY || [], []);
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.TEAM_POINTS_LOG, APP_CONFIG.HEADERS.TEAM_POINTS_LOG || [], []);
   },
   ensureSheet_: function(ss, name, headers, demoRows) {
     let sheet = ss.getSheetByName(name);
