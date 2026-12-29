@@ -119,8 +119,13 @@
         }
 
         @keyframes cardPop {
-            0% { transform: scale(1.015); }
-            100% { transform: scale(1); }
+            0% {
+                transform: scale(1.015);
+            }
+
+            100% {
+                transform: scale(1);
+            }
         }
 
         .rank-card::before {
@@ -130,7 +135,7 @@
             left: 0;
             right: 0;
             height: 5px;
-            border-radius: 16px 16px 0 0;
+            border-radius: 24px 24px 0 0;
             background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, white));
             z-index: 2;
         }
@@ -138,7 +143,7 @@
         .card-header-band {
             background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 18%, #ffffff) 0%, color-mix(in srgb, var(--accent) 7%, #f8fafc) 100%);
             border-bottom: 1.5px solid color-mix(in srgb, var(--accent) 28%, rgba(15, 23, 42, 0.06));
-            border-radius: 15px 15px 0 0;
+            border-radius: 23px 23px 0 0;
         }
 
         .leader-crown {
@@ -240,8 +245,15 @@
         }
 
         @keyframes critPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.42); }
-            50% { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14); }
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.42);
+            }
+
+            50% {
+                box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14);
+            }
         }
 
         /* Clean Full-Width Bottom Spotlight Bar */
@@ -306,25 +318,28 @@
         <!-- FLOATING TOP DOCK -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-3">
-                <div class="w-2 h-9 rounded-full bg-gradient-to-b from-amber-400 via-orange-500 to-red-600 shadow-sm shrink-0"></div>
+                <div id="headerBar"
+                    class="w-2 h-9 rounded-full bg-gradient-to-b from-amber-400 via-orange-500 to-red-600 shadow-sm shrink-0">
+                </div>
                 <div class="flex flex-col leading-none">
-                    <h1 class="display text-lg sm:text-xl font-black tracking-wide text-slate-900 uppercase">
-                        POWER OF THE <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-red-600">WARRIOR</span>
+                    <h1 id="mainHeaderTitle"
+                        class="display text-lg sm:text-2xl font-black tracking-wide text-slate-900 uppercase">
+                        <span
+                            class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-red-600">POWER</span>
+                        OF THE WARRIOR
                     </h1>
-                    <span id="activeStageTitle"
-                        class="mono text-[10px] sm:text-[11px] font-bold tracking-[.26em] text-slate-500 uppercase mt-1">
-                        SESI 1 · CHECKPOINT 1
-                    </span>
                 </div>
             </div>
 
             <!-- Focus Switcher: 1 Sesi & 1 Checkpoint -->
             <div class="flex flex-wrap items-center justify-center gap-2">
-                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist" aria-label="Pilih Sesi">
+                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist"
+                    aria-label="Pilih Sesi">
                     <button type="button" class="view-pill active" data-batch="1">S1</button>
                     <button type="button" class="view-pill" data-batch="2">S2</button>
                 </div>
-                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist" aria-label="Pilih Checkpoint">
+                <div class="floating-dock rounded-2xl p-1 flex items-center gap-1" role="tablist"
+                    aria-label="Pilih Checkpoint">
                     <button type="button" class="view-pill active" data-cp="1">CP1</button>
                     <button type="button" class="view-pill" data-cp="2">CP2</button>
                     <button type="button" class="view-pill" data-cp="3">CP3</button>
@@ -384,6 +399,27 @@
         const WARN_MS = 11 * 60 * 1000;     // Peringatan kuning putus-putus
         const CRIT_MS = 13.5 * 60 * 1000;   // Peringatan merah berkedip
         const TIME_SCALE = 28;              // 1 detik nyata = 28 detik waktu arena
+
+        const CP_HEADERS = {
+            1: {
+                lead: 'POWER',
+                rest: 'OF THE WARRIOR',
+                grad: 'from-orange-600 to-red-600',
+                bar: 'from-amber-400 via-orange-500 to-red-600'
+            },
+            2: {
+                lead: 'TRUST',
+                rest: 'IS THE FOUNDATION',
+                grad: 'from-blue-600 to-indigo-600',
+                bar: 'from-sky-400 via-blue-500 to-indigo-600'
+            },
+            3: {
+                lead: 'RESPECT',
+                rest: 'EARNS VICTORY',
+                grad: 'from-amber-500 to-yellow-600',
+                bar: 'from-yellow-300 via-amber-500 to-orange-500'
+            }
+        };
 
         const TEAMS = [
             {
@@ -888,9 +924,14 @@
             document.querySelectorAll('[data-cp]').forEach(btn => {
                 btn.classList.toggle('active', Number(btn.dataset.cp) === viewCp);
             });
-            const stageTitle = document.getElementById('activeStageTitle');
-            if (stageTitle) {
-                stageTitle.textContent = `SESI ${viewBatch} · CHECKPOINT ${viewCp}`;
+            const headerCfg = CP_HEADERS[viewCp] || CP_HEADERS[1];
+            const mainTitle = document.getElementById('mainHeaderTitle');
+            const headerBar = document.getElementById('headerBar');
+            if (mainTitle) {
+                mainTitle.innerHTML = `<span class="text-transparent bg-clip-text bg-gradient-to-r ${headerCfg.grad}">${headerCfg.lead}</span> ${headerCfg.rest}`;
+            }
+            if (headerBar) {
+                headerBar.className = `w-2 h-9 rounded-full bg-gradient-to-b ${headerCfg.bar} shadow-sm shrink-0`;
             }
 
             grid.innerHTML = TEAMS.map(t => {
@@ -943,7 +984,7 @@
                 }).join('');
 
                 return `
-                    <article class="rank-card ${isLeader ? 'is-leader' : ''} ${pulseClass} rounded-2xl flex flex-col min-h-0" style="--accent:${team.accent}">
+                    <article class="rank-card ${isLeader ? 'is-leader' : ''} ${pulseClass} rounded-3xl flex flex-col min-h-0" style="--accent:${team.accent}">
                         ${(isLeader || isWinner) ? `
                             <span class="leader-crown" aria-label="Leader">
                                 <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">
@@ -961,10 +1002,6 @@
                                     </span>
                                     ${isWinner ? '<span class="mono text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">WINNER</span>' : ''}
                                 </div>
-                                ${stats.failed > 0
-                                    ? `<div class="mono text-[10px] font-bold tracking-wider text-red-600 uppercase mt-0.5">${stats.failed} FAIL</div>`
-                                    : ''
-                                }
                             </div>
 
                             <!-- Right-aligned stats cluster: TIME · PTS · RANK -->
