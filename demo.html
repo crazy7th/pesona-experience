@@ -410,7 +410,7 @@
         const LIMIT_MS = 15 * 60 * 1000; // Batas maksimal 15:00
         const WARN_MS = 11 * 60 * 1000;  // Mulai peringatan kuning
         const CRIT_MS = 13.5 * 60 * 1000; // Mulai peringatan merah berkedip
-        const TIME_SCALE = 35; // 1 detik nyata = 35 detik waktu arena agar simulasi cepat & jelas
+        const TIME_SCALE = 12; // 1 detik nyata = 12 detik waktu arena (lebih nyaman diikuti)
 
         const TEAMS = [
             {
@@ -848,7 +848,7 @@
                 // Gagal jika melewati 15 menit atau simulasi kecil (~6%)
                 const isFailed = action.usedMs >= LIMIT_MS || Math.random() < 0.06;
                 recordFinish(action.teamId, action.batch, action.playerIdx, action.cp, isFailed);
-                const delay = 220 + Math.random() * 260;
+                const delay = 950 + Math.random() * 550;
                 simTimer = setTimeout(step, delay);
             };
 
