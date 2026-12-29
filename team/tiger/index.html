@@ -8,7 +8,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
   <style>
     :root {
       --accent: #d97706;
@@ -26,7 +28,9 @@
       color: #0f172a;
     }
 
-    .mono { font-family: "DM Mono", monospace; }
+    .mono {
+      font-family: "DM Mono", monospace;
+    }
 
     .team-header {
       background: linear-gradient(120deg, #ffffff 0%, var(--accent-soft) 100%);
@@ -44,8 +48,15 @@
       box-shadow: 0 6px 18px var(--accent-ring);
     }
 
-    .btn-team:hover:not(:disabled) { background: var(--accent-dark); }
-    .btn-team:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn-team:hover:not(:disabled) {
+      background: var(--accent-dark);
+    }
+
+    .btn-team:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
 
     .dropzone {
       min-height: 180px;
@@ -65,28 +76,26 @@
     }
 
     .player-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-left: 4px solid var(--accent);
-      border-radius: 12px;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      background: linear-gradient(90deg, var(--accent-soft) 0%, #ffffff 38%);
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, #e2e8f0);
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
     }
 
-    .player-card.dragging {
-      opacity: 0.55;
-      transform: scale(0.98);
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    .player-card:hover {
+      border-color: color-mix(in srgb, var(--accent) 48%, #cbd5e1);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
     }
 
     /* Segmented Radio Buttons (S1 / S2) */
     .session-radio-group {
       display: inline-flex;
       align-items: center;
-      background: #f1f5f9;
+      background: #e2e8f0;
       padding: 3px;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-      gap: 2px;
+      border-radius: 11px;
+      gap: 3px;
       flex-shrink: 0;
     }
 
@@ -94,29 +103,45 @@
       position: relative;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      min-width: 36px;
-      padding: 5px 9px;
-      border-radius: 7px;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
       font-family: "DM Mono", monospace;
       font-size: 11px;
       font-weight: 700;
-      color: #64748b;
+      color: #334155;
       cursor: pointer;
       user-select: none;
-      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+      transition: all 0.14s ease;
     }
 
-    .session-radio-label input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
+    .session-radio-label::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      border: 1.5px solid #94a3b8;
+      background: transparent;
+      transition: all 0.14s ease;
+    }
+
+    .session-radio-label:hover:not(.is-disabled) {
+      border-color: var(--accent);
+      color: #0f172a;
     }
 
     .session-radio-label.is-active {
       background: var(--accent);
+      border-color: var(--accent);
       color: #ffffff;
-      box-shadow: 0 2px 8px var(--accent-ring);
+      box-shadow: 0 3px 10px var(--accent-ring);
+    }
+
+    .session-radio-label.is-active::before {
+      border-color: #ffffff;
+      background: #ffffff;
     }
 
     .session-radio-label.is-disabled {
@@ -124,8 +149,15 @@
       opacity: 0.55;
     }
 
-    .locked-ui .dropzone { background: #f8fafc; border-style: solid; border-color: #e2e8f0; }
-    .locked-ui .player-card { opacity: 0.92; }
+    .locked-ui .dropzone {
+      background: #f8fafc;
+      border-style: solid;
+      border-color: #e2e8f0;
+    }
+
+    .locked-ui .player-card {
+      opacity: 0.92;
+    }
   </style>
 </head>
 
@@ -135,11 +167,13 @@
       <div class="flex items-center gap-3">
         <span id="teamBadge" class="team-pill mono text-xs font-bold uppercase px-3 py-1 rounded-full">LEOPARD</span>
         <h1 id="pageTitle" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Leopard Lineup</h1>
-        <span id="lockChip" class="hidden mono text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">LOCKED</span>
+        <span id="lockChip"
+          class="hidden mono text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">LOCKED</span>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="saveBtn" type="button" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 text-slate-800 text-sm font-bold px-4 py-2 cursor-pointer">
+        <button id="saveBtn" type="button"
+          class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 text-slate-800 text-sm font-bold px-4 py-2 cursor-pointer">
           Save
         </button>
         <button id="lockBtn" type="button" class="btn-team rounded-xl text-sm font-bold px-4 py-2 cursor-pointer">
@@ -177,7 +211,8 @@
         <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Roster</h2>
         <span id="countNone" class="mono text-xs text-slate-500">0</span>
       </div>
-      <div id="zone-NONE" data-session="" class="dropzone roster-zone p-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 content-start"></div>
+      <div id="zone-NONE" data-session=""
+        class="dropzone roster-zone p-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 content-start"></div>
     </section>
   </main>
 
