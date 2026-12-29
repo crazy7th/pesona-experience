@@ -431,9 +431,9 @@
             CP1: 'Challenge-1',
             CP2: 'Challenge-2'
         };
-        const challengeLabel = CHALLENGE_LABELS[session] || session;
+        const challengeLabel = CHALLENGE_LABELS[checkpoint] || session;
 
-        document.title = `${cpMeta.value} · ${sessionLabel} · ${challengeLabel}`;
+        document.title = `${cpMeta.value} · ${session}${checkpoint}`;
         document.getElementById('ctxSession').value = session;
         document.getElementById('ctxCheckpoint').value = checkpoint;
         document.getElementById('ctxReaderId').value = readerId;
