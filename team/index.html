@@ -192,7 +192,7 @@
 
         renderPreview(data);
 
-        const targetUrl = `team-manage.html?team=${encodeURIComponent(data.team)}&playerId=${encodeURIComponent(data.playerId)}`;
+        const targetUrl = `manage.html?team=${encodeURIComponent(data.team)}&playerId=${encodeURIComponent(data.playerId)}`;
         setTimeout(function () {
           window.location.href = targetUrl;
         }, 650);
