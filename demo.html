@@ -186,63 +186,27 @@
             opacity: 0.48;
         }
 
-        /* Mini slot indicators for P1–P6 inside each checkpoint box */
-        .slot-strip {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            margin-top: 6px;
-        }
-
-        .slot-dot {
-            width: 14px;
-            height: 14px;
-            border-radius: 4px;
-            font-family: "DM Mono", monospace;
-            font-size: 8px;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-            transition: all 0.2s ease;
-        }
-
-        .slot-dot.pending {
-            background: rgba(148, 163, 184, 0.22);
-            color: #94a3b8;
-        }
-
-        .slot-dot.pass {
-            background: var(--accent);
-            color: #ffffff;
-            box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 32%, transparent);
-        }
-
-        .slot-dot.fail {
-            background: #0f172a;
-            color: #ffffff;
-            border: 1px solid #334155;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
-        }
-
         /* Live per-player timer strip (warning before 15:00 limit) */
         .player-timers {
             display: grid;
             grid-template-columns: repeat(6, minmax(0, 1fr));
-            gap: 5px;
-            margin-top: 8px;
+            gap: 6px;
+            margin-top: 0;
+            flex: 1;
+            min-height: 0;
         }
 
         .pt-chip {
-            border-radius: 8px;
-            padding: 4px 2px;
+            border-radius: 9px;
+            padding: 6px 6px;
             text-align: center;
-            background: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.9);
             border: 1px solid rgba(15, 23, 42, 0.08);
             font-family: "DM Mono", monospace;
             line-height: 1.15;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
             transition: all 0.25s ease;
         }
 
@@ -273,20 +237,22 @@
         .pt-cps {
             display: flex;
             flex-direction: column;
-            gap: 2px;
-            margin: 3px 0 0;
-            font-size: 8px;
+            gap: 3px;
+            margin: 4px 0 0;
+            font-size: clamp(9.5px, 0.72vw, 12px);
             font-weight: 600;
             text-align: left;
+            flex: 1;
+            justify-content: center;
         }
 
         .pt-cp-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 1px 4px;
-            border-radius: 4px;
-            background: rgba(148, 163, 184, 0.12);
+            padding: 2px 5px;
+            border-radius: 5px;
+            background: rgba(148, 163, 184, 0.14);
             color: #64748b;
         }
 
@@ -309,8 +275,15 @@
         }
 
         @keyframes critPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
-            50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+            }
+
+            50% {
+                box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+            }
         }
 
         /* Clean Full-Width Bottom Spotlight Bar */
@@ -370,45 +343,43 @@
 
 <body>
     <div
-        class="relative z-10 min-h-screen w-full max-w-[1520px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-20 sm:pb-24 flex flex-col justify-center gap-5">
+        class="relative z-10 min-h-screen lg:h-screen lg:overflow-hidden w-full px-3 sm:px-4 pt-2.5 sm:pt-3 pb-14 flex flex-col gap-2.5">
 
         <!-- FLOATING TOP DOCK -->
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="flex flex-col items-center sm:items-start gap-1">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="mono text-[11px] font-semibold tracking-[.28em] text-slate-500 uppercase">
-                        Spirit of The Warrior
-                    </span>
-                </div>
-                <h1 class="display text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <h1 class="display text-xl sm:text-2xl font-black tracking-tight text-slate-900">
                     LIVE ARENA
                 </h1>
+                <span class="hidden sm:inline mono text-[10px] font-semibold tracking-[.22em] text-slate-400 uppercase">
+                    · Spirit of The Warrior
+                </span>
             </div>
 
-            <div class="floating-dock rounded-2xl p-1.5 pl-4 flex items-center gap-3">
-                <div id="timerDisplay" class="timer-pill text-xl sm:text-2xl font-extrabold min-w-[112px]">
+            <div class="floating-dock rounded-2xl p-1 pl-3.5 flex items-center gap-2.5">
+                <div id="timerDisplay" class="timer-pill text-lg sm:text-xl font-extrabold min-w-[96px]">
                     00:00.0
                 </div>
                 <button id="simBtn" type="button"
-                    class="btn-primary rounded-xl px-5 py-2.5 display text-xs font-bold tracking-widest cursor-pointer">
+                    class="btn-primary rounded-xl px-4 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
                     ▶ START
                 </button>
                 <button id="resetBtn" type="button"
-                    class="rounded-xl px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 display text-xs font-bold tracking-widest transition cursor-pointer">
+                    class="rounded-xl px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 display text-[11px] font-bold tracking-widest transition cursor-pointer">
                     RESET
                 </button>
             </div>
         </div>
 
-        <!-- BENTO LIVE STANDINGS GRID (2x2) -->
-        <main id="standingsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6"></main>
+        <!-- BENTO LIVE STANDINGS GRID (2x2, fits 100vh on desktop) -->
+        <main id="standingsGrid" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-3"></main>
     </div>
 
     <!-- FULL-WIDTH BOTTOM SPOTLIGHT BAR -->
-    <footer id="spotlightBar" class="spotlight-bar px-6 py-4 flex items-center justify-center text-center">
+    <footer id="spotlightBar" class="spotlight-bar px-6 py-2.5 flex items-center justify-center text-center">
         <span id="spotlightText"
-            class="display text-xs sm:text-sm md:text-base font-extrabold tracking-[.15em] text-white uppercase">
+            class="display text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[.15em] text-white uppercase">
             READY TO RACE · 2 SESI · 48 WARRIORS
         </span>
     </footer>
@@ -934,15 +905,8 @@
                         const isWinner = cpWinners[b][cp] === team.id;
                         const finished = doneCount === PLAYERS_PER_BATCH;
 
-                        const slotStrip = batchData.records.map((r, idx) => {
-                            const statusClass = r.failedCps[cp] ? 'fail' : r.cps[cp] !== null ? 'pass' : 'pending';
-                            const label = r.failedCps[cp] ? '✕' : (idx + 1);
-                            const title = `P${idx + 1} ${r.name}: ${r.failedCps[cp] ? 'FAIL (>15m)' : r.cps[cp] !== null ? formatTime(r.cps[cp]) : 'PENDING'}`;
-                            return `<span class="slot-dot ${statusClass}" title="${title}">${label}</span>`;
-                        }).join('');
-
                         return `
-                            <div class="cp-box rounded-xl px-2 py-2.5 text-center transition-all ${isWinner
+                            <div class="cp-box rounded-lg px-2 py-1 text-center transition-all flex items-center justify-center gap-1.5 ${isWinner
                                 ? 'cp-winner'
                                 : failCount > 0 && finished
                                     ? 'cp-failed'
@@ -959,12 +923,10 @@
                                         </svg>
                                     </span>
                                 ` : ''}
-                                <div class="display text-[11px] sm:text-xs font-extrabold ${isWinner ? 'text-amber-700' : failCount > 0 ? 'text-slate-800' : finished ? 'text-slate-900' : 'text-slate-500'}">
-                                    ${finished ? formatTime(batchData.cpTimes[cp]) : `${doneCount}/${PLAYERS_PER_BATCH}`}
-                                </div>
-                                <div class="slot-strip">
-                                    ${slotStrip}
-                                </div>
+                                <span class="mono text-[9px] font-semibold tracking-wider ${isWinner ? 'text-amber-800' : 'text-slate-400'}">CP${cp}</span>
+                                <span class="display text-[10px] sm:text-[11px] font-extrabold ${isWinner ? 'text-amber-700' : failCount > 0 ? 'text-slate-800' : finished ? 'text-slate-900' : 'text-slate-500'}">
+                                    ${finished ? formatMinSec(batchData.cpTimes[cp]) : `${doneCount}/${PLAYERS_PER_BATCH}`}
+                                </span>
                             </div>
                         `;
                     }).join('');
@@ -992,18 +954,18 @@
 
                         return `
                             <div id="pt-${team.id}-${b}-${idx}" class="pt-chip ${chipState}" title="P${idx + 1} ${r.name}">
-                                <div class="text-[8px] font-bold opacity-80">P${idx + 1}</div>
+                                <div class="text-[10px] sm:text-[11px] font-bold opacity-85 tracking-wide">P${idx + 1}</div>
                                 <div class="pt-cps">${cpRows}</div>
                             </div>
                         `;
                     }).join('');
 
                     return `
-                        <div class="batch-row ${isReleased ? '' : 'waiting'} rounded-2xl p-2.5 flex flex-col gap-1.5">
-                            <div class="grid grid-cols-[58px_1fr] items-center gap-2.5">
-                                <div class="text-center">
-                                    <div class="display text-xs font-black ${isReleased ? 'text-slate-800' : 'text-slate-400'}">S${b}</div>
-                                    <div class="mono text-[9px] font-semibold tracking-wider ${isBatchDone ? 'text-slate-500' : isReleased ? 'text-emerald-600' : 'text-slate-400'}">
+                        <div class="batch-row ${isReleased ? '' : 'waiting'} rounded-xl p-2 flex flex-col gap-1.5 flex-1 min-h-0">
+                            <div class="grid grid-cols-[44px_1fr] items-center gap-2 shrink-0">
+                                <div class="text-center leading-tight">
+                                    <div class="display text-[12px] font-black ${isReleased ? 'text-slate-800' : 'text-slate-400'}">S${b}</div>
+                                    <div class="mono text-[8.5px] font-semibold tracking-wider ${isBatchDone ? 'text-slate-500' : isReleased ? 'text-emerald-600' : 'text-slate-400'}">
                                         ${isBatchDone ? 'DONE' : isReleased ? 'LIVE' : 'WAIT'}
                                     </div>
                                 </div>
@@ -1011,7 +973,7 @@
                                     ${cpCells}
                                 </div>
                             </div>
-                            <div class="pl-[68px]">
+                            <div class="pl-[52px] flex-1 min-h-0 flex">
                                 <div class="player-timers">${timerStrip}</div>
                             </div>
                         </div>
@@ -1019,46 +981,37 @@
                 }).join('');
 
                 return `
-                    <article class="rank-card ${isLeader ? 'is-leader' : ''} ${pulseClass} rounded-3xl p-5 sm:p-6 flex flex-col gap-4" style="--accent:${team.accent}">
-                        <div class="flex items-center justify-between gap-4">
-                            <div class="flex items-center gap-4 min-w-0">
-                                <span class="display text-3xl sm:text-5xl font-black leading-none" style="color:${isLeader ? team.accent : '#cbd5e1'}">
+                    <article class="rank-card ${isLeader ? 'is-leader' : ''} ${pulseClass} rounded-2xl px-4 py-2.5 flex flex-col gap-2 min-h-0" style="--accent:${team.accent}">
+                        <div class="flex items-center justify-between gap-3 shrink-0">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="display text-2xl sm:text-3xl font-black leading-none" style="color:${isLeader ? team.accent : '#cbd5e1'}">
                                     ${rankLabels[rankIdx]}
                                 </span>
                                 <div class="min-w-0">
-                                    <div class="display text-xl sm:text-2xl font-black tracking-tight text-slate-900 truncate">
+                                    <div class="display text-base sm:text-lg font-black tracking-tight text-slate-900 truncate leading-tight">
                                         ${team.name}
                                     </div>
-                                    <div class="mono text-[11px] font-semibold tracking-wider text-slate-400 mt-0.5 uppercase">
+                                    <div class="mono text-[9.5px] font-semibold tracking-wider text-slate-400 uppercase">
                                         ${stats.completed}/36 CLEAR ${stats.failed > 0 ? `· ${stats.failed} FAIL` : ''} ${stats.crowns > 0 ? `· ${stats.crowns} CROWN` : ''}
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="text-right shrink-0">
-                                <div class="display text-3xl sm:text-4xl font-black leading-none text-slate-900">
+                            <div class="text-right shrink-0 flex items-baseline gap-1">
+                                <div class="display text-2xl sm:text-3xl font-black leading-none text-slate-900">
                                     ${stats.points}
                                 </div>
-                                <div class="mono text-[10px] font-semibold tracking-[.22em] text-slate-400 mt-1">
+                                <div class="mono text-[9px] font-semibold tracking-[.16em] text-slate-400">
                                     PTS
                                 </div>
                             </div>
                         </div>
 
-                        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden shrink-0">
                             <div class="cp-bar-fill h-full rounded-full" style="width:${stats.pct}%; background:${team.accent}"></div>
                         </div>
 
-                        <div class="grid grid-cols-[58px_1fr] gap-2.5 px-2.5 -mb-2">
-                            <div></div>
-                            <div class="grid grid-cols-3 gap-2 text-center mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                                <span>Checkpoint 1</span>
-                                <span>Checkpoint 2</span>
-                                <span>Checkpoint 3</span>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col gap-2.5">
+                        <div class="flex flex-col gap-2 flex-1 min-h-0">
                             ${batchRows}
                         </div>
                     </article>
