@@ -227,6 +227,92 @@
             box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
         }
 
+        /* Live per-player timer strip (warning before 15:00 limit) */
+        .player-timers {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .pt-chip {
+            border-radius: 8px;
+            padding: 4px 2px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            font-family: "DM Mono", monospace;
+            line-height: 1.15;
+            transition: all 0.25s ease;
+        }
+
+        .pt-chip.warn {
+            background: #fffbeb;
+            border-color: rgba(217, 119, 6, 0.65);
+            color: #b45309;
+        }
+
+        .pt-chip.crit {
+            background: #fef2f2;
+            border-color: #dc2626;
+            color: #dc2626;
+            animation: critPulse 0.85s ease-in-out infinite;
+        }
+
+        .pt-chip.done {
+            background: color-mix(in srgb, var(--accent) 8%, #ffffff);
+            border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+        }
+
+        .pt-chip.fail {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .pt-cps {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin: 3px 0 0;
+            font-size: 8px;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .pt-cp-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: rgba(148, 163, 184, 0.12);
+            color: #64748b;
+        }
+
+        .pt-cp-row.active {
+            background: #fffbeb;
+            color: #b45309;
+            font-weight: 700;
+        }
+
+        .pt-cp-row.pass {
+            background: color-mix(in srgb, var(--accent) 14%, transparent);
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .pt-cp-row.fail {
+            background: #0f172a;
+            color: #f8fafc;
+            font-weight: 700;
+        }
+
+        @keyframes critPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+            50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        }
+
         /* Clean Full-Width Bottom Spotlight Bar */
         .spotlight-bar {
             position: fixed;
@@ -350,6 +436,10 @@
         const PLAYER_POINT = 50;
         const FASTEST_BONUS = 70;
         const FAIL_PENALTY = 50;
+        const LIMIT_MS = 15 * 60 * 1000; // Batas maksimal 15:00
+        const WARN_MS = 11 * 60 * 1000;  // Mulai peringatan kuning
+        const CRIT_MS = 13.5 * 60 * 1000; // Mulai peringatan merah berkedip
+        const TIME_SCALE = 35; // 1 detik nyata = 35 detik waktu arena agar simulasi cepat & jelas
 
         const TEAMS = [
             {
@@ -493,6 +583,20 @@
             return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${tenths}`;
         }
 
+        function formatMinSec(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const sec = totalSec % 60;
+            const min = Math.floor(totalSec / 60);
+            return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+
+        function getPlayerCurrentCp(player) {
+            for (const cp of CHECKPOINTS) {
+                if (player.cps[cp] === null && !player.failedCps[cp]) return cp;
+            }
+            return null;
+        }
+
         function setSpotlight(text, accentColor = '#fbbf24', highlightTarget = '') {
             const bar = document.getElementById('spotlightBar');
             const textEl = document.getElementById('spotlightText');
@@ -530,9 +634,13 @@
                 BATCHES.forEach(b => {
                     batches[b] = {
                         cpTimes: { 1: null, 2: null, 3: null },
+                        activeCp: 1,
+                        activePlayerIdx: 0,
+                        turnStartedAt: 0,
                         records: team.batches[b].map(name => ({
                             name,
                             cps: { 1: null, 2: null, 3: null },
+                            durations: { 1: null, 2: null, 3: null },
                             failedCps: { 1: false, 2: false, 3: false }
                         }))
                     };
@@ -547,10 +655,34 @@
         function updateTimer() {
             if (!running) return;
             const now = performance.now();
-            elapsedMs += now - lastTick;
+            elapsedMs += (now - lastTick) * TIME_SCALE;
             lastTick = now;
-            document.getElementById('timerDisplay').textContent = formatTime(elapsedMs);
+            document.getElementById('timerDisplay').textContent = formatMinSec(elapsedMs);
+            updateLivePlayerTimers();
             rafId = requestAnimationFrame(updateTimer);
+        }
+
+        function updateLivePlayerTimers() {
+            TEAMS.forEach(t => {
+                const team = state[t.id];
+                const batchData = team.batches[currentBatch];
+                const activeCp = batchData.activeCp;
+                const activeIdx = batchData.activePlayerIdx;
+
+                batchData.records.forEach((_, idx) => {
+                    const chip = document.getElementById(`pt-${t.id}-${currentBatch}-${idx}`);
+                    if (!chip) return;
+                    if (activeCp === null || idx !== activeIdx) return;
+
+                    const usedMs = Math.max(0, elapsedMs - batchData.turnStartedAt);
+                    const rowEl = chip.querySelector(`[data-cp="${activeCp}"] .pt-cp-val`);
+                    if (rowEl) rowEl.textContent = formatMinSec(usedMs);
+
+                    chip.classList.remove('warn', 'crit');
+                    if (usedMs >= CRIT_MS) chip.classList.add('crit');
+                    else if (usedMs >= WARN_MS) chip.classList.add('warn');
+                });
+            });
         }
 
         function isTeamCheckpointCleared(team, batch, cp) {
@@ -629,7 +761,9 @@
             const batchData = team.batches[batch];
             const player = batchData.records[playerIdx];
             if (!player || player.cps[cp] !== null || player.failedCps[cp]) return;
-            if (cp > 1 && !isTeamCheckpointCleared(team, batch, cp - 1)) return;
+
+            const turnDuration = Math.max(0, elapsedMs - batchData.turnStartedAt);
+            player.durations[cp] = turnDuration;
 
             if (isFailed) {
                 player.failedCps[cp] = true;
@@ -642,25 +776,38 @@
                 const validTimes = batchData.records.filter(r => r.cps[cp] !== null).map(r => r.cps[cp]);
                 batchData.cpTimes[cp] = validTimes.length ? Math.max(...validTimes) : elapsedMs;
 
+                // Majukan ke checkpoint berikutnya hanya setelah seluruh P1–P6 selesai checkpoint ini
+                if (cp < 3) {
+                    batchData.activeCp = cp + 1;
+                    batchData.activePlayerIdx = 0;
+                    batchData.turnStartedAt = elapsedMs;
+                } else {
+                    batchData.activeCp = null;
+                    batchData.activePlayerIdx = null;
+                }
+
                 if (isFailed) {
                     const highlight = `${team.name} · P${playerIdx + 1} ${player.name.toUpperCase()}`;
                     setSpotlight(`S${batch} · ${highlight} TIMEOUT (>15m) · -${FAIL_PENALTY} PTS`, team.accent, highlight);
                     playFailTone();
                 } else {
-                    setSpotlight(`SESI ${batch} · ${team.name} CLEARS CHECKPOINT ${cp} · ${formatTime(batchData.cpTimes[cp])}`, team.accent, team.name);
+                    setSpotlight(`SESI ${batch} · ${team.name} CLEARS CHECKPOINT ${cp} · ${formatMinSec(batchData.cpTimes[cp])}`, team.accent, team.name);
                     playTeamClear();
                 }
 
-                // Evaluasi pemenang checkpoint setelah semua tim selesai (tetap ada pemenang meski semua tim ada yang gagal)
                 evaluateCheckpointWinner(batch, cp);
             } else {
+                // Estafet ke peserta berikutnya di checkpoint yang sama
+                batchData.activePlayerIdx = playerIdx + 1;
+                batchData.turnStartedAt = elapsedMs;
+
                 const cleared = batchData.records.filter(r => r.cps[cp] !== null || r.failedCps[cp]).length;
                 const highlight = `${team.name} · P${playerIdx + 1} ${player.name.toUpperCase()}`;
                 if (isFailed) {
                     setSpotlight(`S${batch} · ${highlight} TIMEOUT (>15m) · -${FAIL_PENALTY} PTS`, team.accent, highlight);
                     playFailTone();
                 } else {
-                    setSpotlight(`S${batch} · ${highlight} IN CHECKPOINT ${cp} (${cleared}/${PLAYERS_PER_BATCH})`, team.accent, highlight);
+                    setSpotlight(`S${batch} · ${highlight} C${cp} (${formatMinSec(turnDuration)}) · ${cleared}/${PLAYERS_PER_BATCH}`, team.accent, highlight);
                     playPlayerTick();
                 }
             }
@@ -671,13 +818,15 @@
         function getNextAction() {
             const candidates = [];
             Object.values(state).forEach(team => {
-                const activeCp = CHECKPOINTS.find(cp => !isTeamCheckpointCleared(team, currentBatch, cp));
-                if (!activeCp) return;
-
-                team.batches[currentBatch].records.forEach((player, idx) => {
-                    if (player.cps[activeCp] === null && !player.failedCps[activeCp]) {
-                        candidates.push({ teamId: team.id, batch: currentBatch, playerIdx: idx, cp: activeCp });
-                    }
+                const batchData = team.batches[currentBatch];
+                if (batchData.activeCp === null || batchData.activePlayerIdx === null) return;
+                const usedMs = elapsedMs - batchData.turnStartedAt;
+                candidates.push({
+                    teamId: team.id,
+                    batch: currentBatch,
+                    playerIdx: batchData.activePlayerIdx,
+                    cp: batchData.activeCp,
+                    usedMs
                 });
             });
             if (candidates.length === 0) return null;
@@ -705,6 +854,11 @@
                     if (currentBatch === 1) {
                         currentBatch = 2;
                         releasedBatches.add(2);
+                        Object.values(state).forEach(team => {
+                            team.batches[2].activeCp = 1;
+                            team.batches[2].activePlayerIdx = 0;
+                            team.batches[2].turnStartedAt = elapsedMs;
+                        });
                         setSpotlight('SESI 1 SELESAI · SESI 2 DIMULAI');
                         renderStandings();
                         simTimer = setTimeout(step, 900);
@@ -720,10 +874,10 @@
                     return;
                 }
 
-                // Simulasi ~6% peluang player gagal / melebihi 15 menit (-50 pts)
-                const isFailed = Math.random() < 0.06;
+                // Gagal jika melewati 15 menit atau simulasi kecil (~6%)
+                const isFailed = action.usedMs >= LIMIT_MS || Math.random() < 0.06;
                 recordFinish(action.teamId, action.batch, action.playerIdx, action.cp, isFailed);
-                const delay = 200 + Math.random() * 240;
+                const delay = 220 + Math.random() * 260;
                 simTimer = setTimeout(step, delay);
             };
 
@@ -815,16 +969,50 @@
                         `;
                     }).join('');
 
+                    const timerStrip = batchData.records.map((r, idx) => {
+                        const isActivePlayer = isReleased && batchData.activeCp !== null && batchData.activePlayerIdx === idx;
+                        const cpRows = CHECKPOINTS.map(c => {
+                            const isRunningCp = isActivePlayer && batchData.activeCp === c;
+                            const isPass = r.cps[c] !== null;
+                            const isFail = r.failedCps[c];
+                            const cls = isFail ? 'fail' : isPass ? 'pass' : isRunningCp ? 'active' : '';
+                            const val = isFail
+                                ? 'FAIL'
+                                : isPass
+                                    ? formatMinSec(r.durations[c])
+                                    : isRunningCp
+                                        ? formatMinSec(Math.max(0, elapsedMs - batchData.turnStartedAt))
+                                        : '--:--';
+                            return `<div class="pt-cp-row ${cls}" data-cp="${c}"><span>C${c}</span><span class="pt-cp-val">${val}</span></div>`;
+                        }).join('');
+
+                        const hasFail = Object.values(r.failedCps).some(Boolean);
+                        const allDone = CHECKPOINTS.every(c => r.cps[c] !== null || r.failedCps[c]);
+                        const chipState = hasFail && allDone ? 'fail' : allDone ? 'done' : '';
+
+                        return `
+                            <div id="pt-${team.id}-${b}-${idx}" class="pt-chip ${chipState}" title="P${idx + 1} ${r.name}">
+                                <div class="text-[8px] font-bold opacity-80">P${idx + 1}</div>
+                                <div class="pt-cps">${cpRows}</div>
+                            </div>
+                        `;
+                    }).join('');
+
                     return `
-                        <div class="batch-row ${isReleased ? '' : 'waiting'} rounded-2xl p-2.5 grid grid-cols-[58px_1fr] items-center gap-2.5">
-                            <div class="text-center">
-                                <div class="display text-xs font-black ${isReleased ? 'text-slate-800' : 'text-slate-400'}">S${b}</div>
-                                <div class="mono text-[9px] font-semibold tracking-wider ${isBatchDone ? 'text-slate-500' : isReleased ? 'text-emerald-600' : 'text-slate-400'}">
-                                    ${isBatchDone ? 'DONE' : isReleased ? 'LIVE' : 'WAIT'}
+                        <div class="batch-row ${isReleased ? '' : 'waiting'} rounded-2xl p-2.5 flex flex-col gap-1.5">
+                            <div class="grid grid-cols-[58px_1fr] items-center gap-2.5">
+                                <div class="text-center">
+                                    <div class="display text-xs font-black ${isReleased ? 'text-slate-800' : 'text-slate-400'}">S${b}</div>
+                                    <div class="mono text-[9px] font-semibold tracking-wider ${isBatchDone ? 'text-slate-500' : isReleased ? 'text-emerald-600' : 'text-slate-400'}">
+                                        ${isBatchDone ? 'DONE' : isReleased ? 'LIVE' : 'WAIT'}
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2">
+                                    ${cpCells}
                                 </div>
                             </div>
-                            <div class="grid grid-cols-3 gap-2">
-                                ${cpCells}
+                            <div class="pl-[68px]">
+                                <div class="player-timers">${timerStrip}</div>
                             </div>
                         </div>
                     `;
