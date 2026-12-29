@@ -23,10 +23,27 @@ const ValidationService = {
   },
 
   validateTeam: function(team) {
-    const normalized = String(team || '').trim().toUpperCase();
-    if (APP_CONFIG.VALID_TEAMS.indexOf(normalized) === -1) {
-      throw new Error('Nama tim tidak valid: ' + normalized);
+    const raw = String(team || '').trim().toLowerCase();
+    const aliases = {
+      tiger: 'tiger',
+      merah: 'tiger',
+      cobra: 'cobra',
+      biru: 'cobra',
+      crocodile: 'crocodile',
+      hijau: 'crocodile',
+      leopard: 'leopard',
+      kuning: 'leopard'
+    };
+
+    const canonical = aliases[raw] || raw;
+    const validTeams = (typeof APP_CONFIG !== 'undefined' && Array.isArray(APP_CONFIG.VALID_TEAMS) && APP_CONFIG.VALID_TEAMS.length)
+      ? APP_CONFIG.VALID_TEAMS.map(function(t) { return String(t).trim().toLowerCase(); })
+      : ['tiger', 'cobra', 'crocodile', 'leopard'];
+
+    if (validTeams.indexOf(canonical) === -1) {
+      throw new Error('Nama tim tidak valid: ' + String(team || '').trim().toUpperCase());
     }
-    return normalized;
+
+    return canonical;
   }
 };

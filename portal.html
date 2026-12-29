@@ -300,16 +300,48 @@
             border-radius: 2px;
         }
 
-        .seal {
-            width: 68px;
-            height: 68px;
+        .id-badge {
+            min-width: 78px;
+            height: 52px;
+            padding: 0 14px;
             border: 1px solid rgba(255, 225, 185, .42);
-            border-radius: 18px;
-            display: grid;
-            place-items: center;
-            background: rgba(0, 0, 0, .28);
+            border-radius: 14px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(0, 0, 0, .32);
             backdrop-filter: blur(8px);
-            box-shadow: inset 0 0 20px rgba(255, 255, 255, .08), 0 0 22px var(--card-glow, transparent);
+            box-shadow: inset 0 0 18px rgba(255, 255, 255, .06), 0 0 20px var(--card-glow, transparent);
+        }
+
+        .id-badge-label {
+            font-family: "DM Mono", monospace;
+            font-size: 8.5px;
+            letter-spacing: .24em;
+            color: rgba(255, 243, 228, .6);
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .id-badge-value {
+            font-family: "Orbitron", sans-serif;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            color: var(--accent, #ffbe76);
+            line-height: 1.25;
+        }
+
+        .points-pill {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+            padding: 8px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 225, 185, .28);
+            background: rgba(0, 0, 0, .28);
+            backdrop-filter: blur(6px);
         }
 
         .btn-quiet {
@@ -381,82 +413,32 @@
             opacity: 1;
         }
 
-        @keyframes orbit {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes orbitReverse {
-            to {
-                transform: rotate(-360deg);
-            }
-        }
-
+        @keyframes orbit { to { transform: rotate(360deg); } }
+        @keyframes orbitReverse { to { transform: rotate(-360deg); } }
         @keyframes pulseRing {
-            0% {
-                transform: scale(.96);
-                opacity: .75;
-            }
-
-            100% {
-                transform: scale(1.28);
-                opacity: 0;
-            }
+            0% { transform: scale(.96); opacity: .75; }
+            100% { transform: scale(1.28); opacity: 0; }
         }
-
         @keyframes float {
-
-            0%,
-            100% {
-                transform: translateY(0);
-            }
-
-            50% {
-                transform: translateY(-8px);
-            }
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
         }
-
         @keyframes scan {
-            0% {
-                top: 28%;
-                opacity: 0;
-            }
-
-            18% {
-                opacity: 1;
-            }
-
-            82% {
-                opacity: 1;
-            }
-
-            100% {
-                top: 72%;
-                opacity: 0;
-            }
+            0% { top: 28%; opacity: 0; }
+            18% { opacity: 1; }
+            82% { opacity: 1; }
+            100% { top: 72%; opacity: 0; }
         }
-
         @keyframes foilSweep {
-
-            0%,
-            15% {
-                transform: translateX(-75%) rotate(12deg);
-            }
-
-            55%,
-            100% {
-                transform: translateX(75%) rotate(12deg);
-            }
+            0%, 15% { transform: translateX(-75%) rotate(12deg); }
+            55%, 100% { transform: translateX(75%) rotate(12deg); }
         }
-
         @keyframes cardIn {
             from {
                 opacity: 0;
                 transform: translateY(32px) scale(.92) rotateX(10deg);
                 filter: blur(10px);
             }
-
             to {
                 opacity: 1;
                 transform: translateY(0) scale(1) rotateX(0);
@@ -465,13 +447,8 @@
         }
 
         @media (max-width: 600px) {
-            .portal {
-                width: min(86vw, 340px);
-            }
-
-            .screen {
-                padding: 18px;
-            }
+            .portal { width: min(86vw, 340px); }
+            .screen { padding: 18px; }
         }
     </style>
 </head>
@@ -517,19 +494,12 @@
                         <path d="M31 46 L46 52 L36 58 Z" fill="#fff" />
                         <path d="M69 46 L54 52 L64 58 Z" fill="#fff" />
                     </svg>
-                    <div class="relative z-10 flex items-center justify-between">
+
+                    <div class="relative z-10 flex items-center justify-between gap-4">
                         <div class="card-chip"></div>
-                        <div id="teamOrdinal" class="display text-4xl font-bold tracking-widest opacity-90 hidden">01
-                        </div>
-                        <div class="seal shrink-0">
-                            <svg viewBox="0 0 100 100" width="44" height="44" fill="none" aria-hidden="true">
-                                <polygon points="50,8 82,27 75,71 50,92 25,71 18,27" fill="rgba(0,0,0,0.45)"
-                                    stroke="var(--accent, #ffbe76)" stroke-width="3.5" />
-                                <polygon points="50,18 72,31 67,64 50,80 33,64 28,31" fill="none"
-                                    stroke="rgba(255,243,228,0.45)" stroke-width="1.4" />
-                                <path d="M33 46 L46 51 L37 56 Z" fill="var(--accent, #ffbe76)" />
-                                <path d="M67 46 L54 51 L63 56 Z" fill="var(--accent, #ffbe76)" />
-                            </svg>
+                        <div id="playerIdBadge" class="id-badge">
+                            <span class="id-badge-label">PLAYER ID</span>
+                            <span id="playerIdValue" class="id-badge-value">#000</span>
                         </div>
                     </div>
 
@@ -547,11 +517,14 @@
                     <div class="relative z-10 flex items-end justify-between gap-4">
                         <div>
                             <div class="text-[9.5px] font-mono tracking-[.3em] text-white/55 uppercase">TEAM</div>
-                            <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">TIGER
-                            </div>
+                            <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">TIGER</div>
                             <div id="zoneName"
-                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">TIGER
-                                ZONE</div>
+                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">TIGER ZONE</div>
+                        </div>
+
+                        <div id="pointsBox" class="points-pill hidden">
+                            <span class="text-[9px] font-mono tracking-[.26em] text-white/55 uppercase">POINTS</span>
+                            <span id="playerPoints" class="display text-2xl font-bold text-white leading-tight">0</span>
                         </div>
                     </div>
                 </article>
@@ -582,22 +555,33 @@
             countdownTimer = null;
 
         const TEAM = {
-            tiger: { key: 'tiger', name: 'TIGER', zone: 'TIGER ZONE', ordinal: '01' },
-            cobra: { key: 'cobra', name: 'COBRA', zone: 'COBRA ZONE', ordinal: '02' },
-            leopard: { key: 'leopard', name: 'LEOPARD', zone: 'LEOPARD ZONE', ordinal: '03' },
-            crocodile: { key: 'crocodile', name: 'CROCODILE', zone: 'CROCODILE ZONE', ordinal: '04' }
+            tiger: { key: 'tiger', name: 'TIGER', zone: 'TIGER ZONE' },
+            cobra: { key: 'cobra', name: 'COBRA', zone: 'COBRA ZONE' },
+            leopard: { key: 'leopard', name: 'LEOPARD', zone: 'LEOPARD ZONE' },
+            crocodile: { key: 'crocodile', name: 'CROCODILE', zone: 'CROCODILE ZONE' }
         };
 
         const TEAM_ALIASES = {
-            tiger: 'tiger', merah: 'tiger', red: 'tiger', 'red ninja': 'tiger',
-            cobra: 'cobra', biru: 'cobra', blue: 'cobra', 'blue ninja': 'cobra',
-            leopard: 'leopard', kuning: 'leopard', yellow: 'leopard', 'yellow ninja': 'leopard',
-            crocodile: 'crocodile', hijau: 'crocodile', green: 'crocodile', 'green ninja': 'crocodile'
+            tiger: 'tiger', merah: 'tiger', red: 'tiger',
+            cobra: 'cobra', biru: 'cobra', blue: 'cobra',
+            leopard: 'leopard', kuning: 'leopard', yellow: 'leopard',
+            crocodile: 'crocodile', hijau: 'crocodile', green: 'crocodile'
         };
 
         function normalizeTeam(raw) {
             const k = String(raw || '').trim().toLowerCase();
             return TEAM_ALIASES[k] || '';
+        }
+
+        function extractPoints(player) {
+            if (!player || typeof player !== 'object') return null;
+            const candidates = [player.points, player.totalPoints, player.total_points, player.score];
+            for (const val of candidates) {
+                if (val === undefined || val === null || val === '') continue;
+                const num = Number(val);
+                if (Number.isFinite(num)) return num;
+            }
+            return null;
         }
 
         function showScreen(name) {
@@ -673,11 +657,25 @@
             const card = $('playerCard');
             card.className = 'card ' + team.key + ' text-left';
             card.style.transform = 'rotateX(0deg) rotateY(0deg)';
-            $('teamOrdinal').textContent = team.ordinal;
+
+            const pid = String(player.playerId || player.player_id || '').trim();
+            $('playerIdBadge').classList.toggle('hidden', !pid);
+            if (pid) $('playerIdValue').textContent = '#' + pid;
+
             $('playerName').textContent = player.playerName;
             $('teamName').textContent = team.name;
             $('zoneName').textContent = team.zone;
             $('direction').textContent = team.zone;
+
+            const pts = extractPoints(player);
+            const pointsBox = $('pointsBox');
+            if (pts !== null) {
+                $('playerPoints').textContent = pts.toLocaleString('id-ID');
+                pointsBox.classList.remove('hidden');
+            } else {
+                pointsBox.classList.add('hidden');
+            }
+
             const durationSec = 6;
             $('countdown').textContent = durationSec;
             showScreen('reveal');
