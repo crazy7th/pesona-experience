@@ -1,727 +1,708 @@
-
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07111f">
-  <title>Wristband Registration | Spirit of The Warrior</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07111f">
+    <title>Wristband Registration | Spirit of The Warrior</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
 
-  <style>
-    :root {
-      --bg: #07111f;
-      --panel: #101e30;
-      --panel2: #14253a;
-      --line: rgba(148, 163, 184, .14);
-      --cyan: #22d3ee;
-      --muted: #8293a8;
-    }
+    <style>
+        :root {
+            --bg: #07111f;
+            --cyan: #22d3ee;
+            --line: rgba(148, 163, 184, .14);
+        }
 
-    * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(ellipse at 80% 0%, rgba(8,145,178,.12), transparent 35%),
-        var(--bg);
-      color: #e8f1fa;
-      font-family: 'DM Sans', sans-serif;
-    }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 80% 0%, rgba(8, 145, 178, .12), transparent 35%),
+                var(--bg);
+            color: #e8f1fa;
+            font-family: 'DM Sans', sans-serif;
+        }
 
-    .heading {
-      font-family: 'Barlow Condensed', sans-serif;
-      letter-spacing: .04em;
-    }
+        .heading {
+            font-family: 'Barlow Condensed', sans-serif;
+            letter-spacing: .04em;
+        }
 
-    .panel {
-      background: linear-gradient(145deg, rgba(20,37,58,.96), rgba(12,25,41,.98));
-      border: 1px solid var(--line);
-      border-radius: 18px;
-    }
+        .panel {
+            background: linear-gradient(145deg, rgba(20, 37, 58, .96), rgba(12, 25, 41, .98));
+            border: 1px solid var(--line);
+            border-radius: 18px;
+        }
 
-    .field {
-      width: 100%;
-      background: #091625;
-      border: 1px solid rgba(148,163,184,.2);
-      border-radius: 10px;
-      color: #f1f5f9;
-      padding: 13px 15px;
-      outline: none;
-      transition: .2s;
-    }
+        .field {
+            width: 100%;
+            background: #091625;
+            border: 1px solid rgba(148, 163, 184, .2);
+            border-radius: 10px;
+            color: #f1f5f9;
+            padding: 14px 15px;
+            outline: none;
+            transition: .2s;
+        }
 
-    .field:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(34,211,238,.1);
-    }
+        .field:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 3px rgba(34, 211, 238, .1);
+        }
 
-    .field::placeholder { color: #52657b; }
+        .field::placeholder {
+            color: #52657b;
+        }
 
-    .team-option input { display: none; }
+        /* TEAM RADIO */
+        .team-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
 
-    .team-card {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 74px;
-      padding: 13px;
-      border-radius: 12px;
-      border: 1px solid rgba(148,163,184,.16);
-      background: rgba(7,17,31,.65);
-      cursor: pointer;
-      transition: .2s;
-    }
+        .team-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 76px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, .17);
+            background: rgba(7, 17, 31, .65);
+            cursor: pointer;
+            transition: .2s;
+        }
 
-    .team-card:hover {
-      border-color: rgba(34,211,238,.5);
-      transform: translateY(-1px);
-    }
+        .team-card:hover {
+            border-color: rgba(34, 211, 238, .45);
+            background: rgba(8, 145, 178, .07);
+        }
 
-    .team-option input:checked + .team-card {
-      border-color: var(--cyan);
-      background: rgba(8,145,178,.12);
-      box-shadow: inset 0 0 0 1px rgba(34,211,238,.2);
-    }
+        .radio-outer {
+            width: 21px;
+            height: 21px;
+            border: 2px solid #64748b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: .2s;
+        }
 
-    .team-dot {
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      box-shadow: 0 0 12px currentColor;
-    }
+        .radio-inner {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: transparent;
+            transition: .2s;
+        }
 
-    .team-option input:checked + .team-card .team-check {
-      opacity: 1;
-      transform: scale(1);
-    }
+        .team-option input:checked+.team-card {
+            border-color: var(--cyan);
+            background: rgba(8, 145, 178, .12);
+            box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .15);
+        }
 
-    .team-check {
-      margin-left: auto;
-      color: var(--cyan);
-      opacity: 0;
-      transform: scale(.7);
-      transition: .2s;
-    }
+        .team-option input:checked+.team-card .radio-outer {
+            border-color: var(--cyan);
+        }
 
-    .primary-btn {
-      background: linear-gradient(110deg, #0891b2, #06b6d4);
-      color: #04131e;
-      font-weight: 800;
-      border-radius: 11px;
-      padding: 15px 20px;
-      transition: .2s;
-    }
+        .team-option input:checked+.team-card .radio-inner {
+            background: var(--cyan);
+        }
 
-    .primary-btn:hover:not(:disabled) {
-      filter: brightness(1.12);
-      transform: translateY(-1px);
-    }
+        .team-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
 
-    .primary-btn:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
+        .team-option input:focus-visible+.team-card {
+            outline: 2px solid var(--cyan);
+            outline-offset: 3px;
+        }
 
-    .secondary-btn {
-      border: 1px solid var(--line);
-      background: rgba(148,163,184,.07);
-      border-radius: 10px;
-      padding: 11px 15px;
-      color: #a9b9cb;
-    }
+        /* BUTTON */
+        .primary-btn {
+            background: linear-gradient(110deg, #0891b2, #06b6d4);
+            color: #04131e;
+            font-weight: 800;
+            border-radius: 11px;
+            padding: 15px 20px;
+            transition: .2s;
+        }
 
-    .status {
-      display: none;
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      line-height: 1.5;
-    }
+        .primary-btn:hover:not(:disabled) {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+        }
 
-    .status.success {
-      display: block;
-      background: rgba(16,185,129,.1);
-      border: 1px solid rgba(16,185,129,.25);
-      color: #6ee7b7;
-    }
+        .primary-btn:disabled {
+            background: #26394b;
+            color: #71869a;
+            opacity: .7;
+            cursor: not-allowed;
+        }
 
-    .status.error {
-      display: block;
-      background: rgba(239,68,68,.1);
-      border: 1px solid rgba(239,68,68,.25);
-      color: #fca5a5;
-    }
+        .status {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
 
-    .status.info {
-      display: block;
-      background: rgba(34,211,238,.08);
-      border: 1px solid rgba(34,211,238,.2);
-      color: #67e8f9;
-    }
+        .status.success {
+            display: block;
+            background: rgba(16, 185, 129, .1);
+            border: 1px solid rgba(16, 185, 129, .25);
+            color: #6ee7b7;
+        }
 
-    .table-wrap { overflow-x: auto; }
+        .status.error {
+            display: block;
+            background: rgba(239, 68, 68, .1);
+            border: 1px solid rgba(239, 68, 68, .25);
+            color: #fca5a5;
+        }
 
-    table { width: 100%; border-collapse: collapse; min-width: 520px; }
+        /* TABLE */
+        .table-wrap {
+            overflow-x: auto;
+        }
 
-    th {
-      color: #71869e;
-      font-size: 10px;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      font-weight: 800;
-      text-align: left;
-      padding: 13px 16px;
-      border-bottom: 1px solid var(--line);
-    }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 490px;
+        }
 
-    td {
-      padding: 14px 16px;
-      border-bottom: 1px solid rgba(148,163,184,.08);
-      font-size: 12px;
-      color: #c5d2df;
-    }
+        th {
+            color: #71869e;
+            font-size: 10px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            font-weight: 800;
+            text-align: left;
+            padding: 13px 14px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+        }
 
-    tr:last-child td { border-bottom: 0; }
+        td {
+            padding: 13px 14px;
+            border-bottom: 1px solid rgba(148, 163, 184, .08);
+            font-size: 11px;
+            color: #c5d2df;
+        }
 
-    .team-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 9px;
-      border-radius: 6px;
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-    }
+        tr:last-child td {
+            border-bottom: 0;
+        }
 
-    .team-pill::before {
-      content: '';
-      width: 7px;
-      height: 7px;
-      background: currentColor;
-      border-radius: 50%;
-    }
+        .team-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
 
-    .scanner-line {
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-      animation: scan 2s infinite;
-      opacity: .6;
-    }
+        .team-pill::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: currentColor;
+            border-radius: 50%;
+        }
 
-    @keyframes scan {
-      0%, 100% { transform: translateY(0); opacity: .15; }
-      50% { transform: translateY(24px); opacity: .8; }
-    }
+        .refresh-btn {
+            border: 1px solid var(--line);
+            background: rgba(148, 163, 184, .07);
+            border-radius: 9px;
+            padding: 9px 12px;
+            color: #a9b9cb;
+            font-size: 11px;
+            font-weight: 700;
+        }
 
-    @media (max-width: 640px) {
-      .team-grid { grid-template-columns: 1fr 1fr; }
-    }
-  </style>
+        .refresh-btn:hover {
+            border-color: rgba(34, 211, 238, .4);
+            color: var(--cyan);
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10">
+    <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-7 sm:py-9">
 
-    <!-- HEADER -->
-    <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-cyan-400/10 border border-cyan-400/20 flex items-center justify-center">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.8">
-            <path d="M5 8V5h3M16 5h3v3M19 16v3h-3M8 19H5v-3"/>
-            <path d="M9 9h6v6H9z"/>
-            <path d="M2 12h3m14 0h3M12 2v3m0 14v3"/>
-          </svg>
-        </div>
-        <div>
-          <div class="text-[10px] font-extrabold tracking-[.22em] text-cyan-400 uppercase">Tournament Operations</div>
-          <h1 class="heading text-2xl sm:text-3xl font-black leading-none">WRISTBAND REGISTRATION</h1>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="text-[10px] font-bold tracking-widest text-emerald-300">REGISTRATION SYSTEM</span>
-      </div>
-    </header>
-
-    <div class="grid lg:grid-cols-[1.1fr_.9fr] gap-5">
-
-      <!-- REGISTRATION FORM -->
-      <section class="panel p-5 sm:p-7">
-        <div class="flex items-start justify-between gap-3 mb-6">
-          <div>
-            <div class="text-[10px] font-extrabold tracking-[.18em] text-cyan-400 mb-1">NEW REGISTRATION</div>
-            <h2 class="heading text-3xl font-black">REGISTER WRISTBAND</h2>
-            <p class="text-xs text-slate-400 mt-1">Scan RFID, pilih team, lalu simpan.</p>
-          </div>
-          <div class="text-[10px] font-bold text-slate-500 border border-slate-700 rounded-lg px-3 py-2">
-            STEP 01
-          </div>
-        </div>
-
-        <!-- RFID INPUT -->
-        <div class="mb-6">
-          <label class="block text-[10px] font-extrabold tracking-widest text-slate-400 mb-2">
-            RFID IDENTIFICATION
-          </label>
-
-          <div class="relative">
-            <div class="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                <rect x="3" y="4" width="18" height="16" rx="3"/>
-                <path d="M7 9v6m3-8v10m4-8v6m3-5v4"/>
-              </svg>
-            </div>
-
-            <input
-              id="rfidInput"
-              class="field pl-12 pr-4 text-xl font-bold tracking-widest"
-              type="text"
-              inputmode="text"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="SCAN RFID HERE"
-            >
-          </div>
-
-          <div class="flex items-center gap-2 mt-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-            <p class="text-[10px] text-slate-500">Gunakan RFID scanner USB atau masukkan ID secara manual.</p>
-          </div>
-        </div>
-
-        <!-- TEAM -->
-        <div class="mb-6">
-          <label class="block text-[10px] font-extrabold tracking-widest text-slate-400 mb-3">
-            SELECT TEAM
-          </label>
-
-          <div class="team-grid grid grid-cols-2 gap-3">
-
-            <label class="team-option">
-              <input type="radio" name="team" value="tiger">
-              <div class="team-card">
-                <span class="team-dot" style="background:#ef4444;color:#ef4444"></span>
-                <div>
-                  <div class="font-extrabold text-sm">TIGER</div>
-                  <div class="text-[10px] text-slate-500">Merah</div>
+        <!-- HEADER -->
+        <header class="flex flex-wrap items-center justify-between gap-4 mb-7">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-11 h-11 rounded-xl bg-cyan-400/10 border border-cyan-400/20 flex items-center justify-center">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.8">
+                        <path d="M5 8V5h3M16 5h3v3M19 16v3h-3M8 19H5v-3" />
+                        <path d="M9 9h6v6H9z" />
+                    </svg>
                 </div>
-                <span class="team-check">✓</span>
-              </div>
-            </label>
-
-            <label class="team-option">
-              <input type="radio" name="team" value="cobra">
-              <div class="team-card">
-                <span class="team-dot" style="background:#3b82f6;color:#3b82f6"></span>
                 <div>
-                  <div class="font-extrabold text-sm">COBRA</div>
-                  <div class="text-[10px] text-slate-500">Blue</div>
+                    <div class="text-[10px] font-extrabold tracking-[.22em] text-cyan-400 uppercase">
+                        Tournament Operations
+                    </div>
+                    <h1 class="heading text-2xl sm:text-3xl font-black leading-none">
+                        WRISTBAND REGISTRATION
+                    </h1>
                 </div>
-                <span class="team-check">✓</span>
-              </div>
-            </label>
+            </div>
 
-            <label class="team-option">
-              <input type="radio" name="team" value="crocodile">
-              <div class="team-card">
-                <span class="team-dot" style="background:#22c55e;color:#22c55e"></span>
-                <div>
-                  <div class="font-extrabold text-sm">CROCODILE</div>
-                  <div class="text-[10px] text-slate-500">Hijau</div>
+            <div class="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="text-[10px] font-bold tracking-widest text-emerald-300">
+                    SYSTEM READY
+                </span>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-grid grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
+
+            <!-- LEFT: REGISTRATION FORM -->
+            <section class="panel p-5 sm:p-7">
+                <div class="mb-7">
+                    <div class="text-[10px] font-extrabold tracking-[.18em] text-cyan-400 mb-1">
+                        NEW REGISTRATION
+                    </div>
+                    <h2 class="heading text-3xl font-black">REGISTER WRISTBAND</h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Register RFID wristband to a team.
+                    </p>
                 </div>
-                <span class="team-check">✓</span>
-              </div>
-            </label>
 
-            <label class="team-option">
-              <input type="radio" name="team" value="leopard">
-              <div class="team-card">
-                <span class="team-dot" style="background:#84cc16;color:#84cc16"></span>
-                <div>
-                  <div class="font-extrabold text-sm">LEOPARD</div>
-                  <div class="text-[10px] text-slate-500">Green</div>
+                <!-- RFID -->
+                <div class="mb-6">
+                    <label for="rfidInput" class="block text-[10px] font-extrabold tracking-widest text-slate-400 mb-2">
+                        RFID IDENTIFICATION
+                    </label>
+
+                    <div class="relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.7">
+                                <rect x="3" y="4" width="18" height="16" rx="3" />
+                                <path d="M7 9v6m3-8v10m4-8v6m3-5v4" />
+                            </svg>
+                        </div>
+
+                        <input id="rfidInput" class="field pl-12 text-xl font-bold tracking-widest" type="text"
+                            autocomplete="off" spellcheck="false" placeholder="SCAN RFID HERE">
+                    </div>
                 </div>
-                <span class="team-check">✓</span>
-              </div>
-            </label>
 
-          </div>
+                <!-- TEAM -->
+                <div class="mb-6">
+                    <div class="flex items-center gap-2 mb-3">
+                        <label class="text-[10px] font-extrabold tracking-widest text-slate-400">
+                            SELECT TEAM
+                        </label>
+                        <span class="text-[9px] font-bold text-rose-400">* MANDATORY</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+
+                        <label class="team-option relative">
+                            <input type="radio" name="team" value="tiger">
+                            <div class="team-card">
+                                <span class="radio-outer"><span class="radio-inner"></span></span>
+                                <span class="team-dot" style="background:#ef4444"></span>
+                                <div>
+                                    <div class="font-extrabold text-sm">TIGER</div>
+                                    <div class="text-[10px] text-slate-500">Merah</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="team-option relative">
+                            <input type="radio" name="team" value="cobra">
+                            <div class="team-card">
+                                <span class="radio-outer"><span class="radio-inner"></span></span>
+                                <span class="team-dot" style="background:#3b82f6"></span>
+                                <div>
+                                    <div class="font-extrabold text-sm">COBRA</div>
+                                    <div class="text-[10px] text-slate-500">Blue</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="team-option relative">
+                            <input type="radio" name="team" value="crocodile">
+                            <div class="team-card">
+                                <span class="radio-outer"><span class="radio-inner"></span></span>
+                                <span class="team-dot" style="background:#22c55e"></span>
+                                <div>
+                                    <div class="font-extrabold text-sm">CROCODILE</div>
+                                    <div class="text-[10px] text-slate-500">Hijau</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="team-option relative">
+                            <input type="radio" name="team" value="leopard">
+                            <div class="team-card">
+                                <span class="radio-outer"><span class="radio-inner"></span></span>
+                                <span class="team-dot" style="background:#eab308"></span>
+                                <div>
+                                    <div class="font-extrabold text-sm">LEOPARD</div>
+                                    <div class="text-[10px] text-slate-500">Kuning</div>
+                                </div>
+                            </div>
+                        </label>
+
+                    </div>
+                </div>
+
+                <!-- PLAYER -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-[10px] font-extrabold tracking-widest text-slate-400">
+                            PLAYER INFORMATION
+                        </label>
+                        <span class="text-[9px] text-slate-500">OPTIONAL</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="playerId" class="block text-[10px] text-slate-500 mb-2">
+                                PLAYER ID
+                            </label>
+                            <input id="playerId" class="field" type="text" placeholder="P001">
+                        </div>
+
+                        <div>
+                            <label for="playerName" class="block text-[10px] text-slate-500 mb-2">
+                                PLAYER NAME
+                            </label>
+                            <input id="playerName" class="field" type="text" placeholder="Nama pemain">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STATUS -->
+                <div id="statusBox" class="status mb-4"></div>
+
+                <!-- REGISTER -->
+                <button id="registerBtn" class="primary-btn w-full flex items-center justify-center gap-2" type="button"
+                    disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14m-7-7h14" />
+                    </svg>
+                    REGISTER WRISTBAND
+                </button>
+            </section>
+
+            <!-- RIGHT: LIVE RECORDS -->
+            <section class="panel overflow-hidden">
+                <div class="p-5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[10px] tracking-widest text-cyan-400 font-extrabold">
+                            LIVE RECORDS
+                        </div>
+                        <h2 class="heading text-2xl font-black">RECENT REGISTRATIONS</h2>
+                        <p class="text-[10px] text-slate-500 mt-1">
+                            Latest registered wristbands
+                        </p>
+                    </div>
+
+                    <button id="refreshBtn" class="refresh-btn" type="button">
+                        ↻ REFRESH
+                    </button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>RFID ID</th>
+                                <th>Team</th>
+                                <th>Player</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentBody">
+                            <tr>
+                                <td colspan="4" class="text-center text-slate-500 py-8">
+                                    Loading registrations...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="px-5 py-3 border-t border-slate-700/30 text-[9px] text-slate-600">
+                    LATEST 10 REGISTRATIONS
+                </div>
+            </section>
+
         </div>
 
-        <!-- PLAYER INFORMATION -->
-        <div class="mb-6">
-          <div class="flex items-center justify-between mb-3">
-            <label class="text-[10px] font-extrabold tracking-widest text-slate-400">
-              PLAYER INFORMATION
-            </label>
-            <span class="text-[9px] text-slate-500">OPTIONAL</span>
-          </div>
+        <footer class="text-center text-[9px] tracking-widest text-slate-700 mt-8">
+            SPIRIT OF THE WARRIOR · TOURNAMENT OPERATIONS
+        </footer>
 
-          <div class="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[10px] text-slate-500 mb-2">PLAYER ID</label>
-              <input id="playerId" class="field" type="text" placeholder="Contoh: P001">
-            </div>
+    </main>
 
-            <div>
-              <label class="block text-[10px] text-slate-500 mb-2">PLAYER NAME</label>
-              <input id="playerName" class="field" type="text" placeholder="Nama pemain">
-            </div>
-          </div>
-        </div>
+    <script>
+        const API_URL = '/.netlify/functions/api';
 
-        <!-- STATUS -->
-        <div id="statusBox" class="status mb-4"></div>
+        const rfidInput = document.getElementById('rfidInput');
+        const playerIdInput = document.getElementById('playerId');
+        const playerNameInput = document.getElementById('playerName');
+        const registerBtn = document.getElementById('registerBtn');
+        const statusBox = document.getElementById('statusBox');
+        const recentBody = document.getElementById('recentBody');
 
-        <!-- ACTION -->
-        <button id="registerBtn" class="primary-btn w-full flex items-center justify-center gap-2" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 5v14m-7-7h14"/>
-          </svg>
-          REGISTER WRISTBAND
-        </button>
+        let isRegistering = false;
 
-        <p class="text-center text-[10px] text-slate-600 mt-3">
-          RFID yang sudah terdaftar tidak dapat didaftarkan kembali.
-        </p>
-      </section>
+        function getSelectedTeam() {
+            const selected = document.querySelector('input[name="team"]:checked');
+            return selected ? selected.value : '';
+        }
 
-      <!-- SIDE INFORMATION -->
-      <div class="flex flex-col gap-5">
+        function updateButtonState() {
+            const ready = rfidInput.value.trim() && getSelectedTeam();
+            registerBtn.disabled = !ready || isRegistering;
+        }
 
-        <!-- SCANNER STATUS -->
-        <section class="panel p-5 sm:p-6">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <div class="text-[10px] tracking-widest text-cyan-400 font-extrabold">SCANNER INPUT</div>
-              <h3 class="heading text-2xl font-black">READY TO SCAN</h3>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-cyan-400/10 flex items-center justify-center text-cyan-400">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                <path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/>
-                <path d="M8 12h8"/>
-              </svg>
-            </div>
-          </div>
+        function showStatus(message, type = 'success') {
+            statusBox.className = 'status mb-4 ' + type;
+            statusBox.textContent = message;
+        }
 
-          <div class="rounded-xl bg-[#07111f] border border-cyan-400/10 p-5 relative overflow-hidden">
-            <div class="flex justify-between items-center mb-4">
-              <span class="text-[9px] tracking-widest text-slate-500 font-bold">RFID READER</span>
-              <span class="text-[9px] text-emerald-400 font-bold">● INPUT ACTIVE</span>
-            </div>
-            <div class="h-16 flex items-center justify-center">
-              <div class="text-cyan-400 opacity-70">
-                <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
-                  <rect x="3" y="4" width="18" height="16" rx="3"/>
-                  <path d="M7 9v6m3-8v10m4-8v6m3-5v4"/>
-                </svg>
-              </div>
-            </div>
-            <div class="scanner-line"></div>
-            <p class="text-center text-[10px] text-slate-500 mt-4">Waiting for RFID input</p>
-          </div>
+        function clearStatus() {
+            statusBox.className = 'status mb-4';
+            statusBox.textContent = '';
+        }
 
-          <div class="mt-4 flex items-start gap-3">
-            <div class="text-cyan-400 text-lg">ⓘ</div>
-            <p class="text-[11px] text-slate-400 leading-relaxed">
-              Klik kolom RFID terlebih dahulu. Scanner USB akan mengirimkan ID seperti keyboard.
-              Jika scanner menggunakan suffix Enter, ID akan langsung siap diregistrasikan.
-            </p>
-          </div>
-        </section>
+        async function apiRequest(payload) {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'text/plain;charset=utf-8'
+                },
+                body: JSON.stringify(payload)
+            });
 
-        <!-- SUMMARY -->
-        <section class="panel p-5 sm:p-6">
-          <div class="text-[10px] tracking-widest text-cyan-400 font-extrabold mb-1">REGISTRATION GUIDE</div>
-          <h3 class="heading text-2xl font-black mb-4">HOW IT WORKS</h3>
+            if (!response.ok) {
+                throw new Error('Server error: HTTP ' + response.status);
+            }
 
-          <div class="space-y-4">
-            <div class="flex gap-3">
-              <div class="w-7 h-7 rounded-lg bg-cyan-400/10 text-cyan-400 flex items-center justify-center text-xs font-black shrink-0">01</div>
-              <div>
-                <div class="text-xs font-bold">Scan RFID</div>
-                <p class="text-[10px] text-slate-500 mt-1">Baca ID gelang menggunakan scanner.</p>
-              </div>
-            </div>
+            const result = await response.json();
 
-            <div class="flex gap-3">
-              <div class="w-7 h-7 rounded-lg bg-cyan-400/10 text-cyan-400 flex items-center justify-center text-xs font-black shrink-0">02</div>
-              <div>
-                <div class="text-xs font-bold">Select Team</div>
-                <p class="text-[10px] text-slate-500 mt-1">Tentukan tim pemilik gelang.</p>
-              </div>
-            </div>
+            if (!result.success) {
+                throw new Error(result.error || 'Request gagal.');
+            }
 
-            <div class="flex gap-3">
-              <div class="w-7 h-7 rounded-lg bg-cyan-400/10 text-cyan-400 flex items-center justify-center text-xs font-black shrink-0">03</div>
-              <div>
-                <div class="text-xs font-bold">Register</div>
-                <p class="text-[10px] text-slate-500 mt-1">Simpan data dan lanjutkan ke gelang berikutnya.</p>
-              </div>
-            </div>
-          </div>
-        </section>
+            return result.data;
+        }
 
-      </div>
-    </div>
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, function (char) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[char];
+            });
+        }
 
-    <!-- RECENT REGISTRATIONS -->
-    <section class="panel mt-5 overflow-hidden">
-      <div class="p-5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="text-[10px] tracking-widest text-cyan-400 font-extrabold">LIVE RECORDS</div>
-          <h2 class="heading text-2xl font-black">RECENT REGISTRATIONS</h2>
-        </div>
-        <button id="refreshBtn" class="secondary-btn text-xs font-bold" type="button">
-          ↻ REFRESH
-        </button>
-      </div>
+        function teamLabel(team) {
+            const labels = {
+                tiger: 'TIGER',
+                cobra: 'COBRA',
+                crocodile: 'CROCODILE',
+                leopard: 'LEOPARD'
+            };
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Timestamp</th>
-              <th>RFID ID</th>
-              <th>Team</th>
-              <th>Player ID</th>
-              <th>Player Name</th>
-            </tr>
-          </thead>
-          <tbody id="recentBody">
-            <tr>
-              <td colspan="5" class="text-center text-slate-500 py-8">Loading registrations...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-700/30 text-[9px] text-slate-600">
-        DISPLAYING LATEST 10 RECORDS
-      </div>
-    </section>
+            return labels[String(team || '').toLowerCase()] || team || '-';
+        }
 
-    <footer class="text-center text-[9px] tracking-widest text-slate-700 mt-8">
-      SPIRIT OF THE WARRIOR · TOURNAMENT OPERATIONS
-    </footer>
+        function teamColor(team) {
+            const colors = {
+                tiger: '#ef4444',
+                cobra: '#3b82f6',
+                crocodile: '#22c55e',
+                leopard: '#eab308'
+            };
 
-  </div>
+            return colors[String(team || '').toLowerCase()] || '#94a3b8';
+        }
 
-<script>
-  const API_URL = '/.netlify/functions/api';
-
-  const rfidInput = document.getElementById('rfidInput');
-  const playerIdInput = document.getElementById('playerId');
-  const playerNameInput = document.getElementById('playerName');
-  const registerBtn = document.getElementById('registerBtn');
-  const statusBox = document.getElementById('statusBox');
-  const recentBody = document.getElementById('recentBody');
-
-  let isRegistering = false;
-
-  function showStatus(message, type = 'info') {
-    statusBox.className = 'status mb-4 ' + type;
-    statusBox.textContent = message;
-  }
-
-  function clearStatus() {
-    statusBox.className = 'status mb-4';
-    statusBox.textContent = '';
-  }
-
-  function getSelectedTeam() {
-    const selected = document.querySelector('input[name="team"]:checked');
-    return selected ? selected.value : '';
-  }
-
-  async function apiRequest(payload) {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      throw new Error('Server error: HTTP ' + response.status);
-    }
-
-    const result = await response.json();
-
-    if (!result.success) {
-      throw new Error(result.error || 'Request gagal.');
-    }
-
-    return result.data;
-  }
-
-  function escapeHTML(value) {
-    return String(value ?? '').replace(/[&<>"']/g, function(char) {
-      return {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-      }[char];
-    });
-  }
-
-  function teamLabel(team) {
-    const labels = {
-      tiger: 'TIGER',
-      cobra: 'COBRA',
-      crocodile: 'CROCODILE',
-      leopard: 'LEOPARD'
-    };
-    return labels[String(team || '').toLowerCase()] || team || '-';
-  }
-
-  function teamColor(team) {
-    const colors = {
-      tiger: '#ef4444',
-      cobra: '#3b82f6',
-      crocodile: '#22c55e',
-      leopard: '#84cc16'
-    };
-    return colors[String(team || '').toLowerCase()] || '#94a3b8';
-  }
-
-  function renderRecent(records) {
-    if (!Array.isArray(records) || records.length === 0) {
-      recentBody.innerHTML = `
+        function renderRecent(records) {
+            if (!Array.isArray(records) || records.length === 0) {
+                recentBody.innerHTML = `
         <tr>
-          <td colspan="5" class="text-center text-slate-500 py-8">
+          <td colspan="4" class="text-center text-slate-500 py-8">
             Belum ada registrasi gelang.
           </td>
         </tr>`;
-      return;
-    }
+                return;
+            }
 
-    recentBody.innerHTML = records.map(function(item) {
-      const team = String(item.team || '').toLowerCase();
-      const color = teamColor(team);
+            // Backend returns newest records first.
+            recentBody.innerHTML = records.map(function (item) {
+                const team = String(item.team || '').toLowerCase();
+                const color = teamColor(team);
 
-      return `
+                return `
         <tr>
-          <td class="whitespace-nowrap text-slate-500">${escapeHTML(item.timestamp || '-')}</td>
-          <td class="font-mono font-bold tracking-wider text-cyan-300">${escapeHTML(item.rfidId || '-')}</td>
+          <td class="whitespace-nowrap text-slate-500">
+            ${escapeHTML(item.timestamp || '-')}
+          </td>
+          <td class="font-mono font-bold tracking-wider text-cyan-300">
+            ${escapeHTML(item.rfidId || '-')}
+          </td>
           <td>
-            <span class="team-pill" style="color:${color};background:${color}15">
+            <span class="team-pill" style="color:${color};background:${color}18">
               ${escapeHTML(teamLabel(team))}
             </span>
           </td>
-          <td>${escapeHTML(item.playerId || '-')}</td>
-          <td class="font-semibold text-slate-200">${escapeHTML(item.playerName || '-')}</td>
+          <td>
+            <div class="font-semibold text-slate-200">${escapeHTML(item.playerName || '-')}</div>
+            <div class="text-[10px] text-slate-500 mt-1">${escapeHTML(item.playerId || '')}</div>
+          </td>
         </tr>`;
-    }).join('');
-  }
+            }).join('');
+        }
 
-  async function loadRecent() {
-    try {
-      const records = await apiRequest({
-        action: 'getRecentWristbands'
-      });
-      renderRecent(records);
-    } catch (error) {
-      recentBody.innerHTML = `
+        async function loadRecent() {
+            try {
+                const records = await apiRequest({
+                    action: 'getRecentWristbands'
+                });
+
+                renderRecent(records);
+            } catch (error) {
+                recentBody.innerHTML = `
         <tr>
-          <td colspan="5" class="text-center text-red-300 py-8">
+          <td colspan="4" class="text-center text-red-300 py-8">
             ${escapeHTML(error.message)}
           </td>
         </tr>`;
-    }
-  }
+            }
+        }
 
-  async function registerWristband() {
-    if (isRegistering) return;
+        async function registerWristband() {
+            if (isRegistering) return;
 
-    const rfidId = rfidInput.value.trim();
-    const team = getSelectedTeam();
-    const playerId = playerIdInput.value.trim();
-    const playerName = playerNameInput.value.trim();
+            const rfidId = rfidInput.value.trim();
+            const team = getSelectedTeam();
 
-    if (!rfidId) {
-      showStatus('Silakan scan atau masukkan RFID ID terlebih dahulu.', 'error');
-      rfidInput.focus();
-      return;
-    }
+            if (!rfidId || !team) return;
 
-    if (!team) {
-      showStatus('Silakan pilih team terlebih dahulu.', 'error');
-      return;
-    }
+            const playerId = playerIdInput.value.trim();
+            const playerName = playerNameInput.value.trim();
 
-    isRegistering = true;
-    registerBtn.disabled = true;
-    registerBtn.textContent = 'SAVING REGISTRATION...';
+            isRegistering = true;
+            updateButtonState();
+            registerBtn.textContent = 'SAVING...';
+            clearStatus();
 
-    try {
-      const result = await apiRequest({
-        action: 'registerWristband',
-        rfidId: rfidId,
-        team: team,
-        playerId: playerId,
-        playerName: playerName
-      });
+            try {
+                const result = await apiRequest({
+                    action: 'registerWristband',
+                    rfidId: rfidId,
+                    team: team,
+                    playerId: playerId,
+                    playerName: playerName
+                });
 
-      showStatus(
-        'Berhasil! RFID ' + result.rfidId +
-        ' terdaftar untuk team ' + teamLabel(result.team) + '.',
-        'success'
-      );
+                showStatus(
+                    'RFID ' + result.rfidId +
+                    ' berhasil didaftarkan ke team ' + teamLabel(result.team) + '.',
+                    'success'
+                );
 
-      // Keep team selection for faster sequential registration.
-      rfidInput.value = '';
-      playerIdInput.value = '';
-      playerNameInput.value = '';
+                // Keep selected team for the next registration.
+                rfidInput.value = '';
+                playerIdInput.value = '';
+                playerNameInput.value = '';
 
-      await loadRecent();
+                await loadRecent();
+                rfidInput.focus();
 
-      rfidInput.focus();
+            } catch (error) {
+                showStatus(error.message, 'error');
+                rfidInput.select();
+                rfidInput.focus();
 
-    } catch (error) {
-      showStatus(error.message, 'error');
-      rfidInput.select();
-      rfidInput.focus();
-
-    } finally {
-      isRegistering = false;
-      registerBtn.disabled = false;
-      registerBtn.innerHTML = `
+            } finally {
+                isRegistering = false;
+                registerBtn.innerHTML = `
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 5v14m-7-7h14"/>
         </svg>
         REGISTER WRISTBAND`;
-    }
-  }
 
-  registerBtn.addEventListener('click', registerWristband);
+                updateButtonState();
+            }
+        }
 
-  document.getElementById('refreshBtn').addEventListener('click', loadRecent);
+        rfidInput.addEventListener('input', function () {
+            clearStatus();
+            updateButtonState();
+        });
 
-  // Many USB RFID readers append Enter after scanning.
-  // Enter is handled as registration shortcut.
-  rfidInput.addEventListener('keydown', function(event) {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      registerWristband();
-    }
-  });
+        document.querySelectorAll('input[name="team"]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                clearStatus();
+                updateButtonState();
+            });
+        });
 
-  // Initial load.
-  loadRecent();
-  rfidInput.focus();
-</script>
+        registerBtn.addEventListener('click', registerWristband);
+
+        document.getElementById('refreshBtn').addEventListener('click', loadRecent);
+
+        rfidInput.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+
+                if (!registerBtn.disabled) {
+                    registerWristband();
+                }
+            }
+        });
+
+        updateButtonState();
+        loadRecent();
+    </script>
 </body>
+
 </html>
