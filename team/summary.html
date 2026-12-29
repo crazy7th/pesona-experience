@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Team Summary · Spirit of The Warrior</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background:
+        radial-gradient(900px 380px at 12% 0%, #eef2ff, transparent 62%),
+        radial-gradient(760px 320px at 90% 4%, #fffbeb, transparent 58%),
+        #f4f6f9;
+      color: #0f172a;
+    }
+
+    .display {
+      font-family: "Space Grotesk", sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    .page-header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .surface-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 20px;
+      box-shadow: 0 12px 28px -22px rgba(15, 23, 42, 0.2);
+    }
+
+    .team-card {
+      background: #ffffff;
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, #e2e8f0);
+      border-radius: 20px;
+      box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.2);
+      overflow: hidden;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+
+    .team-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent) 46%, #cbd5e1);
+      box-shadow: 0 16px 32px -20px rgba(15, 23, 42, 0.24);
+    }
+
+    .team-card-top {
+      background: linear-gradient(120deg, var(--accent-soft) 0%, #ffffff 72%);
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 16%, #e2e8f0);
+    }
+
+    .accent-bar {
+      width: 4px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .stat-tile {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .progress-s1 {
+      background: var(--accent);
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .progress-s2 {
+      background: var(--accent-dark);
+      opacity: 0.78;
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .btn-refresh {
+      background: #0f172a;
+      color: #ffffff;
+      transition: background 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn-refresh:hover:not(:disabled) { background: #1e293b; }
+    .btn-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+  <header class="page-header sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-2.5 h-6 rounded-full bg-slate-900 shrink-0" aria-hidden="true"></span>
+        <div>
+          <h1 class="display text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Team Summary</h1>
+          <p id="lastUpdated" class="text-xs font-medium text-slate-500">Loading data...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+          <input id="autoRefreshToggle" type="checkbox" class="accent-slate-900 w-3.5 h-3.5" checked />
+          <span>Auto 30s</span>
+        </label>
+        <button id="refreshBtn" type="button" class="btn-refresh rounded-xl text-sm font-semibold px-4 py-2 cursor-pointer">
+          Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-5">
+    <div id="feedback" class="hidden rounded-xl border px-4 py-2.5 text-sm font-medium"></div>
+
+    <!-- Global KPI Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="surface-card p-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Teams Locked</p>
+        <p id="kpiLocked" class="display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0 / 4</p>
+      </div>
+      <div class="surface-card p-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Players</p>
+        <p id="kpiActive" class="display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="surface-card p-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Assigned (S1 / S2)</p>
+        <p id="kpiAssigned" class="display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="surface-card p-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unassigned</p>
+        <p id="kpiUnassigned" class="display text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- 4 Team Cards -->
+    <section id="teamsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+
+    <!-- Compact Table View -->
+    <section class="surface-card overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="display text-sm font-bold uppercase tracking-wider text-slate-800">Overview Table</h2>
+        <span id="tableCount" class="text-xs font-semibold text-slate-500">0 teams</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="px-5 py-3">Team</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Active</th>
+              <th class="px-4 py-3 text-right">S1</th>
+              <th class="px-4 py-3 text-right">S2</th>
+              <th class="px-4 py-3 text-right">Unassigned</th>
+              <th class="px-5 py-3">Locked At</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+
+    const TEAM_THEME = {
+      tiger: { accent: '#dc2626', dark: '#991b1b', soft: '#fef2f2', page: 'tiger.html' },
+      cobra: { accent: '#2563eb', dark: '#1e40af', soft: '#eff6ff', page: 'cobra.html' },
+      crocodile: { accent: '#059669', dark: '#065f46', soft: '#ecfdf5', page: 'crocodile.html' },
+      leopard: { accent: '#d97706', dark: '#92400e', soft: '#fffbeb', page: 'leopard.html' }
+    };
+
+    let autoTimer = null;
+
+    function showFeedback(type, msg) {
+      const box = document.getElementById('feedback');
+      const cls = type === 'error'
+        ? 'border-red-200 bg-red-50 text-red-700'
+        : 'border-emerald-200 bg-emerald-50 text-emerald-800';
+      box.className = `rounded-xl border px-4 py-2.5 text-sm font-medium ${cls}`;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedback').classList.add('hidden');
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    async function api(action, payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ action }, payload || {}))
+      });
+      const json = await res.json();
+      if (!res.ok || !json || json.success !== true) {
+        throw new Error((json && json.error) || `Failed: ${action}`);
+      }
+      return json.data;
+    }
+
+    function renderSummary(data) {
+      const teams = Array.isArray(data && data.teams) ? data.teams : [];
+      const lockedCount = teams.filter(t => String(t.assignmentStatus).toUpperCase() === 'LOCKED').length;
+      const totalActive = teams.reduce((sum, t) => sum + Number(t.totalActive || 0), 0);
+      const totalAssigned = teams.reduce((sum, t) => sum + Number(t.s1Count || 0) + Number(t.s2Count || 0), 0);
+      const totalUnassigned = teams.reduce((sum, t) => sum + Number(t.unassignedCount || 0), 0);
+
+      document.getElementById('kpiLocked').textContent = `${lockedCount} / ${teams.length || 4}`;
+      document.getElementById('kpiActive').textContent = totalActive;
+      document.getElementById('kpiAssigned').textContent = totalAssigned;
+      document.getElementById('kpiUnassigned').textContent = totalUnassigned;
+      document.getElementById('kpiUnassigned').className =
+        `display text-2xl sm:text-3xl font-bold mt-1 ${totalUnassigned > 0 ? 'text-amber-600' : 'text-emerald-600'}`;
+
+      document.getElementById('lastUpdated').textContent =
+        `Updated ${formatTime(data && data.generatedAt)}`;
+      document.getElementById('tableCount').textContent = `${teams.length} teams`;
+
+      // Cards
+      document.getElementById('teamsGrid').innerHTML = teams.map(t => {
+        const key = String(t.team || '').toLowerCase();
+        const theme = TEAM_THEME[key] || { accent: '#475569', dark: '#1e293b', soft: '#f8fafc', page: '#' };
+        const isLocked = String(t.assignmentStatus).toUpperCase() === 'LOCKED';
+        const active = Number(t.totalActive || 0);
+        const s1 = Number(t.s1Count || 0);
+        const s2 = Number(t.s2Count || 0);
+        const unassigned = Number(t.unassignedCount || 0);
+        const s1Pct = active > 0 ? (s1 / active) * 100 : 0;
+        const s2Pct = active > 0 ? (s2 / active) * 100 : 0;
+
+        const statusBadge = isLocked
+          ? `<span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">Locked</span>`
+          : `<span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">Draft</span>`;
+
+        return `
+          <article class="team-card" style="--accent:${theme.accent}; --accent-dark:${theme.dark}; --accent-soft:${theme.soft}">
+            <div class="team-card-top px-5 py-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="accent-bar" aria-hidden="true"></span>
+                <div class="min-w-0">
+                  <h3 class="display text-lg font-bold text-slate-900 truncate">${t.teamName || t.team}</h3>
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">${t.teamColor || key}</p>
+                </div>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div class="p-5 space-y-4">
+              <div class="grid grid-cols-4 gap-2">
+                <div class="stat-tile">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Active</p>
+                  <p class="display text-lg font-bold text-slate-900 mt-0.5">${active}</p>
+                </div>
+                <div class="stat-tile">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">S1</p>
+                  <p class="display text-lg font-bold mt-0.5" style="color: var(--accent)">${s1}</p>
+                </div>
+                <div class="stat-tile">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">S2</p>
+                  <p class="display text-lg font-bold mt-0.5" style="color: var(--accent-dark)">${s2}</p>
+                </div>
+                <div class="stat-tile">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Left</p>
+                  <p class="display text-lg font-bold mt-0.5 ${unassigned > 0 ? 'text-amber-600' : 'text-emerald-600'}">${unassigned}</p>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1.5">
+                  <span>Assignment Progress</span>
+                  <span>${s1 + s2} / ${active}</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-s1" style="width:${s1Pct}%" title="S1: ${s1}"></div>
+                  <div class="progress-s2" style="width:${s2Pct}%" title="S2: ${s2}"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs">
+                <span class="text-slate-500">
+                  ${isLocked ? `Locked: <strong class="text-slate-700">${formatTime(t.lockedAt)}</strong>` : `Updated: <strong class="text-slate-700">${formatTime(t.lastUpdatedAt)}</strong>`}
+                </span>
+                <a href="${theme.page}" class="font-bold hover:underline" style="color: var(--accent)">
+                  Open lineup →
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Table
+      document.getElementById('summaryTableBody').innerHTML = teams.map(t => {
+        const key = String(t.team || '').toLowerCase();
+        const theme = TEAM_THEME[key] || { accent: '#475569' };
+        const isLocked = String(t.assignmentStatus).toUpperCase() === 'LOCKED';
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3 font-bold text-slate-900">
+              <span class="inline-flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${theme.accent}"></span>
+                ${t.teamName || t.team}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md ${isLocked ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
+                ${isLocked ? 'LOCKED' : 'DRAFT'}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right font-semibold text-slate-800">${t.totalActive}</td>
+            <td class="px-4 py-3 text-right font-semibold text-slate-800">${t.s1Count}</td>
+            <td class="px-4 py-3 text-right font-semibold text-slate-800">${t.s2Count}</td>
+            <td class="px-4 py-3 text-right font-bold ${Number(t.unassignedCount) > 0 ? 'text-amber-600' : 'text-emerald-600'}">${t.unassignedCount}</td>
+            <td class="px-5 py-3 text-xs text-slate-600">${formatTime(t.lockedAt)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadSummary() {
+      const btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      hideFeedback();
+      try {
+        const data = await api('getTeamSummary');
+        renderSummary(data);
+      } catch (err) {
+        showFeedback('error', err.message || 'Failed to load team summary.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function syncAutoRefresh() {
+      if (autoTimer) clearInterval(autoTimer);
+      autoTimer = null;
+      if (document.getElementById('autoRefreshToggle').checked) {
+        autoTimer = setInterval(loadSummary, 30000);
+      }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', loadSummary);
+    document.getElementById('autoRefreshToggle').addEventListener('change', syncAutoRefresh);
+
+    loadSummary();
+    syncAutoRefresh();
+  </script>
+</body>
+
+</html>
