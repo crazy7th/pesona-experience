@@ -1,179 +1,166 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Team Access · Spirit of The Warrior</title>
+  <title>Squad Access</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap"
-    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: light;
     }
 
     body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
       font-family: "Plus Jakarta Sans", sans-serif;
       background:
-        radial-gradient(circle at 12% 8%, rgba(217, 119, 6, 0.09), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(220, 38, 38, 0.09), transparent 38%),
-        radial-gradient(circle at 50% 100%, rgba(5, 150, 105, 0.08), transparent 44%),
-        #f8fafc;
+        radial-gradient(900px 480px at 15% 10%, rgba(217, 119, 6, 0.08), transparent 60%),
+        radial-gradient(850px 520px at 88% 14%, rgba(220, 38, 38, 0.08), transparent 60%),
+        radial-gradient(800px 540px at 50% 95%, rgba(5, 150, 105, 0.07), transparent 60%),
+        #f5f7fa;
       color: #0f172a;
     }
 
-    .display {
-      font-family: "Orbitron", sans-serif;
-    }
+    .mono { font-family: "DM Mono", monospace; }
 
-    .mono {
-      font-family: "DM Mono", monospace;
-    }
-
-    .team-card {
+    .tile {
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 228px;
-      border-radius: 24px;
-      padding: 24px;
-      background: linear-gradient(155deg, #ffffff 0%, var(--soft) 100%);
-      border: 1.5px solid var(--border);
-      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06);
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      min-height: 196px;
+      padding: 26px 28px;
+      border-radius: 28px;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.9) inset,
+        0 18px 40px -18px rgba(15, 23, 42, 0.14);
+      overflow: hidden;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
     }
 
-    .team-card::before {
+    .tile::before {
       content: "";
       position: absolute;
-      inset: 0 0 auto 0;
-      height: 5px;
-      border-radius: 24px 24px 0 0;
-      background: var(--accent);
+      inset: 0;
+      background: radial-gradient(360px circle at 100% 0%, var(--glow), transparent 65%);
+      opacity: 0.7;
+      transition: opacity 0.24s ease;
+      pointer-events: none;
     }
 
-    .team-card:hover {
+    .tile::after {
+      content: "";
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      top: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.75;
+    }
+
+    .tile:hover {
       transform: translateY(-4px);
-      border-color: var(--accent);
-      box-shadow: 0 22px 44px var(--ring);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.95) inset,
+        0 26px 54px -18px var(--shadow);
     }
 
-    .team-cta {
+    .tile:hover::before { opacity: 1; }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 5px var(--glow);
+    }
+
+    .arrow {
       display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      margin-top: 24px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: var(--accent);
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 14px;
-      box-shadow: 0 8px 18px var(--ring);
-      transition: background 0.16s ease;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      color: #0f172a;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, color 0.22s ease;
     }
 
-    .team-card:hover .team-cta {
-      background: var(--accent-dark);
+    .tile:hover .arrow {
+      transform: translateX(4px);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
     }
   </style>
 </head>
 
-<body class="min-h-screen flex flex-col">
-  <header class="border-b border-slate-200/80 bg-white/85 backdrop-blur-md sticky top-0 z-10">
-    <div class="max-w-5xl mx-auto px-5 py-4 flex items-center justify-between gap-3">
-      <div>
-        <p class="mono text-[11px] font-bold uppercase tracking-[.22em] text-amber-700">Spirit of The Warrior</p>
-        <h1 class="display text-xl sm:text-2xl font-black tracking-wide text-slate-900 uppercase">Team Lineup Portal
-        </h1>
-      </div>
-      <span
-        class="mono text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-        4 Quick Links
-      </span>
-    </div>
-  </header>
-
-  <main class="max-w-5xl w-full mx-auto px-5 py-8 flex-1 flex items-center">
-    <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full"></div>
-  </main>
+<body>
+  <main class="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-2 gap-5" id="grid"></main>
 
   <script>
-    const TEAM_LINKS = [
+    const SHORTCUTS = [
       {
-        slot: '01',
-        name: 'Leopard',
-        route: '/leopard',
-        tag: 'Lineup A',
+        label: 'Leopard',
+        href: '/leopard',
         accent: '#d97706',
-        accentDark: '#92400e',
-        soft: '#fffbeb',
-        border: '#fde68a',
-        ring: 'rgba(217, 119, 6, 0.20)'
+        glow: 'rgba(217, 119, 6, 0.16)',
+        shadow: 'rgba(217, 119, 6, 0.26)'
       },
       {
-        slot: '02',
-        name: 'Tiger',
-        route: '/tiger',
-        tag: 'Primary',
+        label: 'Tiger',
+        href: '/tiger',
         accent: '#dc2626',
-        accentDark: '#991b1b',
-        soft: '#fef2f2',
-        border: '#fecaca',
-        ring: 'rgba(220, 38, 38, 0.20)'
+        glow: 'rgba(220, 38, 38, 0.16)',
+        shadow: 'rgba(220, 38, 38, 0.26)'
       },
       {
-        slot: '03',
-        name: 'Crocodile',
-        route: '/crocodile',
-        tag: 'Lineup C',
+        label: 'Crocodile',
+        href: '/crocodile',
         accent: '#059669',
-        accentDark: '#065f46',
-        soft: '#ecfdf5',
-        border: '#a7f3d0',
-        ring: 'rgba(5, 150, 105, 0.20)'
+        glow: 'rgba(5, 150, 105, 0.16)',
+        shadow: 'rgba(5, 150, 105, 0.26)'
       },
       {
-        slot: '04',
-        name: 'Tiger',
-        route: '/tiger',
-        tag: 'Mirror / Alt',
+        label: 'Tiger',
+        href: '/tiger',
         accent: '#e11d48',
-        accentDark: '#9f1239',
-        soft: '#fff1f2',
-        border: '#fecdd3',
-        ring: 'rgba(225, 29, 72, 0.20)'
+        glow: 'rgba(225, 29, 72, 0.16)',
+        shadow: 'rgba(225, 29, 72, 0.26)'
       }
     ];
 
-    const grid = document.getElementById('cardsGrid');
-    grid.innerHTML = TEAM_LINKS.map(item => `
-      <a href="${item.route}"
-         class="team-card"
-         style="--accent:${item.accent};--accent-dark:${item.accentDark};--soft:${item.soft};--border:${item.border};--ring:${item.ring};">
-        <div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="mono text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">
-              #${item.slot} · ${item.tag}
-            </span>
-            <span class="mono text-xs font-bold uppercase" style="color:${item.accent}">
-              ${item.route}
-            </span>
-          </div>
-          <h2 class="display text-3xl font-black text-slate-900 mt-5 uppercase">${item.name}</h2>
-          <p class="text-sm text-slate-600 mt-1">Atur sesi S1/S2 dan lock lineup tim.</p>
+    document.getElementById('grid').innerHTML = SHORTCUTS.map((item, idx) => `
+      <a href="${item.href}"
+         class="tile"
+         style="--accent:${item.accent};--glow:${item.glow};--shadow:${item.shadow};">
+        <div class="relative z-10 flex items-center justify-between">
+          <span class="pulse-dot"></span>
+          <span class="mono text-[11px] tracking-[0.22em] text-slate-400">0${idx + 1}</span>
         </div>
 
-        <div class="team-cta">
-          <span>Buka ${item.name}</span>
-          <span class="mono text-base">→</span>
+        <div class="relative z-10 flex items-end justify-between gap-4 mt-10">
+          <span class="text-3xl sm:text-[34px] font-extrabold tracking-[-0.03em] text-slate-900">
+            ${item.label}
+          </span>
+          <span class="arrow mono text-sm">→</span>
         </div>
       </a>
     `).join('');
