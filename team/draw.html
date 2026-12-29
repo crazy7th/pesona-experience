@@ -545,6 +545,7 @@
     }
 
     .replay-btn {
+      display: none;
       position: fixed;
       right: clamp(16px, 2vw, 30px);
       bottom: clamp(16px, 2vw, 30px);
@@ -718,6 +719,7 @@
     const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
     const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
     const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    const DRAW_STORAGE_KEY = 'sotw_great_draw_state_v1';
 
     // Alias mapping to normalize legacy/sheet labels to canonical team IDs
     const TEAM_ALIASES = {
@@ -967,7 +969,13 @@
         $('startBtn').disabled = sourceData.total === 0;
         $('startLabel').textContent = sourceData.total ? 'START THE DRAW' : 'NO PARTICIPANTS FOUND';
         $('dataStatus').textContent = sourceData.total + ' WARRIORS READY';
+        const saved = JSON.parse(localStorage.getItem(DRAW_STORAGE_KEY) || 'null');
+        if (saved && Array.isArray(saved.queue) && saved.queue.length > 0) {
+          showSavedResult(saved.queue);
+          return;
+        }
       } catch (error) {
+        localStorage.removeItem(DRAW_STORAGE_KEY);
         console.error(error);
         $('startBtn').disabled = true;
         $('startLabel').textContent = 'CONNECTION ERROR';
@@ -1038,6 +1046,29 @@
       list.scrollTop = list.scrollHeight;
     }
 
+    function saveDrawState(queue) {
+      try {
+        localStorage.setItem(DRAW_STORAGE_KEY, JSON.stringify({
+          savedAt: new Date().toISOString(),
+          queue: queue
+        }));
+      } catch (err) {
+        console.warn('Gagal menyimpan state draw:', err);
+      }
+    }
+
+    function showSavedResult(queue) {
+      stopGhostCloud();
+      isDrawing = false;
+      $('drawScreen').classList.add('hidden');
+      $('teamScreen').classList.remove('hidden');
+      resetTeams();
+
+      queue.forEach(person => addParticipant(person));
+      // Opsional: tampilkan tombol replay kalau sewaktu-waktu panitia mau ulang
+      // $('replayBtn').classList.remove('hidden');
+    }
+
     async function runDraw() {
       if (!sourceData || isDrawing || !sourceData.total) return;
       isDrawing = true;
@@ -1088,8 +1119,10 @@
         await sleep(110);
       }
 
+      saveDrawState(queue);
+
       playBoardComplete();
-      $('replayBtn').classList.remove('hidden');
+      // $('replayBtn').classList.remove('hidden');
       isDrawing = false;
     }
 
@@ -1108,6 +1141,8 @@
       $('startLabel').textContent = 'START THE DRAW';
       $('progressFill').style.width = '0%';
       $('progressCount').textContent = '0%';
+
+      localStorage.removeItem(DRAW_STORAGE_KEY);
     });
 
     fetchDrawData();
