@@ -62,7 +62,7 @@
             font-family: "DM Mono", monospace;
         }
 
-        /* Floating Minimal Top Controls (no rigid header bar) */
+        /* Floating Minimal Top Controls */
         .floating-dock {
             background: rgba(255, 255, 255, 0.82);
             border: 1px solid rgba(15, 23, 42, 0.08);
@@ -76,13 +76,6 @@
             font-variant-numeric: tabular-nums;
             letter-spacing: 0.08em;
             color: #0f172a;
-        }
-
-        .spotlight-pill {
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid rgba(15, 23, 42, 0.08);
-            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-            backdrop-filter: blur(14px);
         }
 
         /* Modern Bento Leaderboard Cards */
@@ -119,8 +112,13 @@
         }
 
         @keyframes cardPop {
-            0% { transform: scale(1.018); }
-            100% { transform: scale(1); }
+            0% {
+                transform: scale(1.018);
+            }
+
+            100% {
+                transform: scale(1);
+            }
         }
 
         .cp-bar-fill {
@@ -144,18 +142,7 @@
             cursor: wait;
         }
 
-        .player-chip {
-            background: #f8fafc;
-            border: 1px solid rgba(15, 23, 42, 0.06);
-            transition: all 0.25s ease;
-        }
-
-        .player-chip.done-cp {
-            background: color-mix(in srgb, var(--accent) 8%, #ffffff);
-            border-color: color-mix(in srgb, var(--accent) 26%, transparent);
-        }
-
-        /* Winner Checkpoint Box (Champagne-Gold Metallic + Floating Crown) */
+        /* Checkpoint Box & Winner Styling */
         .cp-box {
             position: relative;
             overflow: visible;
@@ -169,35 +156,78 @@
                 inset 0 1px 0 rgba(255, 255, 255, 0.9);
         }
 
-        .cp-crown-float {
+        .cp-failed {
+            background: #f1f5f9;
+            border: 1.5px dashed rgba(15, 23, 42, 0.45);
+        }
+
+        .crown-mini {
             position: absolute;
-            top: -13px;
-            right: -8px;
-            width: 28px;
-            height: 28px;
+            top: -8px;
+            right: -6px;
+            width: 19px;
+            height: 19px;
             border-radius: 999px;
             display: grid;
             place-items: center;
             background: linear-gradient(135deg, #fbbf24, #d97706);
             color: #ffffff;
-            border: 2px solid #ffffff;
-            box-shadow: 0 6px 14px rgba(217, 119, 6, 0.42);
-            transform: rotate(10deg);
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 3px 8px rgba(217, 119, 6, 0.42);
             z-index: 2;
         }
 
-        .cp-crown-watermark {
-            position: absolute;
-            inset: 0;
-            display: grid;
-            place-items: center;
-            opacity: 0.11;
-            color: #b45309;
-            pointer-events: none;
-            overflow: hidden;
+        .batch-row {
+            background: rgba(248, 250, 252, 0.85);
+            border: 1px solid rgba(15, 23, 42, 0.06);
         }
 
-        /* Clean Full-Width Bottom Spotlight Bar (deep dark contrast, edge-to-edge) */
+        .batch-row.waiting {
+            opacity: 0.48;
+        }
+
+        /* Mini slot indicators for P1–P6 inside each checkpoint box */
+        .slot-strip {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .slot-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            font-family: "DM Mono", monospace;
+            font-size: 8px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: all 0.2s ease;
+        }
+
+        .slot-dot.pending {
+            background: rgba(148, 163, 184, 0.22);
+            color: #94a3b8;
+        }
+
+        .slot-dot.pass {
+            background: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 32%, transparent);
+        }
+
+        .slot-dot.fail {
+            background: #0f172a;
+            color: #ffffff;
+            border: 1px solid #334155;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+        }
+
+        /* Clean Full-Width Bottom Spotlight Bar */
         .spotlight-bar {
             position: fixed;
             left: 0;
@@ -253,11 +283,11 @@
 </head>
 
 <body>
-    <div class="relative z-10 min-h-screen w-full max-w-[1520px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-20 sm:pb-24 flex flex-col justify-center gap-5">
+    <div
+        class="relative z-10 min-h-screen w-full max-w-[1520px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-20 sm:pb-24 flex flex-col justify-center gap-5">
 
-        <!-- FLOATING TOP DOCK (clean left & right alignment) -->
+        <!-- FLOATING TOP DOCK -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <!-- Brand -->
             <div class="flex flex-col items-center sm:items-start gap-1">
                 <div class="flex items-center gap-2.5">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -270,7 +300,6 @@
                 </h1>
             </div>
 
-            <!-- Floating Stopwatch & Action Buttons -->
             <div class="floating-dock rounded-2xl p-1.5 pl-4 flex items-center gap-3">
                 <div id="timerDisplay" class="timer-pill text-xl sm:text-2xl font-extrabold min-w-[112px]">
                     00:00.0
@@ -286,25 +315,27 @@
             </div>
         </div>
 
-        <!-- BENTO LIVE STANDINGS GRID (2x2 on big screen) -->
+        <!-- BENTO LIVE STANDINGS GRID (2x2) -->
         <main id="standingsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6"></main>
     </div>
 
-    <!-- FULL-WIDTH BOTTOM SPOTLIGHT BAR (outside container) -->
+    <!-- FULL-WIDTH BOTTOM SPOTLIGHT BAR -->
     <footer id="spotlightBar" class="spotlight-bar px-6 py-4 flex items-center justify-center text-center">
-        <span id="spotlightText" class="display text-xs sm:text-sm md:text-base font-extrabold tracking-[.15em] text-white uppercase">
-            READY TO RACE · ALL 4 WARRIORS MUST CLEAR EACH CHECKPOINT
+        <span id="spotlightText"
+            class="display text-xs sm:text-sm md:text-base font-extrabold tracking-[.15em] text-white uppercase">
+            READY TO RACE · 2 SESI · 48 WARRIORS
         </span>
     </footer>
 
     <!-- CHECKPOINT WINNER POPUP -->
     <div id="cpPopup" class="cp-popup px-4" aria-hidden="true">
         <div id="cpPopupCard" class="cp-popup-card rounded-3xl px-8 sm:px-12 py-6 sm:py-8 text-center max-w-lg w-full">
-            <div id="cpPopupLabel" class="mono text-xs sm:text-sm font-semibold tracking-[.28em] text-amber-300 uppercase">
-                CHECKPOINT 1 WINNER
+            <div id="cpPopupLabel"
+                class="mono text-xs sm:text-sm font-semibold tracking-[.28em] text-amber-300 uppercase">
+                SESI 1 · CHECKPOINT 1 WINNER
             </div>
             <div id="cpPopupTeam" class="display text-3xl sm:text-5xl font-black tracking-tight text-white mt-2">
-                RED NINJA
+                TIGER
             </div>
             <div id="cpPopupTime" class="mono text-sm sm:text-base font-semibold tracking-[.2em] text-slate-300 mt-2">
                 00:00.0
@@ -314,18 +345,55 @@
 
     <script>
         const CHECKPOINTS = [1, 2, 3];
+        const BATCHES = [1, 2]; // 2 Sesi @ 6 player per tim
+        const PLAYERS_PER_BATCH = 6;
         const PLAYER_POINT = 50;
-        const FASTEST_BONUS = 10;
+        const FASTEST_BONUS = 70;
+        const FAIL_PENALTY = 50;
 
         const TEAMS = [
-            { id: 'RED', name: 'RED NINJA', accent: '#ef4444', soft: '#fef2f2', players: ['Rama', 'Hafiz', 'Vino', 'Alif'] },
-            { id: 'BLUE', name: 'BLUE NINJA', accent: '#2563eb', soft: '#eff6ff', players: ['Elsa', 'Vira', 'Nina', 'Nanda'] },
-            { id: 'YELLOW', name: 'YELLOW NINJA', accent: '#d97706', soft: '#fffbeb', players: ['Shafa', 'Alya', 'Zahra', 'Ayu'] },
-            { id: 'GREEN', name: 'GREEN NINJA', accent: '#059669', soft: '#ecfdf5', players: ['Reza', 'Daffa', 'Andika', 'Bayu'] }
+            {
+                id: 'TIGER',
+                name: 'TIGER',
+                accent: '#ef4444',
+                batches: {
+                    1: ['Hafiz', 'Vino', 'Alif', 'Ammar', 'Ari', 'Rama'],
+                    2: ['Rifqi', 'Wahyu', 'Tegar', 'Robby', 'Satria', 'Zaki']
+                }
+            },
+            {
+                id: 'COBRA',
+                name: 'COBRA',
+                accent: '#2563eb',
+                batches: {
+                    1: ['Elsa', 'Vira', 'Nina', 'Febrianti', 'Nanda', 'Naya'],
+                    2: ['Niken', 'Mutiara', 'Bintang', 'Kirana', 'Alya', 'Nindy']
+                }
+            },
+            {
+                id: 'CROCODILE',
+                name: 'CROCODILE',
+                accent: '#d97706',
+                batches: {
+                    1: ['Shafa', 'Alya', 'Zahra', 'Ayu', 'Nisa', 'Sekar'],
+                    2: ['Riska', 'Nadya', 'Yusuf', 'Nadia', 'Vania', 'Rizwan']
+                }
+            },
+            {
+                id: 'LEOPARD',
+                name: 'LEOPARD',
+                accent: '#059669',
+                batches: {
+                    1: ['Reza', 'Daffa', 'Andika', 'Bayu', 'Fikri', 'Aditya'],
+                    2: ['Raka', 'Kevin', 'Galih', 'Rendi', 'Bima', 'Yoga']
+                }
+            }
         ];
 
         let state = {};
-        let cpWinners = { 1: null, 2: null, 3: null };
+        let cpWinners = {};
+        let currentBatch = 1;
+        let releasedBatches = new Set([1]);
         let running = false;
         let elapsedMs = 0;
         let lastTick = 0;
@@ -371,6 +439,11 @@
             playTone(554.37, 'triangle', 0.24, 0.055, 0.06);
         }
 
+        function playFailTone() {
+            playTone(220, 'sawtooth', 0.16, 0.045, 0);
+            playTone(174.61, 'sawtooth', 0.26, 0.05, 0.09);
+        }
+
         function playCheckpointWin() {
             playTone(523.25, 'triangle', 0.26, 0.08, 0);
             playTone(659.25, 'triangle', 0.28, 0.08, 0.07);
@@ -384,7 +457,7 @@
             playTone(1046.5, 'sine', 0.9, 0.11, 0.28);
         }
 
-        function showCheckpointWinnerPopup(team, cp, timeMs) {
+        function showCheckpointWinnerPopup(team, batch, cp, timeMs) {
             const popup = document.getElementById('cpPopup');
             const card = document.getElementById('cpPopupCard');
             const labelEl = document.getElementById('cpPopupLabel');
@@ -392,7 +465,7 @@
             const timeEl = document.getElementById('cpPopupTime');
 
             card.style.setProperty('--pop-accent', team.accent);
-            labelEl.textContent = `CHECKPOINT ${cp} WINNER`;
+            labelEl.textContent = `SESI ${batch} · CHECKPOINT ${cp} WINNER`;
             teamEl.textContent = team.name;
             teamEl.style.color = team.accent;
             timeEl.textContent = formatTime(timeMs);
@@ -402,12 +475,11 @@
             popupTimer = setTimeout(() => popup.classList.remove('show'), 2200);
 
             if (typeof confetti === 'function') {
-                const colors = [team.accent, '#fbbf24', '#ffffff'];
                 confetti({
                     particleCount: 65,
                     spread: 70,
                     origin: { y: 0.55 },
-                    colors
+                    colors: [team.accent, '#fbbf24', '#ffffff']
                 });
             }
         }
@@ -424,7 +496,6 @@
         function setSpotlight(text, accentColor = '#fbbf24', highlightTarget = '') {
             const bar = document.getElementById('spotlightBar');
             const textEl = document.getElementById('spotlightText');
-            // Sedikit cerahkan warna aksen tim agar terbaca jelas di atas bar gelap
             const brightAccentMap = {
                 '#ef4444': '#f87171',
                 '#2563eb': '#60a5fa',
@@ -446,19 +517,30 @@
 
         function initState() {
             state = {};
-            cpWinners = { 1: null, 2: null, 3: null };
+            cpWinners = {
+                1: { 1: null, 2: null, 3: null },
+                2: { 1: null, 2: null, 3: null }
+            };
+            currentBatch = 1;
+            releasedBatches = new Set([1]);
             lastPulsedTeam = null;
+
             TEAMS.forEach(team => {
-                state[team.id] = {
-                    ...team,
-                    cpTimes: { 1: null, 2: null, 3: null },
-                    records: team.players.map(name => ({
-                        name,
-                        cps: { 1: null, 2: null, 3: null }
-                    }))
-                };
+                const batches = {};
+                BATCHES.forEach(b => {
+                    batches[b] = {
+                        cpTimes: { 1: null, 2: null, 3: null },
+                        records: team.batches[b].map(name => ({
+                            name,
+                            cps: { 1: null, 2: null, 3: null },
+                            failedCps: { 1: false, 2: false, 3: false }
+                        }))
+                    };
+                });
+                state[team.id] = { ...team, batches };
             });
-            setSpotlight('READY TO RACE · ALL 4 WARRIORS MUST CLEAR EACH CHECKPOINT');
+
+            setSpotlight('READY TO RACE · 2 SESI · 48 WARRIORS');
             renderStandings();
         }
 
@@ -471,80 +553,130 @@
             rafId = requestAnimationFrame(updateTimer);
         }
 
+        function isTeamCheckpointCleared(team, batch, cp) {
+            return team.batches[batch].records.every(r => r.cps[cp] !== null || r.failedCps[cp]);
+        }
+
+        function isBatchFinished(batch) {
+            return Object.values(state).every(team => isTeamCheckpointCleared(team, batch, 3));
+        }
+
         /**
-         * Cek apakah seluruh 4 pemain dalam tim sudah melewati checkpoint tertentu
+         * Menentukan pemenang (Sesi × Checkpoint) setelah seluruh 4 tim selesai.
+         * Prioritas: 1) jumlah player lolos terbanyak, 2) waktu selesai tim tercepat.
          */
-        function isTeamCheckpointCleared(team, cp) {
-            return team.records.every(r => r.cps[cp] !== null);
+        function evaluateCheckpointWinner(batch, cp) {
+            if (cpWinners[batch][cp]) return;
+            const allTeamsCleared = Object.values(state).every(team => isTeamCheckpointCleared(team, batch, cp));
+            if (!allTeamsCleared) return;
+
+            const ranked = Object.values(state)
+                .map(team => {
+                    const bData = team.batches[batch];
+                    const passCount = bData.records.filter(r => r.cps[cp] !== null).length;
+                    const timeMs = bData.cpTimes[cp] ?? Infinity;
+                    return { team, passCount, timeMs };
+                })
+                .sort((a, b) => {
+                    if (b.passCount !== a.passCount) return b.passCount - a.passCount;
+                    return a.timeMs - b.timeMs;
+                });
+
+            const winner = ranked[0];
+            if (!winner) return;
+
+            cpWinners[batch][cp] = winner.team.id;
+            setSpotlight(
+                `SESI ${batch} · ${winner.team.name} WINS CHECKPOINT ${cp} (${winner.passCount}/${PLAYERS_PER_BATCH}) · ${formatTime(winner.timeMs)}`,
+                winner.team.accent,
+                winner.team.name
+            );
+            playCheckpointWin();
+            showCheckpointWinnerPopup(winner.team, batch, cp, winner.timeMs);
         }
 
         function calculateStats(team) {
             let points = 0;
             let completed = 0;
+            let failed = 0;
             let lastFinish = Infinity;
+            let crowns = 0;
 
-            CHECKPOINTS.forEach(cp => {
-                const count = team.records.filter(r => r.cps[cp] !== null).length;
-                completed += count;
-                points += count * PLAYER_POINT;
-                if (cpWinners[cp] === team.id) {
-                    points += FASTEST_BONUS;
-                }
-                if (team.cpTimes[cp] !== null) {
-                    lastFinish = team.cpTimes[cp];
-                }
+            BATCHES.forEach(b => {
+                const batchData = team.batches[b];
+                CHECKPOINTS.forEach(cp => {
+                    const passCount = batchData.records.filter(r => r.cps[cp] !== null).length;
+                    const failCount = batchData.records.filter(r => r.failedCps[cp]).length;
+                    completed += passCount;
+                    failed += failCount;
+                    points += passCount * PLAYER_POINT;
+                    points -= failCount * FAIL_PENALTY;
+                    if (cpWinners[b][cp] === team.id) {
+                        points += FASTEST_BONUS;
+                        crowns++;
+                    }
+                    if (batchData.cpTimes[cp] !== null) {
+                        lastFinish = Math.max(lastFinish === Infinity ? 0 : lastFinish, batchData.cpTimes[cp]);
+                    }
+                });
             });
 
-            return { points, completed, lastFinish, pct: Math.round((completed / 12) * 100) };
+            return { points, completed, failed, crowns, lastFinish, pct: Math.round(((completed + failed) / 36) * 100) };
         }
 
-        function recordFinish(teamId, playerIdx, cp) {
+        function recordFinish(teamId, batch, playerIdx, cp, isFailed = false) {
             const team = state[teamId];
-            const player = team.records[playerIdx];
-            if (!player || player.cps[cp] !== null) return;
+            const batchData = team.batches[batch];
+            const player = batchData.records[playerIdx];
+            if (!player || player.cps[cp] !== null || player.failedCps[cp]) return;
+            if (cp > 1 && !isTeamCheckpointCleared(team, batch, cp - 1)) return;
 
-            // Validasi ketat: seluruh 4 pemain tim harus selesai CP sebelumnya
-            if (cp > 1 && !isTeamCheckpointCleared(team, cp - 1)) return;
-
-            player.cps[cp] = elapsedMs;
+            if (isFailed) {
+                player.failedCps[cp] = true;
+            } else {
+                player.cps[cp] = elapsedMs;
+            }
             lastPulsedTeam = teamId;
 
-            if (isTeamCheckpointCleared(team, cp) && team.cpTimes[cp] === null) {
-                // Waktu yang disimpan di tim adalah waktu pemain terakhir yang sampai
-                team.cpTimes[cp] = Math.max(...team.records.map(r => r.cps[cp]));
-                if (!cpWinners[cp]) {
-                    cpWinners[cp] = teamId;
-                    setSpotlight(`${team.name} CLEARS CHECKPOINT ${cp} FIRST · ${formatTime(team.cpTimes[cp])}`, team.accent, team.name);
-                    playCheckpointWin();
-                    showCheckpointWinnerPopup(team, cp, team.cpTimes[cp]);
+            if (isTeamCheckpointCleared(team, batch, cp) && batchData.cpTimes[cp] === null) {
+                const validTimes = batchData.records.filter(r => r.cps[cp] !== null).map(r => r.cps[cp]);
+                batchData.cpTimes[cp] = validTimes.length ? Math.max(...validTimes) : elapsedMs;
+
+                if (isFailed) {
+                    const highlight = `${team.name} · P${playerIdx + 1} ${player.name.toUpperCase()}`;
+                    setSpotlight(`S${batch} · ${highlight} TIMEOUT (>15m) · -${FAIL_PENALTY} PTS`, team.accent, highlight);
+                    playFailTone();
                 } else {
-                    setSpotlight(`${team.name} CLEARS CHECKPOINT ${cp} · ${formatTime(team.cpTimes[cp])}`, team.accent, team.name);
+                    setSpotlight(`SESI ${batch} · ${team.name} CLEARS CHECKPOINT ${cp} · ${formatTime(batchData.cpTimes[cp])}`, team.accent, team.name);
                     playTeamClear();
                 }
+
+                // Evaluasi pemenang checkpoint setelah semua tim selesai (tetap ada pemenang meski semua tim ada yang gagal)
+                evaluateCheckpointWinner(batch, cp);
             } else {
-                const cleared = team.records.filter(r => r.cps[cp] !== null).length;
-                const highlight = `${team.name} · ${player.name.toUpperCase()}`;
-                setSpotlight(`${highlight} IN CHECKPOINT ${cp} (${cleared}/4)`, team.accent, highlight);
-                playPlayerTick();
+                const cleared = batchData.records.filter(r => r.cps[cp] !== null || r.failedCps[cp]).length;
+                const highlight = `${team.name} · P${playerIdx + 1} ${player.name.toUpperCase()}`;
+                if (isFailed) {
+                    setSpotlight(`S${batch} · ${highlight} TIMEOUT (>15m) · -${FAIL_PENALTY} PTS`, team.accent, highlight);
+                    playFailTone();
+                } else {
+                    setSpotlight(`S${batch} · ${highlight} IN CHECKPOINT ${cp} (${cleared}/${PLAYERS_PER_BATCH})`, team.accent, highlight);
+                    playPlayerTick();
+                }
             }
 
             renderStandings();
         }
 
-        /**
-         * Hanya mengizinkan aksi pada checkpoint aktif tim tersebut
-         * (seluruh 4 anggota harus selesai CP sebelumnya terlebih dahulu)
-         */
         function getNextAction() {
             const candidates = [];
             Object.values(state).forEach(team => {
-                // Cari checkpoint pertama yang belum diselesaikan ke-4 anggota tim
-                const activeCp = CHECKPOINTS.find(cp => !isTeamCheckpointCleared(team, cp));
+                const activeCp = CHECKPOINTS.find(cp => !isTeamCheckpointCleared(team, currentBatch, cp));
                 if (!activeCp) return;
 
-                team.records.forEach((player, idx) => {
-                    if (player.cps[activeCp] === null) {
-                        candidates.push({ teamId: team.id, playerIdx: idx, cp: activeCp });
+                team.batches[currentBatch].records.forEach((player, idx) => {
+                    if (player.cps[activeCp] === null && !player.failedCps[activeCp]) {
+                        candidates.push({ teamId: team.id, batch: currentBatch, playerIdx: idx, cp: activeCp });
                     }
                 });
             });
@@ -554,7 +686,7 @@
 
         function startSimulation() {
             if (running) return;
-            if (!getNextAction()) initState();
+            if (!getNextAction() && currentBatch === 2 && isBatchFinished(2)) initState();
 
             getAudioCtx();
             running = true;
@@ -566,23 +698,36 @@
 
             const step = () => {
                 if (!running) return;
+
                 const action = getNextAction();
                 if (!action) {
+                    // Tidak ada overlap: Sesi 2 baru dimulai setelah seluruh tim selesai Sesi 1
+                    if (currentBatch === 1) {
+                        currentBatch = 2;
+                        releasedBatches.add(2);
+                        setSpotlight('SESI 1 SELESAI · SESI 2 DIMULAI');
+                        renderStandings();
+                        simTimer = setTimeout(step, 900);
+                        return;
+                    }
                     running = false;
                     cancelAnimationFrame(rafId);
                     const ranked = getRankedTeams();
-                    setSpotlight(`${ranked[0].team.name} WINS THE RACE · ${formatTime(ranked[0].team.cpTimes[3])}`, ranked[0].team.accent, ranked[0].team.name);
+                    setSpotlight(`${ranked[0].team.name} WINS · ${ranked[0].stats.points} PTS · ${ranked[0].stats.crowns} CROWNS`, ranked[0].team.accent, ranked[0].team.name);
                     playRaceWin();
                     document.getElementById('simBtn').disabled = false;
                     document.getElementById('simBtn').textContent = '▶ REPLAY';
                     return;
                 }
-                recordFinish(action.teamId, action.playerIdx, action.cp);
-                const delay = 420 + Math.random() * 480;
+
+                // Simulasi ~6% peluang player gagal / melebihi 15 menit (-50 pts)
+                const isFailed = Math.random() < 0.06;
+                recordFinish(action.teamId, action.batch, action.playerIdx, action.cp, isFailed);
+                const delay = 200 + Math.random() * 240;
                 simTimer = setTimeout(step, delay);
             };
 
-            simTimer = setTimeout(step, 500);
+            simTimer = setTimeout(step, 400);
         }
 
         function resetSimulation() {
@@ -617,71 +762,76 @@
                 rankMap[team.id] = { rankIdx: idx, stats };
             });
 
-            // Keep team cards in fixed positions so the big screen stays easy to follow
             grid.innerHTML = TEAMS.map(t => {
                 const team = state[t.id];
                 const { rankIdx, stats } = rankMap[t.id];
                 const isLeader = rankIdx === 0 && stats.points > 0;
                 const pulseClass = team.id === lastPulsedTeam ? 'pulse' : '';
-                const activeCp = CHECKPOINTS.find(cp => !isTeamCheckpointCleared(team, cp));
 
-                const cpBadges = CHECKPOINTS.map(cp => {
-                    const doneCount = team.records.filter(r => r.cps[cp] !== null).length;
-                    const isWinner = cpWinners[cp] === team.id;
-                    const finished = doneCount === 4;
-                    const isCurrent = activeCp === cp;
+                const batchRows = BATCHES.map(b => {
+                    const batchData = team.batches[b];
+                    const isReleased = releasedBatches.has(b);
+                    const isBatchDone = isTeamCheckpointCleared(team, b, 3);
 
-                    return `
-                        <div class="cp-box rounded-2xl px-3.5 py-3 text-center transition-all ${
-                            isWinner
+                    const cpCells = CHECKPOINTS.map(cp => {
+                        const passCount = batchData.records.filter(r => r.cps[cp] !== null).length;
+                        const failCount = batchData.records.filter(r => r.failedCps[cp]).length;
+                        const doneCount = passCount + failCount;
+                        const isWinner = cpWinners[b][cp] === team.id;
+                        const finished = doneCount === PLAYERS_PER_BATCH;
+
+                        const slotStrip = batchData.records.map((r, idx) => {
+                            const statusClass = r.failedCps[cp] ? 'fail' : r.cps[cp] !== null ? 'pass' : 'pending';
+                            const label = r.failedCps[cp] ? '✕' : (idx + 1);
+                            const title = `P${idx + 1} ${r.name}: ${r.failedCps[cp] ? 'FAIL (>15m)' : r.cps[cp] !== null ? formatTime(r.cps[cp]) : 'PENDING'}`;
+                            return `<span class="slot-dot ${statusClass}" title="${title}">${label}</span>`;
+                        }).join('');
+
+                        return `
+                            <div class="cp-box rounded-xl px-2 py-2.5 text-center transition-all ${isWinner
                                 ? 'cp-winner'
-                                : finished
-                                    ? 'bg-white border border-slate-200 shadow-sm'
-                                    : isCurrent
-                                        ? 'bg-slate-50 border border-slate-300'
-                                        : 'bg-slate-100/70 border border-slate-200/70 opacity-65'
-                        }">
-                            ${isWinner ? `
-                                <span class="cp-crown-float" aria-label="Winner">
-                                    <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor">
-                                        <path d="M3 7l4.5 4L12 5l4.5 6L21 7l-1.8 11H4.8L3 7z"/>
-                                    </svg>
-                                </span>
-                                <span class="cp-crown-watermark" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" class="w-16 h-16" fill="currentColor">
-                                        <path d="M3 7l4.5 4L12 5l4.5 6L21 7l-1.8 11H4.8L3 7z"/>
-                                    </svg>
-                                </span>
-                            ` : ''}
-                            <div class="relative z-10 mono text-[10px] font-semibold tracking-wider ${isWinner ? 'text-amber-800' : 'text-slate-500'}">
-                                Checkpoint ${cp}
+                                : failCount > 0 && finished
+                                    ? 'cp-failed'
+                                    : finished
+                                        ? 'bg-white border border-slate-200 shadow-sm'
+                                        : isReleased && doneCount > 0
+                                            ? 'bg-white border border-slate-300'
+                                            : 'bg-slate-100/80 border border-slate-200/60'
+                            }">
+                                ${isWinner ? `
+                                    <span class="crown-mini" aria-label="Winner">
+                                        <svg viewBox="0 0 24 24" class="w-2.5 h-2.5" fill="currentColor">
+                                            <path d="M3 7l4.5 4L12 5l4.5 6L21 7l-1.8 11H4.8L3 7z"/>
+                                        </svg>
+                                    </span>
+                                ` : ''}
+                                <div class="display text-[11px] sm:text-xs font-extrabold ${isWinner ? 'text-amber-700' : failCount > 0 ? 'text-slate-800' : finished ? 'text-slate-900' : 'text-slate-500'}">
+                                    ${finished ? formatTime(batchData.cpTimes[cp]) : `${doneCount}/${PLAYERS_PER_BATCH}`}
+                                </div>
+                                <div class="slot-strip">
+                                    ${slotStrip}
+                                </div>
                             </div>
-                            <div class="relative z-10 display text-sm sm:text-base font-extrabold mt-0.5 ${isWinner ? 'text-amber-700' : finished ? 'text-slate-900' : 'text-slate-500'}">
-                                ${finished ? formatTime(team.cpTimes[cp]) : `${doneCount}/4`}
-                            </div>
-                        </div>
-                    `;
-                }).join('');
+                        `;
+                    }).join('');
 
-                const playerChips = team.records.map(player => {
-                    const hasAny = CHECKPOINTS.some(cp => player.cps[cp] !== null);
                     return `
-                        <div class="player-chip ${hasAny ? 'done-cp' : ''} flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl">
-                            <span class="text-sm sm:text-base font-bold text-slate-800 truncate">${player.name}</span>
-                            <div class="flex items-center gap-1.5">
-                                ${CHECKPOINTS.map(cp => `
-                                    <span class="w-3 h-3 rounded-full transition-all ${
-                                        player.cps[cp] !== null ? '' : 'bg-slate-200'
-                                    }" style="${player.cps[cp] !== null ? `background:${team.accent}; box-shadow:0 0 0 3px color-mix(in srgb, ${team.accent} 20%, transparent)` : ''}"></span>
-                                `).join('')}
+                        <div class="batch-row ${isReleased ? '' : 'waiting'} rounded-2xl p-2.5 grid grid-cols-[58px_1fr] items-center gap-2.5">
+                            <div class="text-center">
+                                <div class="display text-xs font-black ${isReleased ? 'text-slate-800' : 'text-slate-400'}">S${b}</div>
+                                <div class="mono text-[9px] font-semibold tracking-wider ${isBatchDone ? 'text-slate-500' : isReleased ? 'text-emerald-600' : 'text-slate-400'}">
+                                    ${isBatchDone ? 'DONE' : isReleased ? 'LIVE' : 'WAIT'}
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                ${cpCells}
                             </div>
                         </div>
                     `;
                 }).join('');
 
                 return `
-                    <article class="rank-card ${isLeader ? 'is-leader' : ''} ${pulseClass} rounded-3xl p-5 sm:p-6 flex flex-col gap-5" style="--accent:${team.accent}">
-                        <!-- Top row: Rank, Name, Score -->
+                    <article class="rank-card ${isLeader ? 'is-leader' : ''} ${pulseClass} rounded-3xl p-5 sm:p-6 flex flex-col gap-4" style="--accent:${team.accent}">
                         <div class="flex items-center justify-between gap-4">
                             <div class="flex items-center gap-4 min-w-0">
                                 <span class="display text-3xl sm:text-5xl font-black leading-none" style="color:${isLeader ? team.accent : '#cbd5e1'}">
@@ -692,7 +842,7 @@
                                         ${team.name}
                                     </div>
                                     <div class="mono text-[11px] font-semibold tracking-wider text-slate-400 mt-0.5 uppercase">
-                                        ${activeCp ? `STAGE · Checkpoint ${activeCp}` : 'ALL CHECKPOINTS CLEARED'}
+                                        ${stats.completed}/36 CLEAR ${stats.failed > 0 ? `· ${stats.failed} FAIL` : ''} ${stats.crowns > 0 ? `· ${stats.crowns} CROWN` : ''}
                                     </div>
                                 </div>
                             </div>
@@ -701,23 +851,27 @@
                                 <div class="display text-3xl sm:text-4xl font-black leading-none text-slate-900">
                                     ${stats.points}
                                 </div>
-                                <div class="mono text-[10px] font-semibold tracking-[.22em] text-slate-400 mt-1">PTS</div>
+                                <div class="mono text-[10px] font-semibold tracking-[.22em] text-slate-400 mt-1">
+                                    PTS
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Progress bar -->
                         <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
                             <div class="cp-bar-fill h-full rounded-full" style="width:${stats.pct}%; background:${team.accent}"></div>
                         </div>
 
-                        <!-- 3 Checkpoint status -->
-                        <div class="grid grid-cols-3 gap-3">
-                            ${cpBadges}
+                        <div class="grid grid-cols-[58px_1fr] gap-2.5 px-2.5 -mb-2">
+                            <div></div>
+                            <div class="grid grid-cols-3 gap-2 text-center mono text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                                <span>Checkpoint 1</span>
+                                <span>Checkpoint 2</span>
+                                <span>Checkpoint 3</span>
+                            </div>
                         </div>
 
-                        <!-- 4 Players live dots -->
-                        <div class="grid grid-cols-2 gap-2.5">
-                            ${playerChips}
+                        <div class="flex flex-col gap-2.5">
+                            ${batchRows}
                         </div>
                     </article>
                 `;
