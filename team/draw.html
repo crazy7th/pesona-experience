@@ -385,7 +385,7 @@
       font-weight: 500;
     }
 
-    /* TEAM ASSIGN SCREEN (Optimized for PC & Big Screen, ~12 members/team) */
+    /* TEAM ASSIGN SCREEN (Optimized for PC & Big Screen) */
     .team-screen {
       flex-direction: column;
       align-items: stretch;
@@ -475,7 +475,6 @@
       font: 700 clamp(16px, 1.7vw, 23px) "Orbitron";
     }
 
-    /* Single-column spacious list tailored for ~12 members on PC / big screen */
     .member-list {
       display: flex;
       flex-direction: column;
@@ -664,45 +663,45 @@
           <span id="startLabel">PREPARING THE ARENA...</span>
           <span class="cta-arrow">→</span>
         </button>
-        <div class="data-status hidden" id="dataStatus">CONNECTING TO ASSIGNMENT DATABASE</div>
+        <div class="data-status hidden" id="dataStatus">CONNECTING TO WRISTBAND DATABASE</div>
       </div>
     </section>
 
     <!-- STEP 2: assigned faction board -->
     <section class="team-screen hidden" id="teamScreen">
       <section class="factions" id="factions">
-        <article class="faction" data-faction="RED NINJA"
+        <article class="faction" data-team="tiger"
           style="--accent:var(--red);--surface:rgba(72,18,18,.94);--edge:rgba(255,116,107,.5)">
           <div class="faction-head">
-            <div class="faction-symbol">R</div>
-            <div class="faction-name">RED NINJA</div>
+            <div class="faction-symbol">T</div>
+            <div class="faction-name">TIGER</div>
             <div class="faction-count"><span class="count">0</span></div>
           </div>
           <div class="member-list"></div>
         </article>
-        <article class="faction" data-faction="BLUE NINJA"
+        <article class="faction" data-team="cobra"
           style="--accent:var(--blue);--surface:rgba(13,35,64,.96);--edge:rgba(101,186,255,.48)">
           <div class="faction-head">
-            <div class="faction-symbol">B</div>
-            <div class="faction-name">BLUE NINJA</div>
+            <div class="faction-symbol">C</div>
+            <div class="faction-name">COBRA</div>
             <div class="faction-count"><span class="count">0</span></div>
           </div>
           <div class="member-list"></div>
         </article>
-        <article class="faction" data-faction="YELLOW NINJA"
-          style="--accent:var(--yellow);--surface:rgba(61,42,13,.96);--edge:rgba(244,198,107,.48)">
-          <div class="faction-head">
-            <div class="faction-symbol">Y</div>
-            <div class="faction-name">YELLOW NINJA</div>
-            <div class="faction-count"><span class="count">0</span></div>
-          </div>
-          <div class="member-list"></div>
-        </article>
-        <article class="faction" data-faction="GREEN NINJA"
+        <article class="faction" data-team="crocodile"
           style="--accent:var(--green);--surface:rgba(12,48,38,.96);--edge:rgba(90,201,156,.48)">
           <div class="faction-head">
-            <div class="faction-symbol">G</div>
-            <div class="faction-name">GREEN NINJA</div>
+            <div class="faction-symbol">CR</div>
+            <div class="faction-name">CROCODILE</div>
+            <div class="faction-count"><span class="count">0</span></div>
+          </div>
+          <div class="member-list"></div>
+        </article>
+        <article class="faction" data-team="leopard"
+          style="--accent:var(--yellow);--surface:rgba(61,42,13,.96);--edge:rgba(244,198,107,.48)">
+          <div class="faction-head">
+            <div class="faction-symbol">L</div>
+            <div class="faction-name">LEOPARD</div>
             <div class="faction-count"><span class="count">0</span></div>
           </div>
           <div class="member-list"></div>
@@ -716,16 +715,41 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const API_URL = '/.netlify/functions/api';
-    const FACTION_ORDER = ['RED NINJA', 'BLUE NINJA', 'YELLOW NINJA', 'GREEN NINJA'];
+    const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+    const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
     const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+    // Alias mapping to normalize legacy/sheet labels to canonical team IDs
+    const TEAM_ALIASES = {
+      tiger: 'tiger',
+      merah: 'tiger',
+      red: 'tiger',
+      'red ninja': 'tiger',
+      cobra: 'cobra',
+      biru: 'cobra',
+      blue: 'cobra',
+      'blue ninja': 'cobra',
+      crocodile: 'crocodile',
+      hijau: 'crocodile',
+      green: 'crocodile',
+      'green ninja': 'crocodile',
+      leopard: 'leopard',
+      kuning: 'leopard',
+      yellow: 'leopard',
+      'yellow ninja': 'leopard'
+    };
+
     const $ = id => document.getElementById(id);
     let sourceData = null;
     let isDrawing = false;
     let ghostTimer = null;
     let audioCtx = null;
-
     let masterGain = null;
+
+    function normalizeTeamKey(raw) {
+      const key = String(raw || '').trim().toLowerCase();
+      return TEAM_ALIASES[key] || '';
+    }
 
     async function getAudioCtx() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -741,12 +765,10 @@
       }
       return audioCtx;
     }
-    // Soft muted low thud saat dadu berputar (elegan, seperti ketukan kayu/drum lembut)
+
     function playDiceTick(ratio = 0) {
       if (!audioCtx || !masterGain) return;
       const now = audioCtx.currentTime;
-
-      // Klik mekanik tipis + body kayu supaya terdengar jelas tanpa menusuk
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'triangle';
@@ -767,8 +789,6 @@
     function playDrawComplete() {
       if (!audioCtx || !masterGain) return;
       const now = audioCtx.currentTime;
-
-      // Chime 100% yang lebih tegas (C5 - G5 - C6)
       [523.25, 783.99, 1046.5].forEach((freq, i) => {
         const t = now + i * 0.075;
         const osc = audioCtx.createOscillator();
@@ -787,18 +807,16 @@
       });
     }
 
-    // Soft wooden pulse saat nama masuk ke tim (sangat halus, diberi jeda agar tidak ramai)
     let lastAssignSoundAt = 0;
 
     function playAssignTing() {
       if (!audioCtx || !masterGain) return;
       const nowMs = performance.now();
-      // 260ms cukup jarang agar tidak seperti slot, tapi tetap terdengar saat tim terisi
       if (nowMs - lastAssignSoundAt < 260) return;
       lastAssignSoundAt = nowMs;
 
       const now = audioCtx.currentTime;
-      const baseFreq = 1046.5; // C6 - satu nada tetap
+      const baseFreq = 1046.5;
 
       const osc1 = audioCtx.createOscillator();
       const osc2 = audioCtx.createOscillator();
@@ -807,7 +825,7 @@
       osc1.type = 'sine';
       osc2.type = 'sine';
       osc1.frequency.setValueAtTime(baseFreq, now);
-      osc2.frequency.setValueAtTime(baseFreq * 2, now); // overtone tipis biar berasa "ding"
+      osc2.frequency.setValueAtTime(baseFreq * 2, now);
 
       const g2 = audioCtx.createGain();
       g2.gain.value = 0.25;
@@ -831,7 +849,6 @@
       if (!audioCtx || !masterGain) return;
       const now = audioCtx.currentTime;
 
-      // 1. Sub-impact penutup (menandakan papan penuh)
       const sub = audioCtx.createOscillator();
       const subGain = audioCtx.createGain();
       sub.type = 'sine';
@@ -847,7 +864,6 @@
       sub.start(now);
       sub.stop(now + 0.7);
 
-      // 2. Final resolved chord (D4 - A4 - D5 - F#5) dengan fade-in halus
       const lp = audioCtx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.setValueAtTime(600, now);
@@ -893,33 +909,60 @@
     }
 
     function normalizeDrawData(data) {
-      if (!data.factions || typeof data.factions !== 'object') throw new Error('Invalid API response: factions are missing.');
       const participants = [];
-      FACTION_ORDER.forEach(faction => {
-        const list = data.factions[faction];
-        if (!Array.isArray(list)) throw new Error('Missing faction: ' + faction);
-        list.forEach(person => {
-          if (!person || !person.playerId || !person.playerName) throw new Error('Invalid participant record in ' + faction + '.');
-          participants.push({ playerId: String(person.playerId), playerName: String(person.playerName), faction });
+      const seen = new Set();
+
+      const pushParticipant = (person, fallbackTeam) => {
+        if (!person) return;
+        const playerId = String(person.playerId || person.player_id || '').trim();
+        const playerName = String(person.playerName || person.player_name || '').trim();
+        const team = normalizeTeamKey(person.team || fallbackTeam);
+        if (!playerId || !playerName || !TEAM_ORDER.includes(team)) return;
+        if (seen.has(playerId)) return;
+        seen.add(playerId);
+        participants.push({ playerId, playerName, team });
+      };
+
+      if (data && data.factions && typeof data.factions === 'object') {
+        Object.keys(data.factions).forEach(key => {
+          const list = data.factions[key];
+          if (Array.isArray(list)) {
+            list.forEach(person => pushParticipant(person, key));
+          }
         });
-      });
-      if (Number(data.total) !== participants.length) throw new Error('Participant total does not match faction records.');
+      } else if (data && data.teams && typeof data.teams === 'object') {
+        Object.keys(data.teams).forEach(key => {
+          const list = data.teams[key];
+          if (Array.isArray(list)) {
+            list.forEach(person => pushParticipant(person, key));
+          }
+        });
+      } else if (Array.isArray(data && data.players)) {
+        data.players.forEach(person => pushParticipant(person));
+      } else if (Array.isArray(data)) {
+        data.forEach(person => pushParticipant(person));
+      } else {
+        throw new Error('Invalid API response format.');
+      }
+
       return { total: participants.length, participants };
     }
 
     async function fetchDrawData() {
       $('startBtn').disabled = true;
       $('startLabel').textContent = 'LOADING PARTICIPANTS...';
-      $('dataStatus').textContent = 'CONNECTING TO ASSIGNMENT DATABASE';
+      $('dataStatus').textContent = 'CONNECTING TO WRISTBAND DATABASE';
       try {
         const response = await fetch(API_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'getDrawData' })
         });
         if (!response.ok) throw new Error('API request failed (' + response.status + ')');
         const result = await response.json();
-        if (!result || result.success !== true || !result.data) throw new Error(result?.error || 'Unable to load assignment data.');
+        if (!result || result.success !== true || !result.data) {
+          throw new Error(result?.error || 'Unable to load Wristband data.');
+        }
         sourceData = normalizeDrawData(result.data);
         $('startBtn').disabled = sourceData.total === 0;
         $('startLabel').textContent = sourceData.total ? 'START THE DRAW' : 'NO PARTICIPANTS FOUND';
@@ -942,7 +985,6 @@
       el.className = 'bg-ghost-name';
       el.textContent = person.playerName;
 
-      // Place names around the perimeter so the center rolling title stays crisp
       const top = Math.random() * 88 + 4;
       const left = Math.random() * 84 + 4;
       const size = 11 + Math.random() * 11;
@@ -977,8 +1019,8 @@
     }
 
     function addParticipant(person) {
-      const card = document.querySelector('.faction[data-faction="' + person.faction + '"]');
-      if (!card) throw new Error('Faction card not found: ' + person.faction);
+      const card = document.querySelector('.faction[data-team="' + person.team + '"]');
+      if (!card) throw new Error('Team card not found: ' + person.team);
       const member = document.createElement('div');
       member.className = 'member';
       const name = document.createElement('span');
@@ -1008,12 +1050,11 @@
       const dice = $('diceCube');
       dice.classList.add('rolling');
 
-      // Faction assignments remain exactly as returned by the database.
       const queue = shuffleArray(sourceData.participants);
       startGhostCloud(queue);
 
       const started = performance.now();
-      const duration = 4800; // Slower, more dramatic build-up for big screen
+      const duration = 4800;
       let previewIndex = 0;
 
       while (true) {
@@ -1027,7 +1068,6 @@
         playDiceTick(ratio);
         previewIndex++;
         if (ratio >= 1) break;
-        // Decelerate smoothly near the end of the roll
         const delay = 55 + Math.pow(ratio, 2.2) * 140;
         await sleep(delay);
       }
@@ -1038,14 +1078,13 @@
       playDrawComplete();
       await sleep(750);
 
-      // Step 2: switch to the team board, then animate each name into its assigned faction.
       $('drawScreen').classList.add('hidden');
       $('teamScreen').classList.remove('hidden');
       resetTeams();
 
       for (let i = 0; i < queue.length; i++) {
         addParticipant(queue[i]);
-        playAssignTing(queue[i].faction);
+        playAssignTing();
         await sleep(110);
       }
 
