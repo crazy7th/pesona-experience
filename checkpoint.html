@@ -128,18 +128,6 @@
             }
         }
 
-        .rank-card::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 5px;
-            border-radius: 24px 24px 0 0;
-            background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, white));
-            z-index: 2;
-        }
-
         .card-header-band {
             background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 18%, #ffffff) 0%, color-mix(in srgb, var(--accent) 7%, #f8fafc) 100%);
             border-bottom: 1.5px solid color-mix(in srgb, var(--accent) 28%, rgba(15, 23, 42, 0.06));
@@ -771,13 +759,18 @@
         function calculateStats(team, batch = viewBatch, cp = viewCp) {
             const batchData = team.batches[batch];
             const cpState = batchData.cpStates[cp];
-            const passCount = batchData.records.filter(r => r.cps[cp] !== null).length;
+            const passTimes = batchData.records.filter(r => r.cps[cp] !== null).map(r => r.cps[cp]);
+            const passCount = passTimes.length;
             const failCount = batchData.records.filter(r => r.failedCps[cp]).length;
             let points = (passCount * PLAYER_POINT) - (failCount * FAIL_PENALTY);
             let isWinner = cpWinners[batch][cp] === team.id;
             if (isWinner) points += FASTEST_BONUS;
 
-            const lastFinish = cpState.cpTime ?? Infinity;
+            // Tie-breaker real-time: pakai waktu selesai tim (cpTime) jika sudah 6/6,
+            // atau waktu finish pemain lolos terakhir jika masih berlangsung.
+            const lastFinish = cpState.cpTime !== null
+                ? cpState.cpTime
+                : (passTimes.length > 0 ? Math.max(...passTimes) : Infinity);
             const pct = Math.round(((passCount + failCount) / PLAYERS_PER_BATCH) * 100);
             return { points, completed: passCount, failed: failCount, isWinner, lastFinish, pct };
         }
