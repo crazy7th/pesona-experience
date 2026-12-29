@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tiger · Lineup</title>
+  <title>Crocodile · Lineup</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,11 +14,11 @@
   <style>
     :root {
       color-scheme: light;
-      --accent: #dc2626;
-      --accent-dark: #991b1b;
-      --accent-soft: #fef2f2;
-      --accent-border: #fecaca;
-      --accent-ring: rgba(220, 38, 38, 0.22);
+      --accent: #d97706;
+      --accent-dark: #92400e;
+      --accent-soft: #fffbeb;
+      --accent-border: #fde68a;
+      --accent-ring: rgba(217, 119, 6, 0.24);
     }
 
     * { box-sizing: border-box; }
@@ -125,6 +125,41 @@
       flex-shrink: 0;
     }
 
+    .reorder-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .reorder-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .reorder-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+    }
+
+    .reorder-btn:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+
     /* Clean Segmented Radio (no native browser dot) */
     .radio-seg {
       display: inline-flex;
@@ -141,7 +176,7 @@
       appearance: none;
       -webkit-appearance: none;
       border: 0;
-      background: transparent;
+      background: #ffffff;
       padding: 4px 9px;
       border-radius: 7px;
       font-family: "Space Grotesk", sans-serif;
@@ -150,13 +185,12 @@
       letter-spacing: 0.02em;
       color: #475569;
       cursor: pointer;
-      background: #ffffff;
       transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     }
 
     .radio-opt:hover:not(:disabled) {
       color: #0f172a;
-      background: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.85);
     }
 
     .radio-opt[aria-checked="true"] {
@@ -191,7 +225,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <span class="header-accent-bar" aria-hidden="true"></span>
-        <h1 id="pageTitle" class="display text-xl sm:text-2xl font-bold text-slate-900 truncate">Tiger</h1>
+        <h1 id="pageTitle" class="display text-xl sm:text-2xl font-bold text-slate-900 truncate">Crocodile</h1>
         <span id="lockBadge"
           class="hidden text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-slate-200 text-slate-700">
           Locked
@@ -348,6 +382,28 @@
       render();
     }
 
+    function shiftPlayerOrder(playerId, direction) {
+      if (isLocked) return;
+      const target = players.find(p => String(p.playerId) === String(playerId));
+      if (!target || !target.session) return;
+
+      const bucket = players
+        .filter(p => p.session === target.session)
+        .sort((a, b) => Number(a.queueOrder || 999) - Number(b.queueOrder || 999));
+
+      const idx = bucket.findIndex(p => String(p.playerId) === String(playerId));
+      const nextIdx = idx + direction;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= bucket.length) return;
+
+      const temp = bucket[idx];
+      bucket[idx] = bucket[nextIdx];
+      bucket[nextIdx] = temp;
+
+      bucket.forEach((p, i) => { p.queueOrder = i + 1; });
+      isDirty = true;
+      render();
+    }
+
     function renderZone(containerId, sessionKey) {
       const zone = document.getElementById(containerId);
       const isRoster = !sessionKey;
@@ -368,41 +424,71 @@
         return;
       }
 
-      zone.innerHTML = list.map(p => {
+      zone.innerHTML = list.map((p, idx) => {
         const isS1 = p.session === 'S1';
         const isS2 = p.session === 'S2';
         const isAssigned = isS1 || isS2;
+        const isFirst = idx === 0;
+        const isLast = idx === list.length - 1;
+
         const slotBadge = isAssigned
           ? `<span class="slot-pill">P${p.queueOrder}</span>`
           : `<span class="w-2 h-2 rounded-full shrink-0" style="background: var(--accent); opacity: 0.45"></span>`;
+
+        const reorderControls = isAssigned ? `
+          <div class="reorder-group" aria-label="Reorder ${p.playerName}">
+            <button type="button"
+                    class="reorder-btn"
+                    data-move-player="${p.playerId}"
+                    data-move-dir="-1"
+                    title="Move up"
+                    ${isLocked || isFirst ? 'disabled' : ''}>↑</button>
+            <button type="button"
+                    class="reorder-btn"
+                    data-move-player="${p.playerId}"
+                    data-move-dir="1"
+                    title="Move down"
+                    ${isLocked || isLast ? 'disabled' : ''}>↓</button>
+          </div>
+        ` : '';
 
         return `
           <div class="player-card ${isAssigned ? 'is-assigned' : ''} px-3 py-2 flex items-center justify-between gap-2 ${isLocked ? '' : 'cursor-grab'}"
                draggable="${isLocked ? 'false' : 'true'}"
                data-player-id="${p.playerId}">
-            <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
               ${slotBadge}
               <span class="text-sm font-semibold text-slate-900 truncate">${p.playerName || '#' + p.playerId}</span>
             </div>
-            <div class="radio-seg" role="radiogroup" aria-label="Session for ${p.playerName}">
-              <button type="button"
-                      role="radio"
-                      aria-checked="${isS1}"
-                      data-radio-player="${p.playerId}"
-                      data-radio-val="S1"
-                      ${isLocked ? 'disabled' : ''}
-                      class="radio-opt">S1</button>
-              <button type="button"
-                      role="radio"
-                      aria-checked="${isS2}"
-                      data-radio-player="${p.playerId}"
-                      data-radio-val="S2"
-                      ${isLocked ? 'disabled' : ''}
-                      class="radio-opt">S2</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${reorderControls}
+              <div class="radio-seg" role="radiogroup" aria-label="Session for ${p.playerName}">
+                <button type="button"
+                        role="radio"
+                        aria-checked="${isS1}"
+                        data-radio-player="${p.playerId}"
+                        data-radio-val="S1"
+                        ${isLocked ? 'disabled' : ''}
+                        class="radio-opt">S1</button>
+                <button type="button"
+                        role="radio"
+                        aria-checked="${isS2}"
+                        data-radio-player="${p.playerId}"
+                        data-radio-val="S2"
+                        ${isLocked ? 'disabled' : ''}
+                        class="radio-opt">S2</button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
+
+      zone.querySelectorAll('button[data-move-player]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          shiftPlayerOrder(btn.dataset.movePlayer, Number(btn.dataset.moveDir));
+        });
+      });
 
       zone.querySelectorAll('button[data-radio-player]').forEach(btn => {
         btn.addEventListener('click', () => {
