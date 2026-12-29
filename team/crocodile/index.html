@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tiger Lineup · Spirit of The Warrior</title>
+  <title>Leopard Lineup · Spirit of The Warrior</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --accent: #dc2626;
-      --accent-dark: #991b1b;
-      --accent-soft: #fef2f2;
-      --accent-border: #fecaca;
-      --accent-ring: rgba(220, 38, 38, 0.22);
+      --accent: #d97706;
+      --accent-dark: #92400e;
+      --accent-soft: #fffbeb;
+      --accent-border: #fde68a;
+      --accent-ring: rgba(217, 119, 6, 0.22);
     }
 
     body {
@@ -48,11 +48,15 @@
     .btn-team:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
     .dropzone {
-      min-height: 260px;
+      min-height: 180px;
       border: 1.5px dashed #cbd5e1;
       border-radius: 16px;
       background: #ffffff;
       transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone.roster-zone {
+      min-height: 140px;
     }
 
     .dropzone.drag-over {
@@ -74,6 +78,52 @@
       box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
     }
 
+    /* Segmented Radio Buttons (S1 / S2) */
+    .session-radio-group {
+      display: inline-flex;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .session-radio-label {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-family: "DM Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .session-radio-label input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .session-radio-label.is-active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 8px var(--accent-ring);
+    }
+
+    .session-radio-label.is-disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
     .locked-ui .dropzone { background: #f8fafc; border-style: solid; border-color: #e2e8f0; }
     .locked-ui .player-card { opacity: 0.92; }
   </style>
@@ -81,39 +131,32 @@
 
 <body class="min-h-screen flex flex-col">
   <header class="team-header sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <span id="teamBadge" class="team-pill mono text-xs font-bold uppercase px-3 py-1 rounded-full">TIGER</span>
-        <h1 id="pageTitle" class="text-xl font-extrabold tracking-tight text-slate-900">Tiger Lineup</h1>
+        <span id="teamBadge" class="team-pill mono text-xs font-bold uppercase px-3 py-1 rounded-full">LEOPARD</span>
+        <h1 id="pageTitle" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Leopard Lineup</h1>
         <span id="lockChip" class="hidden mono text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">LOCKED</span>
       </div>
 
       <div class="flex items-center gap-2">
         <button id="saveBtn" type="button" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 text-slate-800 text-sm font-bold px-4 py-2 cursor-pointer">
-          Simpan
+          Save
         </button>
         <button id="lockBtn" type="button" class="btn-team rounded-xl text-sm font-bold px-4 py-2 cursor-pointer">
-          Lock Tim
+          Lock Team
         </button>
       </div>
     </div>
   </header>
 
-  <main id="board" class="max-w-6xl w-full mx-auto px-5 py-6 flex-1 space-y-4">
+  <main id="board" class="max-w-6xl w-full mx-auto px-4 sm:px-5 py-5 flex-1 flex flex-col gap-4">
     <div id="feedback" class="hidden rounded-xl border px-4 py-2.5 text-sm font-medium"></div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <!-- Desktop: Sessions Top (order-1) | Mobile: Sessions Bottom (order-2) -->
+    <div class="order-2 lg:order-1 grid grid-cols-1 md:grid-cols-2 gap-4">
       <section class="bg-white/90 border border-slate-200 rounded-2xl p-4 shadow-sm">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Roster</h2>
-          <span id="countNone" class="mono text-xs text-slate-500">0</span>
-        </div>
-        <div id="zone-NONE" data-session="" class="dropzone p-2.5 space-y-2"></div>
-      </section>
-
-      <section class="bg-white/90 border border-slate-200 rounded-2xl p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">Sesi 1 (S1)</h2>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">Session 1 (S1)</h2>
           <span id="countS1" class="mono text-xs font-bold" style="color: var(--accent)">0</span>
         </div>
         <div id="zone-S1" data-session="S1" class="dropzone p-2.5 space-y-2"></div>
@@ -121,12 +164,21 @@
 
       <section class="bg-white/90 border border-slate-200 rounded-2xl p-4 shadow-sm">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">Sesi 2 (S2)</h2>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">Session 2 (S2)</h2>
           <span id="countS2" class="mono text-xs font-bold" style="color: var(--accent)">0</span>
         </div>
         <div id="zone-S2" data-session="S2" class="dropzone p-2.5 space-y-2"></div>
       </section>
     </div>
+
+    <!-- Desktop: Roster Bottom (order-2) | Mobile: Roster First (order-1) -->
+    <section class="order-1 lg:order-2 bg-white/90 border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Roster</h2>
+        <span id="countNone" class="mono text-xs text-slate-500">0</span>
+      </div>
+      <div id="zone-NONE" data-session="" class="dropzone roster-zone p-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 content-start"></div>
+    </section>
   </main>
 
   <script>
@@ -181,7 +233,7 @@
       });
       const json = await res.json();
       if (!res.ok || !json || json.success !== true) {
-        throw new Error((json && json.error) || `Gagal ${action}`);
+        throw new Error((json && json.error) || `Failed: ${action}`);
       }
       return json.data;
     }
@@ -227,15 +279,16 @@
 
     function renderZone(containerId, sessionKey) {
       const zone = document.getElementById(containerId);
+      const isRoster = !sessionKey;
       const list = players
         .filter(p => (p.session || '') === sessionKey)
         .sort((a, b) => {
-          if (!sessionKey) return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
+          if (isRoster) return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
           return Number(a.queueOrder || 999) - Number(b.queueOrder || 999);
         });
 
       if (!list.length) {
-        zone.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">Kosong</div>';
+        zone.innerHTML = `<div class="${isRoster ? 'col-span-full' : ''} py-10 text-center text-xs text-slate-400">Empty</div>`;
         return;
       }
 
@@ -243,6 +296,10 @@
         const orderBadge = sessionKey
           ? `<span class="mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">P${p.queueOrder}</span>`
           : '';
+        const isS1 = p.session === 'S1';
+        const isS2 = p.session === 'S2';
+        const disClass = isLocked ? 'is-disabled' : '';
+
         return `
           <div class="player-card px-3 py-2.5 flex items-center justify-between gap-2 ${isLocked ? '' : 'cursor-grab'}"
                draggable="${isLocked ? 'false' : 'true'}"
@@ -251,20 +308,40 @@
               ${orderBadge}
               <span class="text-sm font-bold text-slate-900 truncate">${p.playerName || '#' + p.playerId}</span>
             </div>
-            <select aria-label="Pilih sesi ${p.playerName}"
-                    data-select-id="${p.playerId}"
-                    ${isLocked ? 'disabled' : ''}
-                    class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none">
-              <option value="" ${!p.session ? 'selected' : ''}>-</option>
-              <option value="S1" ${p.session === 'S1' ? 'selected' : ''}>S1</option>
-              <option value="S2" ${p.session === 'S2' ? 'selected' : ''}>S2</option>
-            </select>
+            <div class="session-radio-group" role="radiogroup" aria-label="Session for ${p.playerName}">
+              <label class="session-radio-label ${isS1 ? 'is-active' : ''} ${disClass}">
+                <input type="radio"
+                       name="sess-${p.playerId}"
+                       value="S1"
+                       data-radio-player="${p.playerId}"
+                       ${isS1 ? 'checked' : ''}
+                       ${isLocked ? 'disabled' : ''} />
+                S1
+              </label>
+              <label class="session-radio-label ${isS2 ? 'is-active' : ''} ${disClass}">
+                <input type="radio"
+                       name="sess-${p.playerId}"
+                       value="S2"
+                       data-radio-player="${p.playerId}"
+                       ${isS2 ? 'checked' : ''}
+                       ${isLocked ? 'disabled' : ''} />
+                S2
+              </label>
+            </div>
           </div>
         `;
       }).join('');
 
-      zone.querySelectorAll('[data-select-id]').forEach(sel => {
-        sel.addEventListener('change', () => movePlayerToZone(sel.dataset.selectId, sel.value));
+      zone.querySelectorAll('input[data-radio-player]').forEach(radio => {
+        radio.addEventListener('click', () => {
+          if (isLocked) return;
+          const playerId = radio.dataset.radioPlayer;
+          const val = radio.value;
+          const current = players.find(p => String(p.playerId) === String(playerId));
+          // Clicking the active radio toggles back to Roster (unassigned)
+          const nextSession = (current && current.session === val) ? '' : val;
+          movePlayerToZone(playerId, nextSession);
+        });
       });
 
       if (!isLocked) {
@@ -334,7 +411,7 @@
         normalizeQueues();
         render();
       } catch (err) {
-        showFeedback('error', err.message || 'Gagal memuat tim.');
+        showFeedback('error', err.message || 'Failed to load team.');
       }
     }
 
@@ -354,9 +431,9 @@
               queueOrder: Number(p.queueOrder)
             }))
         });
-        showFeedback('success', 'Lineup tersimpan.');
+        showFeedback('success', 'Lineup saved.');
       } catch (err) {
-        showFeedback('error', err.message || 'Gagal menyimpan.');
+        showFeedback('error', err.message || 'Failed to save.');
       } finally {
         btn.disabled = isLocked;
       }
@@ -364,7 +441,7 @@
 
     async function lockTeam() {
       if (isLocked) return;
-      if (!window.confirm(`Lock lineup ${TEAM_CONFIG.label}?`)) return;
+      if (!window.confirm(`Lock ${TEAM_CONFIG.label} lineup?`)) return;
       const btn = document.getElementById('lockBtn');
       btn.disabled = true;
       try {
@@ -372,9 +449,9 @@
         await api('lockTeam', { team: TEAM_CONFIG.team });
         isLocked = true;
         render();
-        showFeedback('success', 'Tim terkunci.');
+        showFeedback('success', 'Team locked.');
       } catch (err) {
-        showFeedback('error', err.message || 'Gagal mengunci tim.');
+        showFeedback('error', err.message || 'Failed to lock team.');
         btn.disabled = false;
       }
     }
