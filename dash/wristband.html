@@ -645,6 +645,56 @@
 
             updateButtonState();
         }
+        async function lookupWristband() {
+            const rfidId = rfidInput.value.trim();
+
+            if (!rfidId) return;
+
+            try {
+                const result = await apiRequest({
+                    action: 'lookupWristband',
+                    rfidId: rfidId
+                });
+
+                if (result) {
+                    // RFID ditemukan: isi form dengan data tersimpan.
+                    playerIdInput.value = result.playerId || '';
+                    playerNameInput.value = result.playerName || '';
+
+                    document.querySelectorAll('input[name="team"]').forEach(input => {
+                        input.checked =
+                            input.value.toLowerCase() ===
+                            String(result.team || '').toLowerCase();
+                    });
+
+                    showToast(
+                        'RFID ditemukan. Data sebelumnya berhasil dimuat.',
+                        'info'
+                    );
+
+                } else {
+                    // RFID baru: pastikan form bersih.
+                    playerIdInput.value = '';
+                    playerNameInput.value = '';
+
+                    document.querySelectorAll('input[name="team"]').forEach(input => {
+                        input.checked = false;
+                    });
+
+                    showToast(
+                        'RFID baru. Silakan pilih team dan isi data pemain.',
+                        'info'
+                    );
+                }
+
+            } catch (error) {
+                showToast(error.message || 'Gagal memeriksa RFID.', 'error');
+
+            } finally {
+                updateButtonState();
+                rfidInput.focus();
+            }
+        }
 
 
         // --------------------------------------------------
@@ -792,9 +842,9 @@
                 clearForm();
 
                 showToast(
-                    'RFID ' + result.rfidId +
-                    ' berhasil didaftarkan ke team ' +
-                    teamLabel(result.team) + '.',
+                    result.updated
+                        ? 'Data RFID ' + result.rfidId + ' berhasil diperbarui.'
+                        : 'RFID ' + result.rfidId + ' berhasil didaftarkan.',
                     'success'
                 );
 
@@ -846,7 +896,13 @@
         // --------------------------------------------------
 
         rfidInput.addEventListener('input', function () {
-            clearStatus();
+            playerIdInput.value = '';
+            playerNameInput.value = '';
+
+            document.querySelectorAll('input[name="team"]').forEach(input => {
+                input.checked = false;
+            });
+
             updateButtonState();
         });
 
@@ -866,14 +922,11 @@
             loadRecent
         );
 
-        // RFID reader with Enter suffix.
+        // RFID reader with Enter suffix: check existing data first.
         rfidInput.addEventListener('keydown', function (event) {
             if (event.key === 'Enter') {
                 event.preventDefault();
-
-                if (!registerBtn.disabled) {
-                    registerWristband();
-                }
+                lookupWristband();
             }
         });
 
