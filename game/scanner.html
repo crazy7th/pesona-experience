@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#140603">
-    <title>CP1 · S1</title>
+    <title>Scanner for Checkpoint Challenge</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -421,19 +421,26 @@
         rootStyle.setProperty('--cp-sweep-a', cpMeta.sweepA);
         rootStyle.setProperty('--cp-sweep-b', cpMeta.sweepB);
 
-        document.title = `${checkpoint} · ${cpMeta.value} · ${session}`;
+        
+        const SESSION_LABELS = {
+            S1: 'Session-1',
+            S2: 'Session-2'
+        };
+        const sessionLabel = SESSION_LABELS[session] || session;
+        const CHALLENGE_LABELS = {
+            CP1: 'Challenge-1',
+            CP2: 'Challenge-2'
+        };
+        const challengeLabel = CHALLENGE_LABELS[session] || session;
+
+        document.title = `${cpMeta.value} · ${sessionLabel} · ${challengeLabel}`;
         document.getElementById('ctxSession').value = session;
         document.getElementById('ctxCheckpoint').value = checkpoint;
         document.getElementById('ctxReaderId').value = readerId;
         document.getElementById('ctxReaderSlot').value = readerSlot;
 
         document.getElementById('gateValue').textContent = cpMeta.value;
-        const SESSION_LABELS = {
-            S1: 'Session-1',
-            S2: 'Session-2'
-        };
 
-        const sessionLabel = SESSION_LABELS[session] || session;
         document.getElementById('gateCode').textContent = sessionLabel;
         document.getElementById('gateTagline').textContent = cpMeta.tagline;
         document.getElementById('gateChallenges').textContent = cpMeta.challenges;
