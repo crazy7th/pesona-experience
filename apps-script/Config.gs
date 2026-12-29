@@ -1,23 +1,39 @@
 const APP_CONFIG = Object.freeze({
-  APP_TITLE: 'RFID Player Assignment',
+  APP_TITLE: 'Spirit of The Warrior – RFID System',
   // Isi dengan Spreadsheet ID jika project Apps Script tidak bound ke spreadsheet.
   SPREADSHEET_ID: '1Z0y4l-zUwm6sqKYzdMGAGceCWPwL-T1fjEX6mb6PGn4',
-  SHEETS: { PLAYERS: 'Players', RFID: 'RFID', ASSIGNMENTS: 'Assignments' },
-  HEADERS: {
+  SHEETS: Object.freeze({
+    PLAYERS: 'Players',
+    RFID: 'RFID',
+    ASSIGNMENTS: 'Assignments',
+    WRISTBAND: 'Wristband',
+    TEAM: 'Team',
+    TEAM_LINEUP: 'TeamLineup'
+  }),
+  HEADERS: Object.freeze({
     PLAYERS: ['player_id', 'player_name'],
     RFID: ['rfid_id', 'team'],
-    ASSIGNMENTS: ['timestamp', 'player_id', 'player_name', 'rfid_id', 'team']
-  },
-  VALID_TEAMS: ['MERAH', 'BIRU', 'KUNING', 'HIJAU'],
+    ASSIGNMENTS: ['timestamp', 'player_id', 'player_name', 'rfid_id', 'team'],
+    WRISTBAND: ['timestamp', 'rfid_id', 'team', 'player_id', 'player_name'],
+    TEAM: ['team', 'assignment_status', 'locked_at'],
+    TEAM_LINEUP: ['player_id', 'team', 'session', 'queue_order', 'locked_at', 'updated_at']
+  }),
+  VALID_TEAMS: Object.freeze(['tiger', 'cobra', 'crocodile', 'leopard']),
+  VALID_SESSIONS: Object.freeze(['S1', 'S2']),
+  TEAM_STATUS: Object.freeze({
+    DRAFT: 'DRAFT',
+    LOCKED: 'LOCKED'
+  }),
+  LOCK_TIMEOUT_MS: 10000,
   DEMO_PLAYERS: [
-    ['P001','Aditya'],['P002','Agus'],['P003','Aldi'],['P004','Anisa'],['P005','Bagas'],
-    ['P006','Bima'],['P007','Citra'],['P008','Daffa'],['P009','Dewi'],['P010','Dimas'],
-    ['P011','Fajar'],['P012','Farhan'],['P013','Gita'],['P014','Hana'],['P015','Indra'],
-    ['P016','Kevin'],['P017','Maya'],['P018','Nadia'],['P019','Putra'],['P020','Raka'],
-    ['P021','Rani'],['P022','Rizky'],['P023','Salsa'],['P024','Tania'],['P025','Zidan']
+    ['1','Aditya'],['2','Agus'],['3','Aldi'],['4','Anisa'],['5','Bagas'],
+    ['6','Bima'],['7','Citra'],['8','Daffa'],['9','Dewi'],['10','Dimas'],
+    ['11','Fajar'],['12','Farhan'],['13','Gita'],['14','Hana'],['15','Indra'],
+    ['16','Kevin'],['17','Maya'],['18','Nadia'],['19','Putra'],['20','Raka'],
+    ['21','Rani'],['22','Rizky'],['23','Salsa'],['24','Tania'],['25','Zidan']
   ],
   DEMO_RFID: [
-    ['100001','MERAH'],['100002','BIRU'],['100003','KUNING'],['100004','HIJAU'],
-    ['100005','MERAH'],['100006','BIRU'],['100007','KUNING'],['100008','HIJAU']
+    ['100001','tiger'],['100002','cobra'],['100003','crocodile'],['100004','leopard'],
+    ['100005','tiger'],['100006','cobra'],['100007','crocodile'],['100008','leopard']
   ]
 });

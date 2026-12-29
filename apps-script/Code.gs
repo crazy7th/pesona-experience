@@ -14,6 +14,14 @@ function doPost(e) {
       case 'lookupParticipant': data = ParticipantService.lookup(payload.rfidId); break;
       case 'assignRfid': data = AssignmentService.assign(payload.playerId, payload.rfidId); break;
       case 'getDrawData': data = AssignmentService.getDrawData(); break;
+      case 'registerWristband': data = WristbandService.register(payload); break;
+      case 'getRecentWristbands': data = WristbandService.getRecent(10); break;
+      case 'lookupWristband': data = WristbandService.lookup(payload.rfidId); break;
+      
+      case 'getTeamByPlayerId': data = TeamService.getByPlayerId(payload.playerId); break;
+      case 'getTeamManageData': data = TeamService.getManageData(payload.team); break;
+      case 'saveTeamSessions': data = TeamService.saveSessions(payload); break;
+      case 'lockTeam': data = TeamService.lockTeam(payload); break;
       default: throw new Error('Action API tidak dikenal.');
     }
     return jsonOutput_({ success: true, data: data });

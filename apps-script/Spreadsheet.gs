@@ -18,9 +18,19 @@ const SpreadsheetService = {
   appendRow: function(name, values) { this.getSheet(name).appendRow(values); },
   setup: function() {
     const ss = this.getSpreadsheet();
-    this.ensureSheet_(ss, APP_CONFIG.SHEETS.PLAYERS, APP_CONFIG.HEADERS.PLAYERS, APP_CONFIG.DEMO_PLAYERS);
-    this.ensureSheet_(ss, APP_CONFIG.SHEETS.RFID, APP_CONFIG.HEADERS.RFID, APP_CONFIG.DEMO_RFID);
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.PLAYERS, APP_CONFIG.HEADERS.PLAYERS, APP_CONFIG.DEMO_PLAYERS || []);
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.RFID, APP_CONFIG.HEADERS.RFID, APP_CONFIG.DEMO_RFID || []);
     this.ensureSheet_(ss, APP_CONFIG.SHEETS.ASSIGNMENTS, APP_CONFIG.HEADERS.ASSIGNMENTS, []);
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.WRISTBAND, APP_CONFIG.HEADERS.WRISTBAND, []);
+
+    const teamRows = (APP_CONFIG.VALID_TEAMS || ['tiger', 'cobra', 'crocodile', 'leopard']).map(function(team) {
+      return [team, 'DRAFT', ''];
+    });
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.TEAM, APP_CONFIG.HEADERS.TEAM, teamRows);
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.TEAM_LINEUP, APP_CONFIG.HEADERS.TEAM_LINEUP, []);
+
+    const wristbandSheet = ss.getSheetByName(APP_CONFIG.SHEETS.WRISTBAND);
+    if (wristbandSheet) wristbandSheet.getRange('B:B').setNumberFormat('@');
   },
   ensureSheet_: function(ss, name, headers, demoRows) {
     let sheet = ss.getSheetByName(name);
