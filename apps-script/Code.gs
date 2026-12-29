@@ -17,11 +17,17 @@ function doPost(e) {
       case 'registerWristband': data = WristbandService.register(payload); break;
       case 'getRecentWristbands': data = WristbandService.getRecent(10); break;
       case 'lookupWristband': data = WristbandService.lookup(payload.rfidId); break;
-      
+
       case 'getTeamByPlayerId': data = TeamService.getByPlayerId(payload.playerId); break;
       case 'getTeamManageData': data = TeamService.getManageData(payload.team); break;
       case 'saveTeamSessions': data = TeamService.saveSessions(payload); break;
       case 'lockTeam': data = TeamService.lockTeam(payload); break;
+
+      case 'startCompetition': data = CompetitionService.startCompetition(payload); break;
+      case 'getCompetitionStatus': data = CompetitionService.getStatus(payload); break;
+      case 'checkTimeouts': data = CompetitionService.checkTimeouts(); break;
+
+      case 'processRfidTap': data = CheckpointService.processRfidTap(payload); break;
       default: throw new Error('Action API tidak dikenal.');
     }
     return jsonOutput_({ success: true, data: data });
@@ -35,6 +41,11 @@ function jsonOutput_(value) {
 }
 
 function setupSheets() { SpreadsheetService.setup(); return 'Sheets berhasil disiapkan.'; }
+
+/** Pasang ini di Triggers Apps Script (Time-driven -> Minutes timer -> Every minute). */
+function runCompetitionTimeoutCheck() {
+  return CompetitionService.checkTimeouts();
+}
 
 /** Jalankan SATU KALI setelah memastikan RFID 12739806 memang tidak dimiliki siapa pun.
  * Menghapus kedua record assignment lama untuk RFID tersebut agar bisa di-scan dan di-assign ulang.

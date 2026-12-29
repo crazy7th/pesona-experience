@@ -5,40 +5,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#140603">
-  <title>CP1 · Sesi 1 – Spirit of The Warrior</title>
+  <title>CP1 · S1</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap"
-    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
 
   <style>
-    :root {
-      color-scheme: dark;
-      --bg-dark: #140603;
-      --gold: #ffbe76;
-    }
-
-    * { box-sizing: border-box; }
-
     html, body {
       margin: 0;
-      min-height: 100%;
-      background: var(--bg-dark);
+      height: 100%;
+      background: #140603;
       color: #fff3e4;
-      font-family: "DM Sans", sans-serif;
       overflow: hidden;
+      user-select: none;
     }
 
     body::before {
       content: "";
       position: fixed;
       inset: 0;
-      background:
-        radial-gradient(ellipse at 50% 45%, rgba(168, 56, 18, .34), transparent 55%),
-        linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
+      background: radial-gradient(circle at 50% 45%, rgba(168, 56, 18, .35), #120402 72%);
       z-index: 0;
     }
 
@@ -54,87 +42,52 @@
 
     .screen.active { display: flex; }
 
-    .display {
-      font-family: "Orbitron", sans-serif;
-      text-transform: uppercase;
-      letter-spacing: .05em;
-    }
-
+    .display { font-family: "Orbitron", sans-serif; text-transform: uppercase; letter-spacing: .06em; }
     .mono { font-family: "DM Mono", monospace; }
 
     .portal {
-      width: min(72vw, 380px);
+      width: min(70vw, 340px);
       aspect-ratio: 1;
       border-radius: 50%;
-      position: relative;
       display: grid;
       place-items: center;
-      background: radial-gradient(circle, rgba(217, 83, 30, .16), rgba(20, 6, 3, .72) 60%, transparent 74%);
-      border: 1.5px solid rgba(255, 190, 118, .35);
-      box-shadow: 0 0 60px rgba(217, 83, 30, .2);
-    }
-
-    .portal-pulse {
-      position: absolute;
-      inset: 8%;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 190, 118, .42);
-      animation: pulseRing 2.5s ease-out infinite;
-      pointer-events: none;
-    }
-
-    .scanline {
-      position: absolute;
-      left: 20%;
-      right: 20%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, #fff1df, transparent);
-      box-shadow: 0 0 16px #ffbe76;
-      animation: scan 2.3s ease-in-out infinite;
-      pointer-events: none;
+      border: 1.5px solid rgba(255, 190, 118, .45);
+      background: radial-gradient(circle, rgba(217, 83, 30, .2), rgba(18, 4, 2, .85) 72%);
+      box-shadow: 0 0 60px rgba(217, 83, 30, .22);
     }
 
     .card {
-      width: min(92vw, 460px);
+      width: min(92vw, 440px);
       border-radius: 26px;
-      padding: 34px;
-      border: 1px solid rgba(255, 215, 170, .42);
+      padding: 36px;
+      border: 1px solid rgba(255, 220, 175, .45);
       box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
-      animation: cardIn .55s cubic-bezier(.16, 1, .3, 1) both;
     }
 
-    .card.tiger { background: linear-gradient(145deg, #8f1622 0%, #4a0a12 55%, #240408 100%); }
-    .card.cobra { background: linear-gradient(145deg, #11478f 0%, #09244d 55%, #041024 100%); }
-    .card.crocodile { background: linear-gradient(145deg, #106e4d 0%, #073827 55%, #031a12 100%); }
-    .card.leopard { background: linear-gradient(145deg, #87620e 0%, #453106 55%, #1f1502 100%); }
+    .card.tiger { background: linear-gradient(145deg, #8f1622, #240408); }
+    .card.cobra { background: linear-gradient(145deg, #11478f, #041024); }
+    .card.crocodile { background: linear-gradient(145deg, #106e4d, #031a12); }
+    .card.leopard { background: linear-gradient(145deg, #87620e, #1f1502); }
 
     .btn-gold {
-      border: 1px solid rgba(255, 190, 118, .55);
-      background: rgba(255, 190, 118, .16);
+      border: 1px solid rgba(255, 190, 118, .6);
+      background: rgba(255, 190, 118, .18);
       color: #fff1df;
       border-radius: 999px;
-      padding: 13px 28px;
+      padding: 14px 32px;
       font-family: "DM Mono", monospace;
       font-size: 12px;
-      letter-spacing: .16em;
+      letter-spacing: .18em;
       text-transform: uppercase;
       cursor: pointer;
-      transition: all .2s ease;
     }
 
-    .btn-gold:hover:not(:disabled) {
-      background: rgba(255, 190, 118, .28);
-      box-shadow: 0 0 24px rgba(255, 190, 118, .28);
-    }
-
-    .btn-gold:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-gold:disabled { opacity: .4; cursor: not-allowed; }
 
     #rfidInput {
       position: fixed;
+      left: -9999px;
       opacity: 0;
-      pointer-events: none;
-      left: -1000px;
-      top: -1000px;
     }
 
     #toast {
@@ -143,141 +96,83 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
-      max-width: min(92vw, 480px);
-      padding: 12px 18px;
-      border-radius: 12px;
-      background: rgba(45, 10, 6, .95);
-      border: 1px solid rgba(255, 190, 118, .45);
-      color: #fff1df;
-      font-size: 13px;
-      text-align: center;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(60, 14, 10, .95);
+      border: 1px solid rgba(255, 190, 118, .5);
+      font-size: 12px;
       opacity: 0;
-      transition: opacity .22s ease;
+      transition: opacity .15s ease;
       pointer-events: none;
     }
 
     #toast.show { opacity: 1; }
-
-    @keyframes pulseRing {
-      0% { transform: scale(.96); opacity: .7; }
-      100% { transform: scale(1.25); opacity: 0; }
-    }
-
-    @keyframes scan {
-      0% { top: 26%; opacity: 0; }
-      20% { opacity: 1; }
-      80% { opacity: 1; }
-      100% { top: 74%; opacity: 0; }
-    }
-
-    @keyframes cardIn {
-      from { opacity: 0; transform: translateY(24px) scale(.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
   </style>
 </head>
 
 <body>
-  <!-- Hidden payload konteks pos & reader -->
   <input type="hidden" id="ctxSession" value="S1">
   <input type="hidden" id="ctxCheckpoint" value="CP1">
   <input type="hidden" id="ctxReaderId" value="CP1_A">
   <input type="hidden" id="ctxReaderSlot" value="A">
 
-  <!-- Input scanner tersembunyi (auto-focus saat RUNNING) -->
-  <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID reader input">
+  <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID input">
   <div id="toast" role="status"></div>
 
-  <!-- 1. GATE: CEK STATUS / START -->
+  <!-- Gate Start -->
   <section id="gateScreen" class="screen active">
-    <div class="text-center max-w-md flex flex-col items-center gap-5">
-      <p class="mono text-xs tracking-[.28em] text-[#ffbe76] uppercase">Sesi 1 · Checkpoint 1</p>
-      <h1 class="display text-3xl sm:text-4xl font-bold">CP1 Ready Check</h1>
-      <p id="gateStatusText" class="text-sm text-[#fff3e4]/80">Memeriksa status kompetisi...</p>
-      <div class="flex items-center gap-3">
-        <button id="startBtn" type="button" class="btn-gold" disabled>Start S1 · CP1</button>
-        <button id="recheckBtn" type="button" class="btn-gold">Cek Lagi</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2. PORTAL: AUTO-FOCUS SCAN -->
-  <section id="portalScreen" class="screen">
-    <div class="text-center flex flex-col items-center">
-      <p id="portalMeta" class="mono text-xs tracking-[.25em] text-[#ffbe76] uppercase mb-2">
-        S1 · CP1 · RUNNING
-      </p>
-      <h2 class="display text-3xl sm:text-4xl font-bold">Tap Wristband</h2>
-
-      <div class="portal my-7">
-        <div class="portal-pulse"></div>
-        <div class="text-center z-10 px-4">
-          <p id="portalStatus" class="mono text-xs tracking-[.24em] text-[#ffbe76] uppercase">
-            READY TO SCAN
-          </p>
-          <p id="readerLabel" class="mono text-[11px] text-white/60 mt-2">Reader: CP1_A</p>
-        </div>
-        <div class="scanline"></div>
-      </div>
-
-      <button id="focusBtn" type="button" class="btn-gold">Fokus Scanner</button>
-    </div>
-  </section>
-
-  <!-- 3. REVEAL: NAMA & TIM -->
-  <section id="revealScreen" class="screen">
     <div class="text-center flex flex-col items-center gap-6">
-      <article id="playerCard" class="card tiger text-left">
-        <p class="mono text-[11px] tracking-[.28em] text-white/65 uppercase">Warrior · PASS</p>
-        <h3 id="playerName" class="display text-3xl sm:text-4xl font-bold text-white mt-2 break-words">-</h3>
-        <div class="h-px bg-white/25 my-6"></div>
-        <div class="flex items-end justify-between gap-4">
-          <div>
-            <p class="mono text-[10px] tracking-[.28em] text-white/65 uppercase">Team</p>
-            <p id="teamName" class="display text-2xl font-bold text-white mt-1">-</p>
-          </div>
-          <p id="durationText" class="mono text-sm text-[#ffbe76]">-</p>
-        </div>
-      </article>
-
-      <button id="nextBtn" type="button" class="btn-gold">
-        Scan Berikutnya (<span id="countdown">4</span>s)
-      </button>
+      <h1 class="display text-3xl font-extrabold">S1 · CP1</h1>
+      <p id="gateMsg" class="mono text-xs text-[#ffbe76]">CHECKING...</p>
+      <button id="startBtn" type="button" class="btn-gold" disabled>Start</button>
     </div>
+  </section>
+
+  <!-- Portal Scan -->
+  <section id="portalScreen" class="screen">
+    <div class="portal">
+      <span id="portalText" class="display text-2xl font-bold text-[#ffbe76]">TAP</span>
+    </div>
+  </section>
+
+  <!-- Reveal Nama & Tim -->
+  <section id="revealScreen" class="screen">
+    <article id="playerCard" class="card tiger text-left cursor-pointer" title="Tap untuk lanjut">
+      <div id="playerName" class="display text-4xl font-extrabold text-white break-words">-</div>
+      <div class="h-px bg-white/25 my-6"></div>
+      <div id="teamName" class="display text-2xl font-bold text-[#ffbe76]">-</div>
+    </article>
   </section>
 
   <script>
     const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-    const TEAM_LABEL = {
-      tiger: 'TIGER',
-      cobra: 'COBRA',
-      crocodile: 'CROCODILE',
-      leopard: 'LEOPARD'
-    };
-
     const params = new URLSearchParams(window.location.search);
-    const readerParam = String(params.get('reader') || 'CP1_A').trim().toUpperCase();
-    const readerId = ['CP1_A', 'CP1_B'].includes(readerParam) ? readerParam : 'CP1_A';
-    const readerSlot = readerId.endsWith('_B') ? 'B' : 'A';
-
-    document.getElementById('ctxReaderId').value = readerId;
-    document.getElementById('ctxReaderSlot').value = readerSlot;
-    document.getElementById('readerLabel').textContent = `Reader: ${readerId}`;
 
     const session = document.getElementById('ctxSession').value;
     const checkpoint = document.getElementById('ctxCheckpoint').value;
-    const rfidInput = document.getElementById('rfidInput');
+    const readerParam = String(params.get('reader') || 'CP1_A').trim().toUpperCase();
+    const readerId = ['CP1_A', 'CP1_B'].includes(readerParam) ? readerParam : 'CP1_A';
+    const readerSlot = readerId.endsWith('_B') ? 'B' : 'A';
+    const nextDelayMs = Math.max(400, Number(params.get('delay')) || 1200);
 
+    document.getElementById('ctxReaderId').value = readerId;
+    document.getElementById('ctxReaderSlot').value = readerSlot;
+
+    const rfidInput = document.getElementById('rfidInput');
     let activeScreen = 'gateScreen';
     let scanTimer = null;
     let scanBusy = false;
     let returnTimer = null;
-    let countdownTimer = null;
 
     function showScreen(id) {
       activeScreen = id;
       document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-      if (id === 'portalScreen') focusScanner();
+      if (id === 'portalScreen') focusInput();
+    }
+
+    function focusInput() {
+      if (activeScreen !== 'portalScreen') return;
+      try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
     }
 
     function toast(msg) {
@@ -285,88 +180,56 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toast.t);
-      toast.t = setTimeout(() => el.classList.remove('show'), 3600);
+      toast.t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    function focusScanner() {
-      if (activeScreen !== 'portalScreen') return;
-      try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
-    }
-
-    async function api(action, payload = {}) {
+    async function api(action, payload) {
       const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({ action }, payload))
+        body: JSON.stringify(Object.assign({ action }, payload || {}))
       });
       const json = await res.json();
       if (!res.ok || !json || json.success !== true) {
-        throw new Error((json && json.error) || `Gagal ${action}`);
+        throw new Error((json && json.error) || 'Gagal');
       }
       return json.data;
     }
 
     async function checkStatus() {
-      const gateText = document.getElementById('gateStatusText');
+      const msg = document.getElementById('gateMsg');
       const startBtn = document.getElementById('startBtn');
       startBtn.disabled = true;
-      gateText.textContent = 'Memeriksa status kompetisi...';
-
       try {
         const data = await api('getCompetitionStatus', { session, checkpoint });
         const status = String((data && data.status) || 'NOT_STARTED').toUpperCase();
-
         if (status === 'RUNNING') {
-          document.getElementById('portalMeta').textContent = `${session} · ${checkpoint} · RUNNING`;
           showScreen('portalScreen');
           return;
         }
-
-        if (status === 'FINISHED') {
-          gateText.textContent = `Kompetisi ${session} · ${checkpoint} sudah FINISHED. Pemenang: ${(data.winnerTeam || '-').toUpperCase()}.`;
-          return;
-        }
-
-        gateText.textContent = `Kompetisi ${session} · ${checkpoint} belum dimulai (${status}). Klik Start untuk memulai.`;
-        startBtn.disabled = false;
+        msg.textContent = status === 'FINISHED' ? 'FINISHED' : 'READY TO START';
+        startBtn.disabled = status === 'FINISHED';
       } catch (err) {
-        gateText.textContent = err.message || 'Gagal memeriksa status.';
+        msg.textContent = err.message || 'ERROR';
       }
+    }
+
+    function backToPortal() {
+      clearTimeout(returnTimer);
+      document.getElementById('portalText').textContent = 'TAP';
+      showScreen('portalScreen');
     }
 
     function showReveal(data) {
       const team = String(data.team || '').toLowerCase();
       const card = document.getElementById('playerCard');
-      card.className = `card ${TEAM_LABEL[team] ? team : 'tiger'} text-left`;
-
+      card.className = `card ${['tiger', 'cobra', 'crocodile', 'leopard'].includes(team) ? team : 'tiger'} text-left cursor-pointer`;
       document.getElementById('playerName').textContent = data.playerName || data.playerId || '-';
-      document.getElementById('teamName').textContent = TEAM_LABEL[team] || team.toUpperCase() || '-';
-
-      const sec = Number(data.durationSec || 0);
-      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-      const ss = String(sec % 60).padStart(2, '0');
-      document.getElementById('durationText').textContent = `${mm}:${ss}`;
-
-      const duration = 4;
-      let left = duration;
-      document.getElementById('countdown').textContent = left;
+      document.getElementById('teamName').textContent = team.toUpperCase() || '-';
       showScreen('revealScreen');
 
-      clearInterval(countdownTimer);
       clearTimeout(returnTimer);
-      countdownTimer = setInterval(() => {
-        left -= 1;
-        document.getElementById('countdown').textContent = Math.max(0, left);
-        if (left <= 0) clearInterval(countdownTimer);
-      }, 1000);
-      returnTimer = setTimeout(backToPortal, duration * 1000);
-    }
-
-    function backToPortal() {
-      clearInterval(countdownTimer);
-      clearTimeout(returnTimer);
-      document.getElementById('portalStatus').textContent = 'READY TO SCAN';
-      showScreen('portalScreen');
+      returnTimer = setTimeout(backToPortal, nextDelayMs);
     }
 
     async function captureScan() {
@@ -377,29 +240,19 @@
       if (!rfidId) return;
 
       scanBusy = true;
-      document.getElementById('portalStatus').textContent = 'VERIFYING...';
-
+      document.getElementById('portalText').textContent = '...';
       try {
         const data = await api('processRfidTap', {
-          rfidId,
-          session,
-          checkpoint,
-          readerId,
-          readerSlot
+          rfidId, session, checkpoint, readerId, readerSlot
         });
         showReveal(data);
       } catch (err) {
-        document.getElementById('portalStatus').textContent = 'REJECTED';
-        toast(err.message || 'Tap ditolak.');
-        setTimeout(() => {
-          if (activeScreen === 'portalScreen') {
-            document.getElementById('portalStatus').textContent = 'READY TO SCAN';
-          }
-        }, 1800);
+        toast(err.message || 'Ditolak');
+        backToPortal();
       } finally {
         scanBusy = false;
         rfidInput.value = '';
-        if (activeScreen === 'portalScreen') focusScanner();
+        if (activeScreen === 'portalScreen') focusInput();
       }
     }
 
@@ -408,17 +261,14 @@
       btn.disabled = true;
       try {
         await api('startCompetition', { session, checkpoint });
-        document.getElementById('portalMeta').textContent = `${session} · ${checkpoint} · RUNNING`;
         showScreen('portalScreen');
       } catch (err) {
-        toast(err.message || 'Gagal start kompetisi.');
+        toast(err.message || 'Gagal start');
         btn.disabled = false;
       }
     });
 
-    document.getElementById('recheckBtn').addEventListener('click', checkStatus);
-    document.getElementById('focusBtn').addEventListener('click', focusScanner);
-    document.getElementById('nextBtn').addEventListener('click', backToPortal);
+    document.getElementById('playerCard').addEventListener('click', backToPortal);
 
     rfidInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -430,17 +280,16 @@
 
     rfidInput.addEventListener('input', () => {
       clearTimeout(scanTimer);
-      scanTimer = setTimeout(captureScan, 350);
+      scanTimer = setTimeout(captureScan, 180);
     });
 
     document.addEventListener('pointerdown', (e) => {
       if (activeScreen === 'portalScreen' && !e.target.closest('button')) {
-        setTimeout(focusScanner, 40);
+        setTimeout(focusInput, 20);
       }
     });
-
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) focusScanner();
+      if (!document.hidden) focusInput();
     });
 
     checkStatus();

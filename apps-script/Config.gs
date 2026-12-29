@@ -8,7 +8,9 @@ const APP_CONFIG = Object.freeze({
     ASSIGNMENTS: 'Assignments',
     WRISTBAND: 'Wristband',
     TEAM: 'Team',
-    TEAM_LINEUP: 'TeamLineup'
+    TEAM_LINEUP: 'TeamLineup',
+    COMPETITION_SESSIONS: 'CompetitionSessions',
+    COMPETITION_RESULTS: 'CompetitionResults'
   }),
   HEADERS: Object.freeze({
     PLAYERS: ['player_id', 'player_name'],
@@ -16,13 +18,37 @@ const APP_CONFIG = Object.freeze({
     ASSIGNMENTS: ['timestamp', 'player_id', 'player_name', 'rfid_id', 'team'],
     WRISTBAND: ['timestamp', 'rfid_id', 'team', 'player_id', 'player_name'],
     TEAM: ['team', 'assignment_status', 'locked_at'],
-    TEAM_LINEUP: ['player_id', 'team', 'session', 'queue_order', 'locked_at', 'updated_at']
+    TEAM_LINEUP: ['player_id', 'team', 'session', 'queue_order', 'locked_at', 'updated_at'],
+    COMPETITION_SESSIONS: ['session', 'checkpoint', 'status', 'global_start_time', 'finished_at', 'winner_team'],
+    COMPETITION_RESULTS: [
+      'session',
+      'checkpoint',
+      'team',
+      'player_id',
+      'player_name',
+      'queue_order',
+      'status',
+      'deadline_at',
+      'finish_time',
+      'duration_sec',
+      'cumulative_sec',
+      'points',
+      'reader_id',
+      'updated_at'
+    ]
   }),
   VALID_TEAMS: Object.freeze(['tiger', 'cobra', 'crocodile', 'leopard']),
   VALID_SESSIONS: Object.freeze(['S1', 'S2']),
+  VALID_CHECKPOINTS: Object.freeze(['CP1', 'CP2', 'CP3']),
   TEAM_STATUS: Object.freeze({
     DRAFT: 'DRAFT',
     LOCKED: 'LOCKED'
+  }),
+  TIMEOUT_MINUTES: 15,
+  POINTS: Object.freeze({
+    PASS: 50,
+    FAIL: -50,
+    WIN_CP: 70
   }),
   LOCK_TIMEOUT_MS: 10000,
   DEMO_PLAYERS: [

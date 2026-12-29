@@ -31,6 +31,9 @@ const SpreadsheetService = {
 
     const wristbandSheet = ss.getSheetByName(APP_CONFIG.SHEETS.WRISTBAND);
     if (wristbandSheet) wristbandSheet.getRange('B:B').setNumberFormat('@');
+
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.COMPETITION_SESSIONS, APP_CONFIG.HEADERS.COMPETITION_SESSIONS || [], []);
+    this.ensureSheet_(ss, APP_CONFIG.SHEETS.COMPETITION_RESULTS, APP_CONFIG.HEADERS.COMPETITION_RESULTS || [], []);
   },
   ensureSheet_: function(ss, name, headers, demoRows) {
     let sheet = ss.getSheetByName(name);
