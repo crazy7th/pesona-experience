@@ -162,5 +162,46 @@ const WristbandService = {
     return records
       .slice(-Math.max(1, Number(limit) || 10))
       .reverse();
+  },
+  
+  getDrawData: function () {
+    const records = this.getAll();
+    const factions = {
+      tiger: [],
+      cobra: [],
+      crocodile: [],
+      leopard: []
+    };
+    const alias = {
+      tiger: 'tiger', merah: 'tiger', red: 'tiger', 'red ninja': 'tiger',
+      cobra: 'cobra', biru: 'cobra', blue: 'cobra', 'blue ninja': 'cobra',
+      crocodile: 'crocodile', hijau: 'crocodile', green: 'crocodile', 'green ninja': 'crocodile',
+      leopard: 'leopard', kuning: 'leopard', yellow: 'leopard', 'yellow ninja': 'leopard'
+    };
+
+    const seenIds = new Set();
+    let total = 0;
+
+    records.forEach(function (row) {
+      const team = alias[String(row.team || '').trim().toLowerCase()];
+      const playerId = String(row.playerId || '').trim();
+      const playerName = String(row.playerName || '').trim();
+      if (!team || !playerId || !playerName) return;
+      if (seenIds.has(playerId)) return;
+      seenIds.add(playerId);
+
+      factions[team].push({
+        playerId: playerId,
+        playerName: playerName,
+        team: team
+      });
+      total++;
+    });
+
+    return {
+      source: this.SHEET_NAME,
+      total: total,
+      factions: factions
+    };
   }
 };

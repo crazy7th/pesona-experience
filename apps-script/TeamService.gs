@@ -131,6 +131,77 @@ const TeamService = {
     };
   },
 
+  getTeamSummary: function () {
+    const teamSheet = this.getTeamSheet();
+    const lineupSheet = this.getLineupSheet();
+
+    const teamLastRow = teamSheet.getLastRow();
+    const teamRows = teamLastRow >= 2
+      ? teamSheet.getRange(2, 1, teamLastRow - 1, 5).getDisplayValues()
+      : [];
+
+    const lineupLastRow = lineupSheet.getLastRow();
+    const lineupRows = lineupLastRow >= 2
+      ? lineupSheet.getRange(2, 1, lineupLastRow - 1, 6).getDisplayValues()
+      : [];
+
+    // Hitung jumlah pemain per tim & sesi (S1 / S2)
+    const lineupStats = {};
+    this.VALID_TEAMS.forEach(function (t) {
+      lineupStats[t] = { s1: 0, s2: 0, totalAssigned: 0, lastUpdatedAt: '' };
+    });
+
+    for (let i = 0; i < lineupRows.length; i++) {
+      const t = String(lineupRows[i][1] || '').trim().toLowerCase();
+      const sess = String(lineupRows[i][2] || '').trim().toUpperCase();
+      const updatedAt = String(lineupRows[i][5] || '').trim();
+      if (!lineupStats[t]) continue;
+
+      if (sess === 'S1') lineupStats[t].s1++;
+      else if (sess === 'S2') lineupStats[t].s2++;
+      if (sess === 'S1' || sess === 'S2') lineupStats[t].totalAssigned++;
+
+      if (updatedAt && updatedAt > lineupStats[t].lastUpdatedAt) {
+        lineupStats[t].lastUpdatedAt = updatedAt;
+      }
+    }
+
+    // Hitung total pemain aktif dari Wristband
+    const activePlayers = this._readActiveWristbandPlayers();
+    const activeCountByTeam = {};
+    this.VALID_TEAMS.forEach(function (t) { activeCountByTeam[t] = 0; });
+    for (let i = 0; i < activePlayers.length; i++) {
+      const t = activePlayers[i].team;
+      if (activeCountByTeam[t] !== undefined) activeCountByTeam[t]++;
+    }
+
+    // Gabungkan data sheet Team + statistik lineup
+    const teams = teamRows.map(function (row) {
+      const id = String(row[0] || '').trim().toLowerCase();
+      const stats = lineupStats[id] || { s1: 0, s2: 0, totalAssigned: 0, lastUpdatedAt: '' };
+      const totalActive = activeCountByTeam[id] || 0;
+      const unassigned = Math.max(0, totalActive - stats.totalAssigned);
+
+      return {
+        team: id,
+        teamName: String(row[1] || id).trim(),
+        assignmentStatus: String(row[2] || 'DRAFT').trim().toUpperCase(),
+        lockedAt: String(row[3] || '').trim(),
+        teamColor: String(row[4] || '').trim(),
+        totalActive: totalActive,
+        s1Count: stats.s1,
+        s2Count: stats.s2,
+        unassignedCount: unassigned,
+        lastUpdatedAt: stats.lastUpdatedAt
+      };
+    });
+
+    return {
+      generatedAt: new Date().toISOString(),
+      teams: teams
+    };
+  },
+
   saveSessions: function (payload) {
     const lock = LockService.getScriptLock();
     lock.waitLock(this.LOCK_TIMEOUT_MS);

@@ -13,7 +13,7 @@ function doPost(e) {
       case 'lookupRfid': data = RFIDService.lookup(payload.rfidId); break;
       case 'lookupParticipant': data = ParticipantService.lookup(payload.rfidId); break;
       case 'assignRfid': data = AssignmentService.assign(payload.playerId, payload.rfidId); break;
-      case 'getDrawData': data = AssignmentService.getDrawData(); break;
+      case 'getDrawData': data = WristbandService.getDrawData(); break;
       case 'registerWristband': data = WristbandService.register(payload); break;
       case 'getRecentWristbands': data = WristbandService.getRecent(10); break;
       case 'lookupWristband': data = WristbandService.lookup(payload.rfidId); break;
@@ -32,6 +32,8 @@ function doPost(e) {
       case 'getLeaderboard': data = StatisticsService.getLeaderboard(); break;
       case 'getTeamStats': data = StatisticsService.getTeamStats(payload.team); break;
       case 'recalculateStatistics': data = StatisticsService.recalculate(); break;
+
+      case 'getTeamSummary': data = TeamService.getTeamSummary(); break;
       default: throw new Error('Action API tidak dikenal.');
     }
     return jsonOutput_({ success: true, data: data });
@@ -138,15 +140,7 @@ function testLookupExistingRfid() {
 }
 
 function testGetDrawData() {
-  try {
-    const result = AssignmentService.getDrawData();
-
-    Logger.log(JSON.stringify(result, null, 2));
-
-    return result;
-
-  } catch (error) {
-    Logger.log('ERROR: ' + error.message);
-    throw error;
-  }
+  const result = WristbandService.getDrawData();
+  Logger.log(JSON.stringify(result, null, 2));
+  return result;
 }
