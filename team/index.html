@@ -4,172 +4,267 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Squad Access</title>
+  <title>Team Access</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: light;
     }
 
-    body {
+    * { box-sizing: border-box; }
+
+    html, body {
       margin: 0;
-      min-height: 100svh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      font-family: "Plus Jakarta Sans", sans-serif;
+      min-height: 100dvh;
       background:
-        linear-gradient(180deg, #ffffff 0%, #f4f6f9 100%);
+        radial-gradient(680px 380px at 14% 14%, rgba(220, 38, 38, 0.08), transparent 65%),
+        radial-gradient(700px 400px at 86% 16%, rgba(37, 99, 235, 0.08), transparent 65%),
+        radial-gradient(680px 420px at 18% 92%, rgba(22, 163, 74, 0.08), transparent 65%),
+        radial-gradient(720px 420px at 84% 92%, rgba(234, 179, 8, 0.11), transparent 65%),
+        #f4f7fb;
       color: #0f172a;
+      font-family: "Plus Jakarta Sans", sans-serif;
     }
 
-    .mono { font-family: "DM Mono", monospace; }
+    body {
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 28px);
+    }
+
+    .display {
+      font-family: "Space Grotesk", sans-serif;
+      letter-spacing: -0.03em;
+    }
+
+    .grid-wrap {
+      width: 100%;
+      max-width: 960px;
+      height: min(calc(100dvh - 24px), 620px);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: clamp(10px, 2vw, 20px);
+    }
 
     .tile {
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 204px;
-      padding: 28px 30px;
-      border-radius: 28px;
+      padding: clamp(16px, 3.2vw, 30px);
+      border-radius: clamp(20px, 3vw, 28px);
       text-decoration: none;
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      box-shadow: 0 18px 42px -20px rgba(15, 23, 42, 0.14);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, var(--tint) 100%);
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, rgba(15, 23, 42, 0.08));
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.95) inset,
+        0 16px 36px -22px var(--shadow);
       overflow: hidden;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.28s ease,
+        box-shadow 0.28s ease;
     }
 
-    .tile::before {
-      content: "";
+    .bracket {
       position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, var(--tint) 0%, transparent 62%);
+      width: 14px;
+      height: 14px;
+      border-color: var(--accent);
+      opacity: 0.36;
       pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+    .bracket.tl { top: 12px; left: 12px; border-top: 1.5px solid; border-left: 1.5px solid; border-top-left-radius: 5px; }
+    .bracket.tr { top: 12px; right: 12px; border-top: 1.5px solid; border-right: 1.5px solid; border-top-right-radius: 5px; }
+    .bracket.bl { bottom: 12px; left: 12px; border-bottom: 1.5px solid; border-left: 1.5px solid; border-bottom-left-radius: 5px; }
+    .bracket.br { bottom: 12px; right: 12px; border-bottom: 1.5px solid; border-right: 1.5px solid; border-bottom-right-radius: 5px; }
+
+    .scan-beam {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      top: -40%;
+      height: 44%;
+      background: linear-gradient(
+        180deg,
+        transparent,
+        color-mix(in srgb, var(--accent) 16%, transparent),
+        transparent
+      );
+      transform: translateY(-120%) skewY(-6deg);
+      pointer-events: none;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .tile:hover {
-      transform: translateY(-4px);
-      border-color: color-mix(in srgb, var(--accent) 42%, transparent);
-      box-shadow: 0 26px 56px -18px var(--shadow);
-    }
-
-    .glyph-box {
-      position: relative;
-      z-index: 1;
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      background: var(--tint);
-      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-      color: var(--accent);
+    .top-rail {
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+      height: 2.5px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.85;
     }
 
     .watermark {
       position: absolute;
-      right: -18px;
-      bottom: -24px;
-      width: 156px;
-      height: 156px;
+      right: clamp(-14px, -1vw, -6px);
+      bottom: clamp(-18px, -1vw, -8px);
+      width: clamp(92px, 18vw, 172px);
+      height: clamp(92px, 18vw, 172px);
       color: var(--accent);
-      opacity: 0.075;
+      opacity: 0.12;
       pointer-events: none;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
     }
+
+    .tile:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 1) inset,
+        0 26px 52px -18px var(--shadow);
+    }
+
+    .tile:hover .scan-beam {
+      transform: translateY(320%) skewY(-6deg);
+    }
+
+    .tile:hover .bracket { opacity: 0.9; }
+    .tile:hover .bracket.tl { transform: translate(-2px, -2px); }
+    .tile:hover .bracket.tr { transform: translate(2px, -2px); }
+    .tile:hover .bracket.bl { transform: translate(-2px, 2px); }
+    .tile:hover .bracket.br { transform: translate(2px, 2px); }
 
     .tile:hover .watermark {
-      transform: scale(1.06) rotate(-4deg);
-      opacity: 0.12;
+      transform: scale(1.07) translate(-4px, -4px);
+      opacity: 0.22;
     }
 
-    .arrow {
+    .emblem {
       position: relative;
       z-index: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 42px;
-      height: 42px;
-      border-radius: 999px;
-      background: #f8fafc;
-      border: 1px solid rgba(15, 23, 42, 0.09);
-      color: #0f172a;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+      width: clamp(36px, 5vw, 46px);
+      height: clamp(36px, 5vw, 46px);
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: #ffffff;
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      color: var(--accent);
+      box-shadow: 0 6px 16px -8px var(--shadow);
     }
 
-    .tile:hover .arrow {
-      transform: translateX(4px);
+    .launch {
+      position: relative;
+      z-index: 1;
+      width: clamp(34px, 4.6vw, 42px);
+      height: clamp(34px, 4.6vw, 42px);
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(15, 23, 42, 0.08));
+      color: #0f172a;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease, color 0.24s ease;
+    }
+
+    .tile:hover .launch {
+      transform: translateX(3px);
       background: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
+    }
+
+    @media (max-width: 480px) {
+      .grid-wrap {
+        height: min(calc(100dvh - 24px), 540px);
+        gap: 10px;
+      }
+      .tile {
+        padding: 14px 16px;
+        border-radius: 20px;
+      }
+      .bracket {
+        width: 10px;
+        height: 10px;
+      }
     }
   </style>
 </head>
 
 <body>
-  <main class="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-2 gap-5" id="grid"></main>
+  <main class="grid-wrap" id="grid"></main>
 
   <script>
     const VECTORS = {
-      leopard: `
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 46L26 18l10 14 16-18-6 32H12z" />
-          <path d="M22 46h24" />
+      tiger: `
+        <svg viewBox="0 0 80 80" fill="none">
+          <path d="M40 12L64 26v28L40 68 16 54V26L40 12z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M27 28l13 8 13-8M24 41l10 4-6 11M56 41l-10 4 6 11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       `,
-      tiger: `
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 18h36l-8 14 6 14H16l6-14-8-14z" />
-          <path d="M26 24l-3 8 3 8" />
-          <path d="M38 24l-3 8 3 8" />
+      cobra: `
+        <svg viewBox="0 0 80 80" fill="none">
+          <path d="M40 14c16 0 26 11 24 25-2 12-11 20-18 27h-12c-7-7-16-15-18-27-2-14 8-25 24-25z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M32 30l8 7 8-7M35 45l5 12 5-12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       `,
       crocodile: `
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M10 38c10-12 24-16 44-10l-8 10 8 8c-16 4-30 2-44-8z" />
-          <path d="M24 28v14M34 27v16M44 28v13" />
+        <svg viewBox="0 0 80 80" fill="none">
+          <path d="M12 46c14-16 32-20 56-12l-10 12 10 10c-20 6-38 3-56-10z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M28 33l3 8-3 8M40 31l3 10-3 10M52 33l3 8-3 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      `,
+      leopard: `
+        <svg viewBox="0 0 80 80" fill="none">
+          <path d="M16 58L28 24l12 16 12-22 12 40H16z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="28" cy="48" r="2.6" fill="currentColor"/>
+          <circle cx="40" cy="52" r="2.6" fill="currentColor"/>
+          <circle cx="52" cy="46" r="2.6" fill="currentColor"/>
+          <path d="M22 65h36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
         </svg>
       `
     };
 
     const SHORTCUTS = [
       {
-        name: 'Leopard',
-        href: '/leopard',
-        icon: 'leopard',
-        accent: '#d97706',
-        tint: 'rgba(217, 119, 6, 0.08)',
-        shadow: 'rgba(217, 119, 6, 0.22)'
-      },
-      {
         name: 'Tiger',
-        href: '/tiger',
+        href: '/team/tiger',
         icon: 'tiger',
         accent: '#dc2626',
-        tint: 'rgba(220, 38, 38, 0.08)',
-        shadow: 'rgba(220, 38, 38, 0.22)'
+        tint: 'rgba(254, 226, 226, 0.56)',
+        shadow: 'rgba(185, 28, 28, 0.24)'
+      },
+      {
+        name: 'Cobra',
+        href: '/team/cobra',
+        icon: 'cobra',
+        accent: '#2563eb',
+        tint: 'rgba(219, 234, 254, 0.58)',
+        shadow: 'rgba(29, 78, 216, 0.24)'
       },
       {
         name: 'Crocodile',
-        href: '/crocodile',
+        href: '/team/crocodile',
         icon: 'crocodile',
-        accent: '#059669',
-        tint: 'rgba(5, 150, 105, 0.08)',
-        shadow: 'rgba(5, 150, 105, 0.22)'
+        accent: '#16a34a',
+        tint: 'rgba(220, 252, 231, 0.58)',
+        shadow: 'rgba(21, 128, 61, 0.24)'
       },
       {
-        name: 'Tiger',
-        href: '/tiger',
-        icon: 'tiger',
-        accent: '#e11d48',
-        tint: 'rgba(225, 29, 72, 0.08)',
-        shadow: 'rgba(225, 29, 72, 0.22)'
+        name: 'Leopard',
+        href: '/team/leopard',
+        icon: 'leopard',
+        accent: '#eab308',
+        tint: 'rgba(254, 249, 195, 0.68)',
+        shadow: 'rgba(161, 98, 7, 0.24)'
       }
     ];
 
@@ -177,18 +272,28 @@
       <a href="${item.href}"
          class="tile"
          style="--accent:${item.accent};--tint:${item.tint};--shadow:${item.shadow};">
+        <span class="top-rail"></span>
+        <span class="scan-beam"></span>
+        <span class="bracket tl"></span>
+        <span class="bracket tr"></span>
+        <span class="bracket bl"></span>
+        <span class="bracket br"></span>
         <div class="watermark" aria-hidden="true">${VECTORS[item.icon]}</div>
 
-        <div class="relative z-10 flex items-center justify-between">
-          <div class="glyph-box" aria-hidden="true">
-            <div class="w-6 h-6">${VECTORS[item.icon]}</div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="emblem" aria-hidden="true">
+            <div class="w-5 h-5 sm:w-6 sm:h-6">${VECTORS[item.icon]}</div>
           </div>
-          <span class="arrow mono text-sm">→</span>
+          <span class="launch" aria-hidden="true">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </span>
         </div>
 
-        <div class="relative z-10 mt-10">
-          <div class="mono text-[11px] uppercase tracking-[0.22em] text-slate-400">Team</div>
-          <div class="text-3xl sm:text-[34px] font-extrabold tracking-[-0.03em] text-slate-900 mt-1">
+        <div class="relative z-10">
+          <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Team</div>
+          <div class="display text-xl sm:text-3xl font-bold text-slate-900 leading-tight mt-0.5 truncate">
             ${item.name}
           </div>
         </div>
