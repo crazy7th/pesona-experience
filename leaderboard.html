@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#140603">
-    <title>Spirit of The Warrior · Final Podium</title>
+    <meta name="theme-color" content="#f4f6fb">
+    <title>Power of The Warrior · Final Podium</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,9 +16,9 @@
 
     <style>
         :root {
-            color-scheme: dark;
-            --bg-dark: #140603;
-            --gold: #ffbe76;
+            color-scheme: light;
+            --bg-base: #f4f6fb;
+            --ink: #0f172a;
         }
 
         * {
@@ -29,8 +29,8 @@
         body {
             margin: 0;
             min-height: 100%;
-            background: var(--bg-dark);
-            color: #fff3e4;
+            background: var(--bg-base);
+            color: var(--ink);
             font-family: "Plus Jakarta Sans", sans-serif;
             overflow-x: hidden;
         }
@@ -40,9 +40,11 @@
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(ellipse at 50% 14%, rgba(217, 83, 30, .26), transparent 56%),
-                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .22), transparent 65%),
-                linear-gradient(160deg, #120402 0%, #240b04 52%, #0e0402 100%);
+                radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.08), transparent 40%),
+                radial-gradient(circle at 88% 12%, rgba(239, 68, 68, 0.08), transparent 42%),
+                radial-gradient(circle at 18% 92%, rgba(5, 150, 105, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 90%, rgba(217, 119, 6, 0.09), transparent 42%),
+                linear-gradient(160deg, #ffffff 0%, #f1f5f9 58%, #e8eef7 100%);
             z-index: 0;
             pointer-events: none;
         }
@@ -56,26 +58,25 @@
             font-family: "DM Mono", monospace;
         }
 
-        .panel {
+        .surface-panel {
             position: relative;
             z-index: 2;
             border-radius: 24px;
-            border: 1px solid rgba(255, 190, 118, .28);
-            background: rgba(24, 9, 4, .82);
-            backdrop-filter: blur(12px);
-            box-shadow: 0 24px 64px rgba(0, 0, 0, .48);
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.18);
         }
 
         .podium-stage {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             align-items: end;
-            gap: 12px;
-            min-height: 290px;
-            padding: 20px 16px 0;
+            gap: 14px;
+            min-height: 310px;
+            padding: 28px 18px 0;
             border-radius: 20px;
-            background: linear-gradient(180deg, rgba(0, 0, 0, .18) 0%, rgba(0, 0, 0, .45) 100%);
-            border: 1px solid rgba(255, 255, 255, .08);
+            background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+            border: 1px solid rgba(15, 23, 42, 0.08);
         }
 
         .podium-col {
@@ -86,43 +87,46 @@
             transition: transform .45s cubic-bezier(.22, 1, .36, 1);
         }
 
-        .podium-bar {
+        .podium-step {
             width: 100%;
-            border-radius: 18px 18px 6px 6px;
-            padding: 14px 10px 12px;
+            border-radius: 20px 20px 8px 8px;
+            padding: 16px 12px 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
-            gap: 4px;
-            position: relative;
-            overflow: hidden;
-            border: 1px solid color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, .2));
-            background:
-                linear-gradient(180deg, color-mix(in srgb, var(--accent) 42%, rgba(20, 8, 4, .92)) 0%, rgba(16, 6, 3, .96) 100%);
-            box-shadow: 0 14px 36px color-mix(in srgb, var(--accent) 20%, rgba(0, 0, 0, .55));
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 92px;
+            background: #ffffff;
+            border: 1.5px solid color-mix(in srgb, var(--accent) 42%, #cbd5e1);
+            box-shadow:
+                0 14px 28px -18px color-mix(in srgb, var(--accent) 45%, rgba(15, 23, 42, 0.25)),
+                inset 0 4px 0 var(--accent);
             transition: height .7s cubic-bezier(.22, 1, .36, 1);
-            min-height: 78px;
         }
 
-        .podium-col.is-overtake .podium-bar {
-            animation: overtakeFlash 1.2s ease;
+        .podium-col.is-leader .podium-step {
+            background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, #ffffff) 0%, #ffffff 100%);
+            border-color: var(--accent);
         }
 
-        @keyframes overtakeFlash {
+        .podium-col.is-overtake .podium-step {
+            animation: overtakeLift 1.1s ease;
+        }
+
+        @keyframes overtakeLift {
             0% {
-                box-shadow: 0 0 0 0 rgba(255, 220, 120, .85), 0 0 36px var(--accent);
-                transform: translateY(-6px);
+                transform: translateY(0) scale(1);
+                box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
             }
 
-            55% {
-                box-shadow: 0 0 0 10px rgba(255, 220, 120, 0), 0 0 48px var(--accent);
-                transform: translateY(-2px);
+            45% {
+                transform: translateY(-8px) scale(1.02);
+                box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
             }
 
             100% {
-                box-shadow: 0 14px 36px color-mix(in srgb, var(--accent) 20%, rgba(0, 0, 0, .55));
-                transform: translateY(0);
+                transform: translateY(0) scale(1);
             }
         }
 
@@ -130,11 +134,11 @@
             display: none;
             align-items: center;
             gap: 8px;
-            padding: 8px 14px;
+            padding: 6px 12px;
             border-radius: 999px;
-            background: rgba(255, 190, 118, .14);
-            border: 1px solid rgba(255, 190, 118, .45);
-            color: #ffe4c2;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
         }
 
         .overtake-banner.show {
@@ -145,37 +149,38 @@
             font-family: "Orbitron", sans-serif;
             font-size: 10px;
             font-weight: 800;
-            letter-spacing: .14em;
+            letter-spacing: .12em;
             padding: 7px 12px;
             border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, .14);
-            background: rgba(0, 0, 0, .3);
-            color: rgba(255, 243, 228, .68);
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
             cursor: pointer;
+            transition: all .14s ease;
         }
 
         .filter-pill.active {
-            background: #ffbe76;
-            color: #1b0803;
-            border-color: #ffbe76;
+            background: #0f172a;
+            border-color: #0f172a;
+            color: #ffffff;
         }
 
         .log-row {
             display: grid;
-            grid-template-columns: 78px 92px minmax(0, 1fr) auto;
+            grid-template-columns: 82px 96px minmax(0, 1fr) auto;
             align-items: center;
             gap: 10px;
             padding: 11px 14px;
             border-radius: 14px;
-            background: rgba(0, 0, 0, .32);
-            border: 1px solid rgba(255, 255, 255, .08);
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.07);
         }
 
         @media (max-width: 640px) {
             .podium-stage {
                 gap: 8px;
-                min-height: 245px;
-                padding: 16px 8px 0;
+                min-height: 255px;
+                padding: 20px 8px 0;
             }
 
             .log-row {
@@ -188,53 +193,55 @@
 
 <body>
     <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 flex flex-col gap-5">
-        <!-- HEADER + FINAL CACHE STATUS -->
-        <header class="panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-                <div class="mono text-[10px] tracking-[.28em] text-[#ffbe76]/75 uppercase">Spirit of The Warrior</div>
-                <h1 class="display text-2xl sm:text-3xl font-black text-white mt-0.5">Final Podium</h1>
+        <!-- HEADER -->
+        <header class="surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 shrink-0"></span>
+                <div>
+                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Power of The Warrior</div>
+                    <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Final Podium</h1>
+                </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <span id="lockStatusBadge"
-                    class="mono text-[10px] font-semibold tracking-[.16em] px-3 py-1.5 rounded-full bg-white/10 text-white/75 border border-white/15">
+                    class="mono text-[10px] font-semibold tracking-[.14em] px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                     LIVE POLLING
                 </span>
                 <button id="syncBtn" type="button"
-                    class="display text-[10px] font-extrabold tracking-[.16em] px-3.5 py-2 rounded-xl bg-[#ffbe76] text-[#1b0803] cursor-pointer">
+                    class="display text-[10px] font-extrabold tracking-[.14em] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">
                     SYNC
                 </button>
                 <button id="clearCacheBtn" type="button" title="Clear saved final log snapshot"
-                    class="mono text-[10px] font-semibold tracking-[.14em] px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 border border-white/15 cursor-pointer">
+                    class="mono text-[10px] font-semibold tracking-[.12em] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 cursor-pointer">
                     RESET SNAPSHOT
                 </button>
             </div>
         </header>
 
-        <!-- TOP: LEADERBOARD STANDING + PODIUM BAR ANIMATION -->
-        <section class="panel p-5 sm:p-6 flex flex-col gap-4">
+        <!-- TOP: PODIUM STANDINGS -->
+        <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <div class="mono text-[10px] tracking-[.24em] text-white/55 uppercase">Standings</div>
-                    <h2 class="display text-lg sm:text-xl font-extrabold text-white mt-0.5">Leaderboard Podium</h2>
+                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Standings</div>
+                    <h2 class="display text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Leaderboard Podium
+                    </h2>
                 </div>
                 <div id="overtakeBanner" class="overtake-banner">
-                    <span class="display text-[11px] font-black tracking-[.12em]">OVERTAKE</span>
-                    <span id="overtakeText" class="mono text-xs"></span>
+                    <span class="display text-[10px] font-black tracking-[.12em]">OVERTAKE</span>
+                    <span id="overtakeText" class="mono text-xs font-medium"></span>
                 </div>
             </div>
 
             <div id="podiumStage" class="podium-stage" aria-label="Animated podium standings"></div>
-
-            <div id="standingsSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         </section>
 
-        <!-- BOTTOM: POINT LOGS (PARTICIPANT & BONUS) -->
-        <section class="panel p-5 sm:p-6 flex flex-col gap-4">
+        <!-- BOTTOM: POINT LOGS -->
+        <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                    <div class="mono text-[10px] tracking-[.24em] text-white/55 uppercase">Audit Trail</div>
-                    <h2 class="display text-lg sm:text-xl font-extrabold text-white mt-0.5">Point Logs</h2>
+                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Audit Trail</div>
+                    <h2 class="display text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Point Logs</h2>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -244,12 +251,12 @@
                         <button type="button" class="filter-pill" data-type="BONUS">Bonus</button>
                     </div>
                     <input id="logSearch" type="search" placeholder="Filter team, CP, player..."
-                        class="w-full sm:w-56 rounded-xl border border-white/15 bg-black/35 px-3.5 py-1.5 text-xs mono text-white placeholder:text-white/40 focus:outline-none focus:border-[#ffbe76]">
+                        class="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-1.5 text-xs mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-400">
                 </div>
             </div>
 
             <div id="pointLogsList" class="flex flex-col gap-2">
-                <div class="py-8 text-center text-xs mono text-white/50">Loading logs...</div>
+                <div class="py-8 text-center text-xs mono text-slate-400">Loading logs...</div>
             </div>
         </section>
     </main>
@@ -263,10 +270,10 @@
         const CHECKPOINTS = ['CP1', 'CP2', 'CP3'];
         const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
         const TEAM_META = {
-            tiger: { name: 'TIGER', accent: '#ff7373' },
-            cobra: { name: 'COBRA', accent: '#56beff' },
-            crocodile: { name: 'CROCODILE', accent: '#32f5a3' },
-            leopard: { name: 'LEOPARD', accent: '#ffdc52' }
+            tiger: { name: 'TIGER', accent: '#dc2626' },
+            cobra: { name: 'COBRA', accent: '#2563eb' },
+            crocodile: { name: 'CROCODILE', accent: '#059669' },
+            leopard: { name: 'LEOPARD', accent: '#d97706' }
         };
 
         let standings = [];
@@ -337,7 +344,6 @@
                 });
             }
 
-            // Fallback: derive participant & bonus logs from sessionStatuses results if backend has no flat logs array
             if (!out.length && Array.isArray(sessionStatuses)) {
                 sessionStatuses.forEach(({ session, checkpoint, statusData }) => {
                     if (!statusData) return;
@@ -423,56 +429,47 @@
 
         function renderPodium() {
             const stage = document.getElementById('podiumStage');
-            const summary = document.getElementById('standingsSummary');
             const banner = document.getElementById('overtakeBanner');
             const bannerText = document.getElementById('overtakeText');
 
             if (overtakes.length) {
-                const labels = overtakes.map(o => `${TEAM_META[o.team].name} #${o.from}→#${o.to}`);
-                bannerText.textContent = labels.join(' · ');
+                bannerText.textContent = overtakes.map(o => `${TEAM_META[o.team].name} #${o.from}→#${o.to}`).join(' · ');
                 banner.classList.add('show');
             } else {
                 banner.classList.remove('show');
             }
 
-            // Visual podium order: #2, #1, #3, #4
-            const visualSlots = [1, 0, 2, 3]
-                .map(i => standings[i])
-                .filter(Boolean);
-
-            const maxPts = Math.max(1, ...standings.map(s => s.totalPoints));
-            const heightByRank = { 1: 230, 2: 185, 3: 150, 4: 120 };
+            // Podium visual order: #2, #1, #3, #4
+            const visualSlots = [1, 0, 2, 3].map(i => standings[i]).filter(Boolean);
+            const scores = standings.map(s => s.totalPoints);
+            const minScore = Math.min(0, ...scores);
+            const maxScore = Math.max(1, ...scores);
+            const span = Math.max(1, maxScore - minScore);
+            const rankMaxHeight = { 1: 245, 2: 195, 3: 155, 4: 120 };
             const overtakenTeams = new Set(overtakes.map(o => o.team));
 
             stage.innerHTML = visualSlots.map(row => {
                 const meta = TEAM_META[row.team];
-                const pctHeight = Math.max(78, Math.round((row.totalPoints / maxPts) * (heightByRank[row.rank] || 140)));
-                const isFirst = row.rank === 1;
+                const norm = (row.totalPoints - minScore) / span;
+                const heightPx = Math.max(92, Math.round((0.35 + 0.65 * norm) * (rankMaxHeight[row.rank] || 150)));
+                const isLeader = row.rank === 1;
                 const isOvertake = overtakenTeams.has(row.team);
 
                 return `
-                    <div class="podium-col ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
-                        <div class="display text-xs font-black tracking-widest text-white/90">
-                            ${isFirst ? '👑 #1' : `#${row.rank}`}
+                    <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
+                        <div class="display text-[11px] font-black tracking-widest text-slate-700">
+                            ${isLeader ? '👑 #1' : `#${row.rank}`}
                         </div>
-                        <div class="podium-bar" style="height:${pctHeight}px">
-                            <span class="display text-sm sm:text-base font-black text-white">${meta.name}</span>
-                            <span class="display text-xl sm:text-2xl font-black tabular-nums" style="color:${meta.accent}">${row.totalPoints}</span>
-                            <span class="mono text-[9px] tracking-[.16em] text-white/65">PTS</span>
+                        <div class="podium-step" style="height:${heightPx}px">
+                            <div class="text-center">
+                                <div class="display text-xs sm:text-sm font-black" style="color:${meta.accent}">${meta.name}</div>
+                                <div class="mono text-[10px] text-slate-500 mt-0.5">P ${row.playerPoints} · B ${row.bonusPoints}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="display text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">${row.totalPoints}</div>
+                                <div class="mono text-[9px] tracking-[.16em] text-slate-400">PTS</div>
+                            </div>
                         </div>
-                    </div>
-                `;
-            }).join('');
-
-            summary.innerHTML = standings.map(row => {
-                const meta = TEAM_META[row.team];
-                return `
-                    <div class="rounded-2xl px-3.5 py-2.5 bg-black/30 border border-white/10 flex items-center justify-between gap-2">
-                        <div>
-                            <div class="display text-xs font-extrabold" style="color:${meta.accent}">#${row.rank} ${meta.name}</div>
-                            <div class="mono text-[10px] text-white/55">P:${row.playerPoints} · B:${row.bonusPoints}</div>
-                        </div>
-                        <div class="display text-lg font-black text-white tabular-nums">${row.totalPoints}</div>
                     </div>
                 `;
             }).join('');
@@ -496,7 +493,7 @@
             });
 
             if (!filtered.length) {
-                listEl.innerHTML = `<div class="py-8 text-center text-xs mono text-white/50">No point logs match filter.</div>`;
+                listEl.innerHTML = `<div class="py-8 text-center text-xs mono text-slate-400">No point logs match filter.</div>`;
                 return;
             }
 
@@ -506,16 +503,16 @@
                 const sign = l.points > 0 ? '+' : '';
                 return `
                     <div class="log-row">
-                        <span class="mono text-[10px] font-semibold tracking-[.14em] px-2 py-1 rounded-lg text-center ${isBonus ? 'bg-amber-400/20 text-amber-200 border border-amber-300/35' : 'bg-white/10 text-white/75'}">
+                        <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center ${isBonus ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-white text-slate-600 border border-slate-200'}">
                             ${l.type}
                         </span>
-                        <span class="mono text-xs text-white/65">${l.session} · ${l.checkpoint}</span>
+                        <span class="mono text-xs text-slate-500">${l.session} · ${l.checkpoint}</span>
                         <div class="min-w-0">
                             <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
-                            <span class="text-sm font-semibold text-white truncate">${l.playerName}</span>
-                            ${l.playerId ? `<span class="mono text-[11px] text-white/45 ml-1.5">#${l.playerId}</span>` : ''}
+                            <span class="text-sm font-semibold text-slate-900 truncate">${l.playerName}</span>
+                            ${l.playerId ? `<span class="mono text-[11px] text-slate-400 ml-1.5">#${l.playerId}</span>` : ''}
                         </div>
-                        <span class="display text-sm font-black tabular-nums ${l.points >= 0 ? 'text-emerald-300' : 'text-rose-300'}">
+                        <span class="display text-sm font-black tabular-nums ${l.points >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
                             ${sign}${l.points} PTS
                         </span>
                     </div>
@@ -528,11 +525,11 @@
             const badge = document.getElementById('lockStatusBadge');
             if (finalized) {
                 badge.textContent = savedAt ? `FINAL LOCKED · ${savedAt}` : 'FINAL LOCKED';
-                badge.className = 'mono text-[10px] font-semibold tracking-[.16em] px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+                badge.className = 'mono text-[10px] font-semibold tracking-[.14em] px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
                 if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
             } else {
                 badge.textContent = 'LIVE POLLING';
-                badge.className = 'mono text-[10px] font-semibold tracking-[.16em] px-3 py-1.5 rounded-full bg-white/10 text-white/75 border border-white/15';
+                badge.className = 'mono text-[10px] font-semibold tracking-[.14em] px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
             }
         }
 
