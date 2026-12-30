@@ -137,12 +137,12 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 8px 12px;
+            height: 44px;
+            padding: 0 12px;
             border-radius: 12px;
             background: rgba(248, 250, 252, 0.9);
             border: 1px solid rgba(15, 23, 42, 0.07);
-            flex: 1;
-            min-height: 0;
+            flex-shrink: 0;
         }
 
         .player-row.running {
@@ -284,6 +284,7 @@
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const POLL_MS = 10000;
+        const TURN_LIMIT_SEC = 15 * 60;
         const WARN_SEC = 11 * 60;
         const CRIT_SEC = 13.5 * 60;
 
@@ -545,10 +546,10 @@
                         timeText = 'FAIL';
                     } else if (status === 'ACTIVE') {
                         const remSec = r.deadlineAt ? Math.max(0, Math.floor((new Date(r.deadlineAt).getTime() - Date.now()) / 1000)) : 0;
-                        const elapsedInTurn = Math.max(0, (15 * 60) - remSec);
+                        const elapsedInTurn = Math.max(0, TURN_LIMIT_SEC - remSec);
                         rowClass = 'running' + (elapsedInTurn >= CRIT_SEC ? ' crit' : elapsedInTurn >= WARN_SEC ? ' warn' : '');
                         badge = '<span class="status-badge bg-sky-500/15 text-sky-700">LIVE</span>';
-                        timeText = formatMinSec(remSec);
+                        timeText = formatMinSec(elapsedInTurn);
                     } else if (status === 'PRE-START') {
                         badge = '<span class="status-badge bg-amber-100 text-amber-800">QUEUE</span>';
                     }
@@ -592,7 +593,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="flex flex-col gap-1.5 flex-1 min-h-0 px-4 sm:px-5 py-2.5">${rowsHtml}</div>
+                        <div class="flex flex-col gap-1.5 flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-2.5">${rowsHtml}</div>
                     </article>
                 `;
             }).join('');
