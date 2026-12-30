@@ -103,7 +103,6 @@
             align-items: center;
         }
 
-        /* PORTAL SCANNER */
         .portal {
             width: min(72vw, 320px);
             aspect-ratio: 1;
@@ -155,7 +154,6 @@
             pointer-events: none;
         }
 
-        /* 3D CARD */
         .card-stage {
             perspective: 1200px;
             width: 100%;
@@ -237,7 +235,6 @@
             text-align: right;
         }
 
-        /* LOGS */
         .panel {
             border-radius: 22px;
             border: 1px solid rgba(255, 190, 118, .22);
@@ -398,7 +395,6 @@
     <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID reader input">
     <div id="toast" role="status"></div>
 
-    <!-- SCREEN 1: SCAN / INPUT PLAYER ID -->
     <section id="lookupScreen" class="screen active justify-center">
         <div class="w-full max-w-md flex flex-col items-center text-center">
             <div class="eyebrow">Spirit of The Warrior</div>
@@ -442,7 +438,6 @@
         </div>
     </section>
 
-    <!-- SCREEN 2: PLAYER CARD + CHECKPOINT LOGS -->
     <section id="statsScreen" class="screen">
         <div class="w-full max-w-2xl flex flex-col gap-4 pb-8">
             <div class="flex items-center justify-between gap-2">
@@ -459,7 +454,6 @@
                 </div>
             </div>
 
-            <!-- TOP: PLAYER CARD -->
             <div class="card-stage">
                 <article id="playerCard" class="card tiger">
                     <div class="card-accent-bar"></div>
@@ -508,7 +502,6 @@
                 </article>
             </div>
 
-            <!-- BOTTOM: CHECKPOINT LOGS -->
             <div class="panel p-4 sm:p-5 flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-2">
                     <div>
@@ -740,8 +733,14 @@
                 let data = null;
                 try {
                     data = await api('getPlayerLogs', { playerId: cleanPid, rfidId: cleanRfid });
-                } catch (_) {
-                    const p = await api('lookupParticipant', { rfidId: cleanRfid || cleanPid });
+                } catch (logErr) {
+                    if (!cleanRfid) {
+                        throw new Error(
+                            (logErr && logErr.message) ||
+                            'Pencarian Player ID membutuhkan update endpoint getPlayerLogs di Apps Script.'
+                        );
+                    }
+                    const p = await api('lookupParticipant', { rfidId: cleanRfid });
                     data = { player: p, logs: [] };
                 }
                 renderPlayerStats(data || {});
@@ -750,7 +749,7 @@
                 toast(err.message || 'Data peserta tidak ditemukan.');
                 setTimeout(() => {
                     if ($('lookupScreen').classList.contains('active')) $('scanStatus').textContent = 'READY TO SCAN';
-                }, 2000);
+                }, 2200);
             } finally {
                 scanBusy = false;
                 $('lookupBtn').disabled = false;
@@ -808,7 +807,6 @@
             }
         });
 
-        // Subtle ember particles
         const canvas = $('particles'), ctx = canvas.getContext('2d');
         let embers = [];
         function resizeCanvas() {
