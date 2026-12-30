@@ -62,21 +62,41 @@
             position: relative;
             z-index: 2;
             border-radius: 24px;
-            background: rgba(255, 255, 255, 0.94);
+            background: rgba(255, 255, 255, 0.95);
             border: 1px solid rgba(15, 23, 42, 0.08);
             box-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.18);
         }
 
+        /* 3D Podium Arena (no bottom border) */
+        .podium-arena {
+            position: relative;
+            perspective: 1100px;
+            border-radius: 22px;
+            padding: 36px 20px 26px;
+            background: linear-gradient(180deg, #f8fafc 0%, #edf2f7 78%, #e2e8f0 100%);
+            overflow: hidden;
+        }
+
+        .podium-arena::after {
+            content: "";
+            position: absolute;
+            left: 20px;
+            right: 20px;
+            bottom: 22px;
+            height: 14px;
+            border-radius: 999px;
+            background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.22) 0%, rgba(15, 23, 42, 0) 75%);
+            pointer-events: none;
+        }
+
         .podium-stage {
+            position: relative;
+            z-index: 2;
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             align-items: end;
             gap: 14px;
-            min-height: 310px;
-            padding: 28px 18px 0;
-            border-radius: 20px;
-            background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            min-height: 300px;
         }
 
         .podium-col {
@@ -84,45 +104,64 @@
             flex-direction: column;
             align-items: center;
             gap: 8px;
+            min-width: 0;
             transition: transform .45s cubic-bezier(.22, 1, .36, 1);
         }
 
-        .podium-step {
+        .podium-block {
+            position: relative;
             width: 100%;
-            border-radius: 20px 20px 8px 8px;
+            min-height: 116px;
+            border-radius: 18px 18px 4px 4px;
             padding: 16px 12px 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            min-height: 92px;
-            background: #ffffff;
-            border: 1.5px solid color-mix(in srgb, var(--accent) 42%, #cbd5e1);
+            gap: 6px;
+            overflow: hidden;
+            background:
+                linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--accent) 11%, #f8fafc) 100%);
+            border-top: 4px solid var(--accent);
+            border-left: 1px solid rgba(255, 255, 255, 0.9);
+            border-right: 7px solid color-mix(in srgb, var(--accent) 34%, #cbd5e1);
             box-shadow:
-                0 14px 28px -18px color-mix(in srgb, var(--accent) 45%, rgba(15, 23, 42, 0.25)),
-                inset 0 4px 0 var(--accent);
+                0 14px 0 -4px color-mix(in srgb, var(--accent) 22%, #94a3b8),
+                0 22px 30px -16px rgba(15, 23, 42, 0.35),
+                inset 0 2px 0 rgba(255, 255, 255, 0.9);
             transition: height .7s cubic-bezier(.22, 1, .36, 1);
         }
 
-        .podium-col.is-leader .podium-step {
-            background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, #ffffff) 0%, #ffffff 100%);
-            border-color: var(--accent);
+        .podium-block::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 34%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0));
+            pointer-events: none;
         }
 
-        .podium-col.is-overtake .podium-step {
+        .podium-col.is-leader .podium-block {
+            background:
+                linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, #ffffff) 0%, color-mix(in srgb, var(--accent) 9%, #fffbeb) 100%);
+            border-right-color: color-mix(in srgb, var(--accent) 52%, #b45309);
+            box-shadow:
+                0 16px 0 -4px color-mix(in srgb, var(--accent) 38%, #92400e),
+                0 26px 38px -14px color-mix(in srgb, var(--accent) 45%, rgba(15, 23, 42, 0.3)),
+                inset 0 2px 0 rgba(255, 255, 255, 0.95);
+        }
+
+        .podium-col.is-overtake .podium-block {
             animation: overtakeLift 1.1s ease;
         }
 
         @keyframes overtakeLift {
             0% {
                 transform: translateY(0) scale(1);
-                box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
             }
 
             45% {
-                transform: translateY(-8px) scale(1.02);
-                box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
+                transform: translateY(-10px) scale(1.025);
             }
 
             100% {
@@ -177,10 +216,18 @@
         }
 
         @media (max-width: 640px) {
+            .podium-arena {
+                padding: 24px 10px 22px;
+            }
+
             .podium-stage {
                 gap: 8px;
-                min-height: 255px;
-                padding: 20px 8px 0;
+                min-height: 260px;
+            }
+
+            .podium-block {
+                padding: 12px 6px 10px;
+                border-right-width: 5px;
             }
 
             .log-row {
@@ -193,39 +240,21 @@
 
 <body>
     <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 flex flex-col gap-5">
-        <!-- HEADER -->
-        <header class="surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 shrink-0"></span>
-                <div>
-                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Power of The Warrior</div>
-                    <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Final Podium</h1>
-                </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <span id="lockStatusBadge"
-                    class="mono text-[10px] font-semibold tracking-[.14em] px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                    LIVE POLLING
-                </span>
-                <button id="syncBtn" type="button"
-                    class="display text-[10px] font-extrabold tracking-[.14em] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">
-                    SYNC
-                </button>
-                <button id="clearCacheBtn" type="button" title="Clear saved final log snapshot"
-                    class="mono text-[10px] font-semibold tracking-[.12em] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 cursor-pointer">
-                    RESET SNAPSHOT
-                </button>
+        <!-- MINIMAL HEADER -->
+        <header class="surface-panel px-5 py-4 flex items-center gap-3">
+            <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 shrink-0"></span>
+            <div>
+                <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Power of The Warrior</div>
+                <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Final Podium</h1>
             </div>
         </header>
 
-        <!-- TOP: PODIUM STANDINGS -->
+        <!-- TOP: 3D PODIUM STANDINGS -->
         <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Standings</div>
-                    <h2 class="display text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Leaderboard Podium
-                    </h2>
+                    <h2 class="display text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Leaderboard Podium</h2>
                 </div>
                 <div id="overtakeBanner" class="overtake-banner">
                     <span class="display text-[10px] font-black tracking-[.12em]">OVERTAKE</span>
@@ -233,10 +262,12 @@
                 </div>
             </div>
 
-            <div id="podiumStage" class="podium-stage" aria-label="Animated podium standings"></div>
+            <div class="podium-arena">
+                <div id="podiumStage" class="podium-stage" aria-label="3D podium standings"></div>
+            </div>
         </section>
 
-        <!-- BOTTOM: POINT LOGS -->
+        <!-- BOTTOM: POINT LOGS + SYNC -->
         <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
@@ -251,7 +282,11 @@
                         <button type="button" class="filter-pill" data-type="BONUS">Bonus</button>
                     </div>
                     <input id="logSearch" type="search" placeholder="Filter team, CP, player..."
-                        class="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-1.5 text-xs mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-400">
+                        class="w-full sm:w-52 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-1.5 text-xs mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-400">
+                    <button id="syncBtn" type="button"
+                        class="display text-[10px] font-extrabold tracking-[.12em] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer shrink-0">
+                        SYNC
+                    </button>
                 </div>
             </div>
 
@@ -270,10 +305,10 @@
         const CHECKPOINTS = ['CP1', 'CP2', 'CP3'];
         const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
         const TEAM_META = {
-            tiger: { name: 'TIGER', accent: '#dc2626' },
-            cobra: { name: 'COBRA', accent: '#2563eb' },
+            tiger:     { name: 'TIGER',     accent: '#dc2626' },
+            cobra:     { name: 'COBRA',     accent: '#2563eb' },
             crocodile: { name: 'CROCODILE', accent: '#059669' },
-            leopard: { name: 'LEOPARD', accent: '#d97706' }
+            leopard:   { name: 'LEOPARD',   accent: '#d97706' }
         };
 
         let standings = [];
@@ -300,12 +335,6 @@
         function writeSnapshot(payload) {
             try {
                 localStorage.setItem(FINAL_SNAPSHOT_KEY, JSON.stringify(payload));
-            } catch (_) { }
-        }
-
-        function clearSnapshot() {
-            try {
-                localStorage.removeItem(FINAL_SNAPSHOT_KEY);
             } catch (_) { }
         }
 
@@ -439,19 +468,19 @@
                 banner.classList.remove('show');
             }
 
-            // Podium visual order: #2, #1, #3, #4
+            // Visual order: #2, #1, #3, #4
             const visualSlots = [1, 0, 2, 3].map(i => standings[i]).filter(Boolean);
             const scores = standings.map(s => s.totalPoints);
             const minScore = Math.min(0, ...scores);
             const maxScore = Math.max(1, ...scores);
             const span = Math.max(1, maxScore - minScore);
-            const rankMaxHeight = { 1: 245, 2: 195, 3: 155, 4: 120 };
+            const rankMaxHeight = { 1: 245, 2: 198, 3: 162, 4: 138 };
             const overtakenTeams = new Set(overtakes.map(o => o.team));
 
             stage.innerHTML = visualSlots.map(row => {
                 const meta = TEAM_META[row.team];
                 const norm = (row.totalPoints - minScore) / span;
-                const heightPx = Math.max(92, Math.round((0.35 + 0.65 * norm) * (rankMaxHeight[row.rank] || 150)));
+                const heightPx = Math.max(116, Math.round((0.42 + 0.58 * norm) * (rankMaxHeight[row.rank] || 150)));
                 const isLeader = row.rank === 1;
                 const isOvertake = overtakenTeams.has(row.team);
 
@@ -460,14 +489,14 @@
                         <div class="display text-[11px] font-black tracking-widest text-slate-700">
                             ${isLeader ? '👑 #1' : `#${row.rank}`}
                         </div>
-                        <div class="podium-step" style="height:${heightPx}px">
-                            <div class="text-center">
-                                <div class="display text-xs sm:text-sm font-black" style="color:${meta.accent}">${meta.name}</div>
-                                <div class="mono text-[10px] text-slate-500 mt-0.5">P ${row.playerPoints} · B ${row.bonusPoints}</div>
+                        <div class="podium-block" style="height:${heightPx}px">
+                            <div class="text-center min-w-0 w-full">
+                                <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
+                                <div class="mono text-[10px] text-slate-500 mt-0.5 truncate">P ${row.playerPoints} · B ${row.bonusPoints}</div>
                             </div>
                             <div class="text-center">
-                                <div class="display text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">${row.totalPoints}</div>
-                                <div class="mono text-[9px] tracking-[.16em] text-slate-400">PTS</div>
+                                <div class="display text-xl sm:text-3xl font-black text-slate-900 tabular-nums leading-none">${row.totalPoints}</div>
+                                <div class="mono text-[9px] tracking-[.16em] text-slate-400 mt-1">PTS</div>
                             </div>
                         </div>
                     </div>
@@ -520,19 +549,6 @@
             }).join('');
         }
 
-        function setFinalizedUI(finalized, savedAt = '') {
-            isFinalized = finalized;
-            const badge = document.getElementById('lockStatusBadge');
-            if (finalized) {
-                badge.textContent = savedAt ? `FINAL LOCKED · ${savedAt}` : 'FINAL LOCKED';
-                badge.className = 'mono text-[10px] font-semibold tracking-[.14em] px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
-                if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-            } else {
-                badge.textContent = 'LIVE POLLING';
-                badge.className = 'mono text-[10px] font-semibold tracking-[.14em] px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
-            }
-        }
-
         async function syncFromBackend(force = false) {
             if (isFinalized && !force) return;
 
@@ -566,11 +582,9 @@
                 renderLogs();
 
                 if (allFinished) {
-                    const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    writeSnapshot({ standings, logs, savedAt });
-                    setFinalizedUI(true, savedAt);
-                } else {
-                    setFinalizedUI(false);
+                    isFinalized = true;
+                    writeSnapshot({ standings, logs, savedAt: new Date().toISOString() });
+                    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
                 }
             } catch (_) {
                 if (!standings.length) {
@@ -602,20 +616,14 @@
 
         document.getElementById('syncBtn').addEventListener('click', () => syncFromBackend(true));
 
-        document.getElementById('clearCacheBtn').addEventListener('click', () => {
-            clearSnapshot();
-            setFinalizedUI(false);
-            syncFromBackend(true);
-        });
-
         const cached = readSnapshot();
         if (cached) {
             standings = cached.standings;
             logs = cached.logs;
             previousRanks = Object.fromEntries(standings.map(s => [s.team, s.rank]));
+            isFinalized = true;
             renderPodium();
             renderLogs();
-            setFinalizedUI(true, cached.savedAt || 'CACHED');
         } else {
             syncFromBackend(true);
             pollTimer = setInterval(() => {
