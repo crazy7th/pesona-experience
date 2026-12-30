@@ -311,11 +311,6 @@
             justify-content: space-between;
         }
 
-        .stat-tile.is-pts {
-            border-color: rgba(255, 225, 185, .48);
-            background: rgba(0, 0, 0, .42);
-        }
-
         /* LOGS */
         .panel {
             border-radius: 24px;
@@ -357,8 +352,6 @@
             font-weight: 600;
             letter-spacing: .08em;
             background: rgba(0, 0, 0, .28);
-            /* border: 1px solid rgba(255, 255, 255, 1);
-            color: rgba(255, 255, 255, 1); */
             border: 1px solid rgba(52, 211, 153, .42);
             color: #6ee7b7;
         }
@@ -374,6 +367,7 @@
             border-color: rgba(248, 113, 113, .42);
             color: #fca5a5;
         }
+
         .log-cell.is-pass.bg-transparent {
             background: transparent;
         }
@@ -497,7 +491,7 @@
     <div id="toast" role="status"></div>
 
     <!-- SCREEN 1: SCAN / INPUT -->
-    <section id="lookupScreen" class="screen active justify-center">
+    <section id="lookupScreen" class="screen justify-center">
         <div class="w-full max-w-md flex flex-col items-center text-center">
             <div class="eyebrow">Spirit of The Warrior</div>
             <h1 class="display text-3xl sm:text-4xl font-black glow mt-1.5">WARRIOR PORTAL</h1>
@@ -554,14 +548,14 @@
                         <div class="text-[9.5px] mono tracking-[.3em] text-white/55 uppercase">WARRIOR</div>
                         <h2 id="playerName"
                             class="display text-3xl sm:text-4xl font-black text-white mt-1 break-words leading-tight">
-                            PLAYER NAME
+                            LOADING...
                         </h2>
                         <div
                             class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/35 border border-white/20">
                             <span class="w-2 h-2 rounded-full bg-[var(--accent)]"></span>
                             <span id="teamName"
                                 class="display text-xs font-extrabold tracking-[.16em] text-[var(--accent)]">
-                                TIGER
+                                SYNCING
                             </span>
                         </div>
                     </div>
@@ -588,7 +582,7 @@
                 </article>
             </div>
 
-            <div class="panel p-4 sm:p-5 flex flex-col gap-3.5">
+            <div class="panel p-4 sm:p-5 flex flex-col gap-3.5 bg-white">
                 <div id="challengeList" class="flex flex-col gap-3"></div>
             </div>
         </div>
@@ -618,6 +612,13 @@
         let scanTimer = null;
         let scanBusy = false;
 
+        function getQueryLookup() {
+            const params = new URLSearchParams(location.search);
+            const playerId = String(params.get('id') || params.get('player_id') || '').trim();
+            const rfidId = String(params.get('rfid') || params.get('rfid_id') || '').replace(/[\s\u0000-\u001F]+/g, '').trim();
+            return { playerId, rfidId };
+        }
+
         function normalizeTeam(raw) {
             return TEAM_ALIASES[String(raw || '').trim().toLowerCase()] || 'tiger';
         }
@@ -641,6 +642,23 @@
         function showScreen(id) {
             ['lookupScreen', 'statsScreen'].forEach(s => $(s).classList.toggle('active', s === id));
             if (id === 'lookupScreen') focusReader();
+        }
+
+        function showLoadingStats(lookup) {
+            $('playerCard').className = 'card tiger';
+            $('playerIdText').textContent = lookup.playerId || lookup.rfidId || '000';
+            $('playerName').textContent = 'LOADING...';
+            $('teamName').textContent = 'SYNCING';
+            $('clearedSummary').textContent = '0/3';
+            $('totalTimeText').textContent = '--:--';
+            $('totalPointsText').textContent = '0';
+            $('challengeList').innerHTML = `
+                <div class="obs-row">
+                    <span class="text-sm text-white/60 mono">Fetching warrior logs...</span>
+                    ${SVG_WAIT}
+                </div>
+            `;
+            showScreen('statsScreen');
         }
 
         function focusReader() {
@@ -773,14 +791,18 @@
             showScreen('statsScreen');
         }
 
-        async function loadPlayerStats({ playerId = '', rfidId = '' }) {
+        async function loadPlayerStats({ playerId = '', rfidId = '', fromInitialQuery = false }) {
             const cleanPid = String(playerId || '').trim();
             const cleanRfid = String(rfidId || '').replace(/[\s\u0000-\u001F]+/g, '').trim();
-            if (!cleanPid && !cleanRfid) return;
+            if (!cleanPid && !cleanRfid) {
+                showScreen('lookupScreen');
+                return;
+            }
 
             scanBusy = true;
             $('lookupBtn').disabled = true;
             $('scanStatus').textContent = 'VERIFYING';
+            if (fromInitialQuery) showLoadingStats({ playerId: cleanPid, rfidId: cleanRfid });
 
             try {
                 let data = null;
@@ -797,6 +819,7 @@
             } catch (err) {
                 $('scanStatus').textContent = 'NOT FOUND';
                 toast(err.message || 'Warrior not found.');
+                if (fromInitialQuery) showScreen('lookupScreen');
                 setTimeout(() => {
                     if ($('lookupScreen').classList.contains('active')) $('scanStatus').textContent = 'READY';
                 }, 2200);
@@ -888,12 +911,13 @@
         window.addEventListener('load', () => {
             resizeCanvas();
             tickEmbers();
-            focusReader();
 
-            const params = new URLSearchParams(location.search);
-            const qId = params.get('id') || params.get('player_id');
-            const qRfid = params.get('rfid') || params.get('rfid_id');
-            if (qId || qRfid) loadPlayerStats({ playerId: qId || '', rfidId: qRfid || '' });
+            const lookup = getQueryLookup();
+            if (lookup.playerId || lookup.rfidId) {
+                loadPlayerStats({ ...lookup, fromInitialQuery: true });
+            } else {
+                showScreen('lookupScreen');
+            }
         });
     </script>
 </body>
