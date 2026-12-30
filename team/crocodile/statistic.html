@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#140603">
+    <title>Spirit of The Warrior · Team Statistics</title>
+
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/manifest.json">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-dark: #140603;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg-dark);
+            color: #fff3e4;
+            font-family: "DM Sans", sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 50% 15%, rgba(168, 56, 18, .34), transparent 55%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 65%),
+                linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        #particles {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+        }
+
+        .eyebrow {
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            letter-spacing: .3em;
+            color: rgba(255, 210, 165, .74);
+            text-transform: uppercase;
+        }
+
+        .glow {
+            text-shadow: 0 0 32px rgba(255, 190, 118, .42), 0 0 70px rgba(217, 83, 30, .24);
+        }
+
+        .wrap {
+            position: relative;
+            z-index: 2;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: clamp(18px, 4vw, 36px) clamp(14px, 3vw, 24px) 64px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            border-radius: 24px;
+            border: 1px solid rgba(255, 190, 118, .22);
+            background: rgba(24, 9, 4, .84);
+            backdrop-filter: blur(12px);
+        }
+
+        .hero-card {
+            border-radius: 26px;
+            padding: clamp(22px, 4.5vw, 34px);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 215, 170, .38);
+            box-shadow: 0 28px 75px rgba(0, 0, 0, .6), 0 0 42px var(--card-glow, rgba(255, 190, 118, .22));
+        }
+
+        .hero-card.tiger {
+            --card-glow: rgba(255, 72, 66, .48);
+            --accent: #ff7373;
+            background: radial-gradient(circle at 85% 15%, rgba(255, 118, 108, .52), transparent 48%), linear-gradient(145deg, #981826 0%, #4e0b14 55%, #240408 100%);
+        }
+
+        .hero-card.cobra {
+            --card-glow: rgba(56, 152, 255, .48);
+            --accent: #56beff;
+            background: radial-gradient(circle at 85% 15%, rgba(105, 190, 255, .5), transparent 48%), linear-gradient(145deg, #11478f 0%, #09244d 55%, #041024 100%);
+        }
+
+        .hero-card.leopard {
+            --card-glow: rgba(255, 204, 51, .46);
+            --accent: #ffdc52;
+            background: radial-gradient(circle at 85% 15%, rgba(255, 224, 110, .48), transparent 48%), linear-gradient(145deg, #87620e 0%, #453106 55%, #1f1502 100%);
+        }
+
+        .hero-card.crocodile {
+            --card-glow: rgba(34, 218, 138, .46);
+            --accent: #32f5a3;
+            background: radial-gradient(circle at 85% 15%, rgba(90, 240, 175, .48), transparent 48%), linear-gradient(145deg, #106e4d 0%, #073827 55%, #031a12 100%);
+        }
+
+        .metric-tile {
+            min-height: 78px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 225, 185, .26);
+            background: rgba(0, 0, 0, .34);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .cp-block {
+            border-radius: 18px;
+            border: 1px solid rgba(255, 190, 118, .18);
+            background: rgba(34, 12, 5, .76);
+            overflow: hidden;
+        }
+
+        .session-row {
+            display: grid;
+            grid-template-columns: 110px repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            align-items: center;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, .28);
+            border: 1px solid rgba(255, 255, 255, .08);
+        }
+
+        .pill-pass {
+            background: rgba(16, 185, 129, .16);
+            border: 1px solid rgba(52, 211, 153, .4);
+            color: #6ee7b7;
+        }
+
+        .pill-fail {
+            background: rgba(239, 68, 68, .16);
+            border: 1px solid rgba(248, 113, 113, .4);
+            color: #fca5a5;
+        }
+
+        .pill-bonus {
+            background: rgba(255, 190, 118, .16);
+            border: 1px solid rgba(255, 190, 118, .42);
+            color: #ffdfa8;
+        }
+
+        .btn-action {
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 190, 118, .35);
+            background: rgba(28, 10, 5, .82);
+            color: #fff1df;
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .btn-action:hover {
+            border-color: #ffbe76;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            max-width: min(92vw, 460px);
+            padding: 11px 18px;
+            border-radius: 12px;
+            background: rgba(65, 16, 10, .96);
+            border: 1px solid rgba(255, 140, 110, .48);
+            color: #ffe8e0;
+            font-size: 12px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity .22s ease;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 640px) {
+            .session-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="particles"></canvas>
+    <div id="toast" role="status"></div>
+
+    <main class="wrap">
+        <header class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <div class="eyebrow">Spirit of The Warrior</div>
+                <h1 class="display text-2xl sm:text-4xl font-black glow mt-1">TEAM STATISTICS</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="demoBtn" type="button" class="btn-action">Demo</button>
+                <button id="syncBtn" type="button" class="btn-action">Sync</button>
+            </div>
+        </header>
+
+        <!-- HERO SUMMARY -->
+        <section id="heroCard" class="hero-card cobra">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <div class="eyebrow text-white/70">FACTION STANDING</div>
+                    <h2 id="heroTeamName" class="display text-3xl sm:text-5xl font-black text-white mt-1">COBRA</h2>
+                </div>
+                <div class="px-4 py-2 rounded-2xl bg-black/35 border border-white/25 text-right">
+                    <div class="text-[9px] mono tracking-[.22em] text-white/60">RANK</div>
+                    <div id="heroRank" class="display text-2xl sm:text-3xl font-black text-[var(--accent)]">#1</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+                <div class="metric-tile">
+                    <span class="text-[9.5px] mono tracking-[.22em] text-white/60">TOTAL POINTS</span>
+                    <span id="heroPoints"
+                        class="display text-2xl sm:text-3xl font-black text-white tabular-nums">0</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="text-[9.5px] mono tracking-[.22em] text-white/60">TOTAL TIME</span>
+                    <span id="heroTime" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">--:--</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="text-[9.5px] mono tracking-[.22em] text-white/60">PASS / FAIL</span>
+                    <span id="heroPassFail" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">0 /
+                        0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHALLENGE SUMMARY -->
+        <section class="panel p-4 sm:p-6 flex flex-col gap-4">
+            <div class="flex items-baseline justify-between gap-2">
+                <div>
+                    <div class="eyebrow">BREAKDOWN</div>
+                    <h3 class="display text-lg sm:text-xl font-bold text-white mt-0.5">SUMMARY CHALLENGE</h3>
+                </div>
+                <span class="mono text-[11px] text-white/55">FINISH · TIME · POINTS</span>
+            </div>
+            <div id="challengeSummary" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </section>
+
+        <!-- LOGS POINT -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="panel lg:col-span-7 p-4 sm:p-6 flex flex-col gap-3.5">
+                <div class="flex items-baseline justify-between gap-2">
+                    <div>
+                        <div class="eyebrow">PLAYER RUNS</div>
+                        <h3 class="display text-base sm:text-lg font-bold text-white mt-0.5">POINT LOGS</h3>
+                    </div>
+                    <span id="playerLogCount" class="mono text-xs text-[#ffbe76]">0 ENTRIES</span>
+                </div>
+                <div id="playerLogs" class="flex flex-col gap-2"></div>
+            </div>
+
+            <div class="panel lg:col-span-5 p-4 sm:p-6 flex flex-col gap-3.5">
+                <div class="flex items-baseline justify-between gap-2">
+                    <div>
+                        <div class="eyebrow">SOURCE</div>
+                        <h3 class="display text-base sm:text-lg font-bold text-white mt-0.5">BONUS POINTS</h3>
+                    </div>
+                    <span id="bonusTotal" class="mono text-xs text-[#ffbe76]">+0 PTS</span>
+                </div>
+                <div id="bonusLogs" class="flex flex-col gap-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const $ = id => document.getElementById(id);
+
+        const TEAMS = ['tiger', 'cobra', 'crocodile', 'leopard'];
+        const CHALLENGES = [
+            { code: 'CP1', title: 'CHALLENGE-1', theme: 'POWER' },
+            { code: 'CP2', title: 'CHALLENGE-2', theme: 'TRUST' },
+            { code: 'CP3', title: 'CHALLENGE-3', theme: 'RESPECT' }
+        ];
+        const SESSIONS = ['S1', 'S2'];
+
+        const TEAM_ALIASES = {
+            tiger: 'tiger', merah: 'tiger', red: 'tiger',
+            cobra: 'cobra', biru: 'cobra', blue: 'cobra',
+            crocodile: 'crocodile', hijau: 'crocodile', green: 'crocodile',
+            leopard: 'leopard', kuning: 'leopard', yellow: 'leopard'
+        };
+
+        function normalizeTeam(raw) {
+            const k = String(raw || '').trim().toLowerCase();
+            return TEAM_ALIASES[k] || '';
+        }
+
+        function detectTeamFromLocation() {
+            // Contoh: /team/cobra/statistic.html
+            const segments = window.location.pathname.toLowerCase().split('/').filter(Boolean);
+            const teamIdx = segments.indexOf('team');
+            if (teamIdx !== -1 && segments[teamIdx + 1]) {
+                const fromPath = normalizeTeam(segments[teamIdx + 1]);
+                if (fromPath) return fromPath;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const fromQuery = normalizeTeam(params.get('team'));
+            if (fromQuery) return fromQuery;
+
+            if (window.TEAM_SLUG) {
+                const fromGlobal = normalizeTeam(window.TEAM_SLUG);
+                if (fromGlobal) return fromGlobal;
+            }
+
+            return 'tiger';
+        }
+
+        let activeTeam = detectTeamFromLocation();
+        let dataset = buildDemoDataset();
+
+        function formatDuration(sec) {
+            if (sec === null || sec === undefined || sec === '' || !Number.isFinite(Number(sec))) return '--:--';
+            const total = Math.max(0, Math.floor(Number(sec)));
+            const m = Math.floor(total / 60);
+            const s = total % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function toast(msg) {
+            const el = $('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toast.t);
+            toast.t = setTimeout(() => el.classList.remove('show'), 3600);
+        }
+
+        async function api(action, payload = {}) {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action, ...payload })
+            });
+            const json = await res.json();
+            if (!res.ok || !json || json.success !== true) {
+                throw new Error((json && json.error) || 'Failed to load data.');
+            }
+            return json.data;
+        }
+
+        function emptyTeamsMap() {
+            const map = {};
+            TEAMS.forEach((team, i) => {
+                map[team] = {
+                    team,
+                    rank: i + 1,
+                    totalPoints: 0,
+                    totalTimeSec: 0,
+                    passCount: 0,
+                    failCount: 0,
+                    bonusPoints: 0,
+                    results: [],
+                    bonuses: []
+                };
+            });
+            return map;
+        }
+
+        function buildDemoDataset() {
+            const map = emptyTeamsMap();
+            map.cobra = {
+                team: 'cobra', rank: 1, totalPoints: 220, totalTimeSec: 910, passCount: 3, failCount: 0, bonusPoints: 70,
+                results: [
+                    { playerId: '20', playerName: 'Gino', session: 'S1', checkpoint: 'CP1', status: 'PASS', durationSec: 254, points: 50 },
+                    { playerId: '21', playerName: 'Tara', session: 'S1', checkpoint: 'CP2', status: 'PASS', durationSec: 312, points: 50 },
+                    { playerId: '22', playerName: 'Dito', session: 'S2', checkpoint: 'CP1', status: 'PASS', durationSec: 344, points: 50 }
+                ],
+                bonuses: [{ source: 'WIN_CP_BONUS', label: 'Winner S1 · CP1', points: 70 }]
+            };
+            map.tiger = {
+                team: 'tiger', rank: 2, totalPoints: 150, totalTimeSec: 845, passCount: 3, failCount: 1, bonusPoints: 0,
+                results: [
+                    { playerId: '57', playerName: 'Ekky Patria', session: 'S1', checkpoint: 'CP1', status: 'PASS', durationSec: 225, points: 50 },
+                    { playerId: '31', playerName: 'Nadia', session: 'S2', checkpoint: 'CP1', status: 'FAIL', durationSec: 430, points: -50 }
+                ],
+                bonuses: []
+            };
+            map.crocodile = { team: 'crocodile', rank: 3, totalPoints: 100, totalTimeSec: 980, passCount: 2, failCount: 0, bonusPoints: 0, results: [], bonuses: [] };
+            map.leopard = { team: 'leopard', rank: 4, totalPoints: 50, totalTimeSec: 610, passCount: 1, failCount: 0, bonusPoints: 0, results: [], bonuses: [] };
+            return map;
+        }
+
+        async function loadFromApi() {
+            $('syncBtn').disabled = true;
+            try {
+                const lb = await api('getLeaderboard');
+                const map = emptyTeamsMap();
+
+                (lb.leaderboard || []).forEach(item => {
+                    const t = normalizeTeam(item.team);
+                    if (!t) return;
+                    map[t].rank = Number(item.rank) || map[t].rank;
+                    map[t].totalPoints = Number(item.totalPoints ?? item.total_points ?? 0) || 0;
+                    map[t].totalTimeSec = Number(item.totalTimeSec ?? item.total_time_sec ?? 0) || 0;
+                    map[t].passCount = Number(item.passCount ?? item.pass_count ?? 0) || 0;
+                    map[t].failCount = Number(item.failCount ?? item.fail_count ?? 0) || 0;
+                    map[t].bonusPoints = Number(item.bonusPoints ?? item.bonus_points ?? 0) || 0;
+                });
+
+                try {
+                    const statusRes = await api('getCompetitionStatus', {});
+                    const rows = Array.isArray(statusRes.results) ? statusRes.results : [];
+                    rows.forEach(r => {
+                        const t = normalizeTeam(r.team);
+                        if (!t) return;
+                        const st = String(r.status || '').toUpperCase();
+                        if (st === 'PASS' || st === 'FAIL') {
+                            map[t].results.push({
+                                playerId: String(r.playerId || '').trim(),
+                                playerName: String(r.playerName || 'Warrior').trim(),
+                                session: String(r.session || 'S1').toUpperCase(),
+                                checkpoint: String(r.checkpoint || 'CP1').toUpperCase(),
+                                status: st,
+                                durationSec: r.durationSec === null ? null : Number(r.durationSec),
+                                points: Number(r.points || 0)
+                            });
+                        }
+                    });
+                } catch (_) { }
+
+                TEAMS.forEach(t => {
+                    if (map[t].bonusPoints > 0 && map[t].bonuses.length === 0) {
+                        map[t].bonuses.push({
+                            source: 'WIN_CP_BONUS',
+                            label: 'Checkpoint Winner Bonus',
+                            points: map[t].bonusPoints
+                        });
+                    }
+                });
+
+                dataset = map;
+                renderTeam(activeTeam);
+            } catch (err) {
+                toast(err.message || 'Using demo data.');
+                renderTeam(activeTeam);
+            } finally {
+                $('syncBtn').disabled = false;
+            }
+        }
+
+        function renderTeam(teamKey) {
+            activeTeam = normalizeTeam(teamKey) || 'tiger';
+            document.title = `Spirit of The Warrior · ${activeTeam.toUpperCase()} Statistics`;
+
+            const info = dataset[activeTeam] || emptyTeamsMap()[activeTeam];
+
+            $('heroCard').className = 'hero-card ' + activeTeam;
+            $('heroTeamName').textContent = activeTeam.toUpperCase();
+            $('heroRank').textContent = `#${info.rank || '-'}`;
+            $('heroPoints').textContent = Number(info.totalPoints || 0).toLocaleString('en-US');
+            $('heroTime').textContent = formatDuration(info.totalTimeSec);
+            $('heroPassFail').textContent = `${info.passCount || 0} / ${info.failCount || 0}`;
+
+            $('challengeSummary').innerHTML = CHALLENGES.map(cp => {
+                const sessHtml = SESSIONS.map(sess => {
+                    const rows = (info.results || []).filter(r => r.checkpoint === cp.code && r.session === sess);
+                    const finishCount = rows.filter(r => r.status === 'PASS').length;
+                    const totalTime = rows.reduce((acc, r) => acc + (Number.isFinite(Number(r.durationSec)) ? Number(r.durationSec) : 0), 0);
+                    const totalPts = rows.reduce((acc, r) => acc + (Number(r.points) || 0), 0);
+                    const ptsText = totalPts > 0 ? `+${totalPts}` : `${totalPts}`;
+
+                    return `
+                        <div class="session-row">
+                            <span class="mono text-xs font-bold text-[#ffbe76]">${sess === 'S1' ? 'Session-1' : 'Session-2'}</span>
+                            <span class="mono text-xs text-white tabular-nums">${finishCount} finish</span>
+                            <span class="mono text-xs text-white/80 tabular-nums">${formatDuration(totalTime)}</span>
+                            <span class="mono text-xs font-bold ${totalPts >= 0 ? 'text-emerald-300' : 'text-rose-300'} tabular-nums text-right">${ptsText} pts</span>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <article class="cp-block p-4 flex flex-col gap-3">
+                        <div>
+                            <div class="display text-sm font-extrabold text-white">${cp.title}</div>
+                            <div class="mono text-[10px] tracking-[.2em] text-[#ffbe76]">${cp.theme}</div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            ${sessHtml}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            const logs = info.results || [];
+            $('playerLogCount').textContent = `${logs.length} ENTRIES`;
+            $('playerLogs').innerHTML = logs.length
+                ? logs.map(r => {
+                    const isPass = r.status === 'PASS';
+                    const badgeClass = isPass ? 'pill-pass' : 'pill-fail';
+                    const ptsText = r.points > 0 ? `+${r.points}` : `${r.points}`;
+                    return `
+                        <div class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/10">
+                            <div class="min-w-0 flex items-center gap-2.5">
+                                <span class="mono text-xs font-bold text-[#ffbe76]">${r.playerId || '-'}</span>
+                                <span class="text-sm font-medium text-white truncate">${r.playerName}</span>
+                                <span class="mono text-[10px] px-2 py-0.5 rounded-full ${badgeClass}">${r.status}</span>
+                            </div>
+                            <div class="flex items-center gap-3 mono text-xs tabular-nums shrink-0">
+                                <span class="text-white/70">${formatDuration(r.durationSec)}</span>
+                                <span class="font-bold ${isPass ? 'text-emerald-300' : 'text-rose-300'}">${ptsText} pts</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('')
+                : `<div class="text-xs mono text-white/45 py-4 text-center">No run logs yet.</div>`;
+
+            const bonuses = info.bonuses || [];
+            const bonusSum = bonuses.reduce((acc, b) => acc + (Number(b.points) || 0), 0);
+            $('bonusTotal').textContent = `+${bonusSum} PTS`;
+            $('bonusLogs').innerHTML = bonuses.length
+                ? bonuses.map(b => `
+                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/10">
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium text-white truncate">${b.label || b.source}</div>
+                            <div class="mono text-[10px] text-white/50">${b.source}</div>
+                        </div>
+                        <span class="mono text-xs font-bold px-2.5 py-1 rounded-full pill-bonus tabular-nums shrink-0">+${b.points} pts</span>
+                    </div>
+                `).join('')
+                : `<div class="text-xs mono text-white/45 py-4 text-center">No bonus points yet.</div>`;
+        }
+
+        $('syncBtn').addEventListener('click', loadFromApi);
+        $('demoBtn').addEventListener('click', () => {
+            dataset = buildDemoDataset();
+            renderTeam(activeTeam);
+            toast(`Loaded demo for ${activeTeam.toUpperCase()}.`);
+        });
+
+        const canvas = $('particles'), ctx = canvas.getContext('2d');
+        let embers = [];
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = innerWidth * dpr;
+            canvas.height = innerHeight * dpr;
+            canvas.style.width = innerWidth + 'px';
+            canvas.style.height = innerHeight + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            embers = Array.from({ length: 42 }, () => ({
+                x: Math.random() * innerWidth,
+                y: Math.random() * innerHeight,
+                vy: -(Math.random() * .35 + .1),
+                r: Math.random() * 1.6 + .5,
+                a: Math.random() * .45 + .12
+            }));
+        }
+        function tickEmbers() {
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+            for (const p of embers) {
+                p.y += p.vy;
+                if (p.y < -8) { p.y = innerHeight + 8; p.x = Math.random() * innerWidth; }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 190, 118, ${p.a})`;
+                ctx.fill();
+            }
+            requestAnimationFrame(tickEmbers);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('load', () => {
+            resizeCanvas();
+            tickEmbers();
+            renderTeam(activeTeam);
+            loadFromApi();
+        });
+    </script>
+</body>
+
+</html>
