@@ -327,6 +327,8 @@
         let announcedWinners = new Set();
         let popupTimer = null;
         let activeFetchId = 0;
+        let pollTimer = null;
+        let clockTimer = null;
 
         function getSessionCode() { return `S${viewBatch}`; }
         function getCheckpointCode() { return `CP${viewCp}`; }
@@ -347,6 +349,55 @@
                 textEl.innerHTML = text.replace(highlightTarget, `<span class="spotlight-team">${highlightTarget}</span>`);
             } else {
                 textEl.textContent = text;
+            }
+        }
+
+        function stopTimers() {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+        }
+
+        function startTimersIfRunning() {
+            const current = statusCache[getTabKey()];
+            const st = String((current && current.status) || '').toUpperCase();
+
+            if (st === 'RUNNING') {
+                if (!pollTimer) {
+                    pollTimer = setInterval(() => {
+                        if (document.hidden) return;
+                        syncActiveTab(false);
+                    }, POLL_MS);
+                }
+                if (!clockTimer) {
+                    clockTimer = setInterval(() => {
+                        updateElapsedClock();
+                        renderArena();
+                    }, 1000);
+                }
+            } else {
+                stopTimers();
+            }
+        }
+
+        function finalizeLocalCompetitionState(key) {
+            const entry = statusCache[key];
+            if (!entry) return;
+
+            entry.status = 'FINISHED';
+            entry.globalStartTime = '';
+            entry.deadlineAt = '';
+
+            if (Array.isArray(entry.results)) {
+                entry.results = entry.results.map(r => {
+                    const st = String(r.status || '').toUpperCase();
+                    if (st === 'ACTIVE' || st === 'RUNNING') {
+                        return Object.assign({}, r, {
+                            status: 'FAIL',
+                            deadlineAt: ''
+                        });
+                    }
+                    return r;
+                });
             }
         }
 
@@ -473,6 +524,7 @@
                 } else {
                     renderArena();
                 }
+                startTimersIfRunning();
             } catch (err) {
                 if (fetchId !== activeFetchId) return;
                 setSpotlight(`SYNC ERROR · ${err.message || 'Gagal memuat data'}`);
@@ -499,6 +551,7 @@
             const hasBackendResults = Array.isArray(cached.results) && cached.results.length > 0;
             const results = hasBackendResults ? cached.results : buildPreviewResults(session, checkpoint);
             const isSessionActive = hasBackendResults && st !== 'NOT_STARTED';
+            const isRunning = st === 'RUNNING';
 
             document.querySelectorAll('[data-batch]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.batch) === viewBatch));
             document.querySelectorAll('[data-cp]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.cp) === viewCp));
@@ -510,9 +563,10 @@
 
             const startBtn = document.getElementById('startBtn');
             const stopBtn = document.getElementById('stopBtn');
-            startBtn.disabled = (st === 'RUNNING' || st === 'FINISHED');
-            startBtn.textContent = st === 'RUNNING' ? 'LIVE' : st === 'FINISHED' ? 'DONE' : '▶ START';
-            stopBtn.disabled = (st !== 'RUNNING');
+            startBtn.disabled = isRunning;
+            startBtn.textContent = isRunning ? 'LIVE' : st === 'FINISHED' ? '▶ RESTART' : '▶ START';
+            stopBtn.disabled = !isRunning;
+            stopBtn.textContent = '■ STOP';
 
             updateElapsedClock();
 
@@ -574,11 +628,11 @@
                         rowClass = 'pass';
                         badge = '<span class="status-badge bg-emerald-500/15 text-emerald-700">CLEAR</span>';
                         timeText = formatMinSec(r.durationSec);
-                    } else if (status === 'FAIL') {
+                    } else if (status === 'FAIL' || (!isRunning && st === 'FINISHED' && status === 'ACTIVE')) {
                         rowClass = 'fail';
                         badge = '<span class="status-badge bg-red-500/25 text-red-200 border border-red-400/40">FAIL</span>';
                         timeText = 'FAIL';
-                    } else if (status === 'ACTIVE') {
+                    } else if (status === 'ACTIVE' && isRunning) {
                         const remSec = r.deadlineAt ? Math.max(0, Math.floor((new Date(r.deadlineAt).getTime() - Date.now()) / 1000)) : 0;
                         const elapsedInTurn = Math.max(0, TURN_LIMIT_SEC - remSec);
                         rowClass = 'running' + (elapsedInTurn >= CRIT_SEC ? ' crit' : elapsedInTurn >= WARN_SEC ? ' warn' : '');
@@ -636,6 +690,7 @@
         document.querySelectorAll('[data-batch]').forEach(btn => {
             btn.addEventListener('click', () => {
                 viewBatch = Number(btn.dataset.batch);
+                stopTimers();
                 renderArena();
                 syncActiveTab(false);
             });
@@ -644,6 +699,7 @@
         document.querySelectorAll('[data-cp]').forEach(btn => {
             btn.addEventListener('click', () => {
                 viewCp = Number(btn.dataset.cp);
+                stopTimers();
                 renderArena();
                 syncActiveTab(false);
             });
@@ -669,10 +725,15 @@
             const btn = document.getElementById('stopBtn');
             const session = getSessionCode();
             const checkpoint = getCheckpointCode();
+            const key = getTabKey(session, checkpoint);
             btn.disabled = true;
             btn.textContent = 'STOPPING...';
             try {
                 await api('stopCompetition', { session, checkpoint });
+                finalizeLocalCompetitionState(key);
+                stopTimers();
+                document.getElementById('timerDisplay').textContent = '00:00';
+                renderArena();
                 await syncActiveTab(true);
             } catch (err) {
                 setSpotlight(`STOP GAGAL · ${err.message || ''}`);
@@ -683,17 +744,16 @@
 
         document.getElementById('syncBtn').addEventListener('click', () => syncActiveTab(true));
 
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stopTimers();
+            } else {
+                startTimersIfRunning();
+            }
+        });
+
         ensureLineupsLoaded().then(() => renderArena());
         syncActiveTab(true);
-
-        setInterval(() => syncActiveTab(false), POLL_MS);
-        setInterval(() => {
-            const current = statusCache[getTabKey()];
-            if (current && String(current.status || '').toUpperCase() === 'RUNNING') {
-                updateElapsedClock();
-                renderArena();
-            }
-        }, 1000);
     </script>
 </body>
 
