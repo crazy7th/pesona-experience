@@ -4,24 +4,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d0e12">
+  <meta name="theme-color" content="#f8fafc">
   <title>Spirit of The Warrior · Team</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
     rel="stylesheet">
 
   <style>
     :root {
-      color-scheme: dark;
-      --bg-dark: #0d0e12;
-      --bg-spot: rgba(212, 168, 52, .16);
-      --bg-low: rgba(92, 68, 16, .18);
-      --accent: #ffdc52;
-      --rank-bg: rgba(0, 0, 0, .34);
+      color-scheme: light;
+      --bg-base: #f8fafc;
+      --ink: #0f172a;
+      --accent: #d97706;
+      --bg-glow: rgba(251, 191, 36, .16);
     }
 
     * {
@@ -32,9 +31,9 @@
     body {
       margin: 0;
       min-height: 100%;
-      background: var(--bg-dark);
-      color: #f8fafc;
-      font-family: "DM Sans", sans-serif;
+      background: var(--bg-base);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", sans-serif;
       overflow-x: hidden;
     }
 
@@ -43,31 +42,30 @@
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(ellipse at 50% 12%, var(--bg-spot), transparent 55%),
-        radial-gradient(ellipse at 50% 100%, var(--bg-low), transparent 65%),
-        linear-gradient(165deg, #0b0c10 0%, #14161c 52%, #090a0d 100%);
+        radial-gradient(ellipse at 50% 0%, var(--bg-glow), transparent 50%),
+        linear-gradient(180deg, #ffffff 0%, #f8fafc 60%, #f1f5f9 100%);
       z-index: 0;
       pointer-events: none;
     }
 
     body.theme-tiger {
-      --bg-spot: rgba(239, 68, 68, .15);
-      --bg-low: rgba(127, 29, 29, .20);
+      --accent: #dc2626;
+      --bg-glow: rgba(248, 113, 113, .14);
     }
 
     body.theme-cobra {
-      --bg-spot: rgba(56, 189, 248, .15);
-      --bg-low: rgba(30, 64, 175, .20);
+      --accent: #2563eb;
+      --bg-glow: rgba(96, 165, 250, .15);
     }
 
     body.theme-crocodile {
-      --bg-spot: rgba(16, 185, 129, .15);
-      --bg-low: rgba(6, 95, 70, .20);
+      --accent: #059669;
+      --bg-glow: rgba(52, 211, 153, .15);
     }
 
     body.theme-leopard {
-      --bg-spot: rgba(250, 204, 21, .16);
-      --bg-low: rgba(133, 77, 14, .22);
+      --accent: #d97706;
+      --bg-glow: rgba(253, 224, 71, .20);
     }
 
     .display {
@@ -79,55 +77,66 @@
       font-family: "DM Mono", monospace;
     }
 
-    .metallic-surface {
+    /* Metallic light hero card */
+    .hero {
       position: relative;
       overflow: hidden;
-      border: 1px solid var(--hero-border, rgba(255, 226, 130, .55));
-      background:
-        linear-gradient(155deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .03) 28%, transparent 50%),
-        radial-gradient(circle at 82% 14%, var(--hero-spot, rgba(255, 224, 110, .42)), transparent 50%),
-        radial-gradient(circle at 14% 92%, var(--hero-low, rgba(161, 116, 18, .38)), transparent 56%),
-        var(--hero-grad, linear-gradient(145deg, #6e5010 0%, #332408 55%, #140f04 100%));
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, .52),
-        0 1px 0 rgba(255, 255, 255, .14) inset;
-    }
-
-    .hero {
       border-radius: 26px;
       padding: clamp(22px, 4vw, 32px);
+      border: 1px solid var(--hero-border, #f5d061);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, .65) 0%, rgba(255, 255, 255, .15) 35%, transparent 60%),
+        radial-gradient(circle at 88% 12%, var(--hero-spot, rgba(255, 251, 235, .85)), transparent 45%),
+        var(--hero-grad, linear-gradient(135deg, #fef08a 0%, #fde047 38%, #facc15 72%, #eab308 100%));
+      box-shadow:
+        0 20px 50px rgba(15, 23, 42, .08),
+        0 1px 0 rgba(255, 255, 255, .85) inset;
     }
 
-    .hero.tiger {
-      --accent: #ff7373;
-      --hero-border: rgba(255, 164, 156, .58);
-      --hero-spot: rgba(255, 118, 108, .44);
-      --hero-low: rgba(153, 27, 27, .42);
-      --hero-grad: linear-gradient(145deg, #6e1722 0%, #330b12 55%, #140508 100%);
-    }
-
-    .hero.cobra {
-      --accent: #56beff;
-      --hero-border: rgba(145, 208, 255, .58);
-      --hero-spot: rgba(105, 190, 255, .44);
-      --hero-low: rgba(30, 64, 175, .42);
-      --hero-grad: linear-gradient(145deg, #133f7a 0%, #0b2042 55%, #060d1c 100%);
-    }
-
-    .hero.crocodile {
-      --accent: #32f5a3;
-      --hero-border: rgba(130, 242, 192, .56);
-      --hero-spot: rgba(90, 240, 175, .42);
-      --hero-low: rgba(6, 95, 70, .42);
-      --hero-grad: linear-gradient(145deg, #115c43 0%, #092c22 55%, #05130f 100%);
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(120deg, transparent 38%, rgba(255, 255, 255, .45) 50%, transparent 62%);
+      transform: translateX(-50%) rotate(12deg);
+      pointer-events: none;
+      z-index: 1;
     }
 
     .hero.leopard {
-      --accent: #ffdc52;
-      --hero-border: rgba(255, 226, 130, .62);
-      --hero-spot: rgba(255, 224, 110, .45);
-      --hero-low: rgba(161, 116, 18, .42);
-      --hero-grad: linear-gradient(145deg, #745512 0%, #362709 55%, #141005 100%);
+      --hero-border: #eab308;
+      --hero-spot: rgba(255, 253, 240, .85);
+      --hero-grad: linear-gradient(135deg, #fef9c3 0%, #fef08a 34%, #fde047 68%, #f5c518 100%);
+      --hero-ink: #422006;
+      --hero-sub: rgba(66, 32, 6, .65);
+      --rank-bg: rgba(255, 255, 255, .68);
+    }
+
+    .hero.tiger {
+      --hero-border: #fca5a5;
+      --hero-spot: rgba(255, 241, 242, .85);
+      --hero-grad: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 40%, #fda4af 78%, #fb7185 100%);
+      --hero-ink: #4c0519;
+      --hero-sub: rgba(76, 5, 25, .62);
+      --rank-bg: rgba(255, 255, 255, .72);
+    }
+
+    .hero.cobra {
+      --hero-border: #93c5fd;
+      --hero-spot: rgba(239, 246, 255, .88);
+      --hero-grad: linear-gradient(135deg, #eff6ff 0%, #dbeafe 40%, #bfdbfe 78%, #93c5fd 100%);
+      --hero-ink: #172554;
+      --hero-sub: rgba(23, 37, 84, .62);
+      --rank-bg: rgba(255, 255, 255, .74);
+    }
+
+    .hero.crocodile {
+      --hero-border: #6ee7b7;
+      --hero-spot: rgba(236, 253, 245, .88);
+      --hero-grad: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 40%, #a7f3d0 78%, #6ee7b7 100%);
+      --hero-ink: #022c22;
+      --hero-sub: rgba(2, 44, 34, .62);
+      --rank-bg: rgba(255, 255, 255, .74);
     }
 
     .hero-inner {
@@ -135,58 +144,49 @@
       z-index: 2;
     }
 
+    .hero-title {
+      color: var(--hero-ink);
+    }
+
+    .hero-label {
+      color: var(--hero-sub);
+    }
+
+    .rank-box {
+      background: var(--rank-bg);
+      border: 1px solid rgba(255, 255, 255, .85);
+      backdrop-filter: blur(8px);
+    }
+
     .stat-box {
       border-radius: 16px;
       padding: 12px 16px;
-      border: 1px solid rgba(255, 255, 255, .14);
-      background: rgba(10, 12, 16, .48);
+      border: 1px solid rgba(255, 255, 255, .8);
+      background: rgba(255, 255, 255, .64);
       backdrop-filter: blur(8px);
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
 
+    /* Clean white shortcut cards */
     .shortcut-tile {
       border-radius: 20px;
       padding: 20px 22px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, .08);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, .05);
       text-decoration: none;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: transform .16s ease, box-shadow .16s ease;
+      gap: 6px;
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
     }
 
     .shortcut-tile:hover {
       transform: translateY(-2px);
-      box-shadow: 0 24px 56px rgba(0, 0, 0, .58);
-    }
-
-    .panel-card {
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, .10);
-      background: rgba(17, 20, 27, .78);
-      backdrop-filter: blur(12px);
-      padding: 18px 20px;
-    }
-
-    .session-pill {
-      font-family: "Orbitron", sans-serif;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .14em;
-      padding: 5px 10px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, .14);
-      color: rgba(255, 255, 255, .62);
-      background: rgba(255, 255, 255, .04);
-      cursor: pointer;
-    }
-
-    .session-pill.active {
-      color: #0b0c10;
-      background: var(--accent);
       border-color: var(--accent);
+      box-shadow: 0 16px 34px rgba(15, 23, 42, .08);
     }
   </style>
 </head>
@@ -194,17 +194,16 @@
 <body class="theme-leopard">
   <main class="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-5">
     <!-- TEAM HERO -->
-    <section id="heroCard" class="hero metallic-surface leopard">
+    <section id="heroCard" class="hero leopard">
       <div class="hero-inner flex items-start justify-between gap-4">
         <div class="flex flex-col">
-          <span class="mono text-[11px] uppercase tracking-[.28em] text-white/65">Team</span>
-          <h1 id="heroTeamName" class="display text-3xl sm:text-5xl font-black tracking-[.08em] text-white mt-1">
+          <span class="hero-label mono text-[11px] uppercase tracking-[.28em]">Team</span>
+          <h1 id="heroTeamName" class="hero-title display text-3xl sm:text-5xl font-black tracking-[.08em] mt-1">
             LEOPARD
           </h1>
         </div>
-        <div class="px-4 py-2.5 rounded-2xl border border-white/20 text-center min-w-[84px]"
-          style="background: var(--rank-bg)">
-          <div class="mono text-[10px] uppercase tracking-[.22em] text-white/60">Rank</div>
+        <div class="rank-box px-4 py-2.5 rounded-2xl text-center min-w-[84px]">
+          <div class="hero-label mono text-[10px] uppercase tracking-[.22em]">Rank</div>
           <div id="heroRank" class="display text-2xl sm:text-3xl font-black" style="color: var(--accent)">—
           </div>
         </div>
@@ -212,70 +211,42 @@
 
       <div class="hero-inner grid grid-cols-3 gap-3 mt-6">
         <div class="stat-box">
-          <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Points</span>
-          <span id="heroPoints" class="display text-2xl sm:text-3xl font-black text-white tabular-nums">—</span>
+          <span class="hero-label mono text-[10px] uppercase tracking-[.18em]">Points</span>
+          <span id="heroPoints" class="hero-title display text-2xl sm:text-3xl font-black tabular-nums">—</span>
         </div>
         <div class="stat-box">
-          <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Time</span>
-          <span id="heroTime" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">--:--</span>
+          <span class="hero-label mono text-[10px] uppercase tracking-[.18em]">Time</span>
+          <span id="heroTime" class="hero-title mono text-xl sm:text-2xl font-bold tabular-nums">--:--</span>
         </div>
         <div class="stat-box">
-          <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Clear</span>
-          <span id="heroClear" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">—</span>
+          <span class="hero-label mono text-[10px] uppercase tracking-[.18em]">Clear</span>
+          <span id="heroClear" class="hero-title mono text-xl sm:text-2xl font-bold tabular-nums">—</span>
         </div>
       </div>
     </section>
 
     <!-- 3 SHORTCUTS -->
     <nav aria-label="Team shortcuts" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-      <a id="linkList" href="../list.html" class="shortcut-tile metallic-surface">
-        <div class="hero-inner flex flex-col gap-1">
-          <span class="mono text-[10px] uppercase tracking-[.24em] text-white/65">Roster</span>
-          <span class="display text-lg font-extrabold text-white">Team List</span>
-        </div>
+      <a id="linkList" href="../list.html" class="shortcut-tile">
+        <span class="mono text-[10px] uppercase tracking-[.22em] text-slate-400">Roster</span>
+        <span class="display text-lg font-extrabold text-slate-900">Team List</span>
       </a>
 
-      <a id="linkManage" href="../manage.html" class="shortcut-tile metallic-surface">
-        <div class="hero-inner flex flex-col gap-1">
-          <span class="mono text-[10px] uppercase tracking-[.24em] text-white/65">Lineup</span>
-          <span class="display text-lg font-extrabold text-white">Team Management</span>
-        </div>
+      <a id="linkManage" href="../manage.html" class="shortcut-tile">
+        <span class="mono text-[10px] uppercase tracking-[.22em] text-slate-400">Lineup</span>
+        <span class="display text-lg font-extrabold text-slate-900">Team Management</span>
       </a>
 
-      <a id="linkStatistic" href="../statistic.html" class="shortcut-tile metallic-surface">
-        <div class="hero-inner flex flex-col gap-1">
-          <span class="mono text-[10px] uppercase tracking-[.24em] text-white/65">Standings</span>
-          <span class="display text-lg font-extrabold text-white">Team Statistic</span>
-        </div>
+      <a id="linkStatistic" href="../statistic.html" class="shortcut-tile">
+        <span class="mono text-[10px] uppercase tracking-[.22em] text-slate-400">Standings</span>
+        <span class="display text-lg font-extrabold text-slate-900">Team Statistic</span>
       </a>
     </nav>
-
-    <!-- LINEUP PREVIEW -->
-    <section class="panel-card flex flex-col gap-3.5">
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <div class="mono text-[10px] uppercase tracking-[.24em] text-white/50">Queue Preview</div>
-          <h2 class="display text-sm sm:text-base font-extrabold text-white mt-0.5">Session Lineup</h2>
-        </div>
-        <div class="flex items-center gap-1.5" role="tablist" aria-label="Session">
-          <button type="button" class="session-pill active" data-session="S1">S1</button>
-          <button type="button" class="session-pill" data-session="S2">S2</button>
-        </div>
-      </div>
-
-      <div id="lineupList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-        <div class="px-3.5 py-2.5 rounded-xl bg-white/[.03] border border-white/10 text-white/50 mono text-xs">
-          Loading lineup...
-        </div>
-      </div>
-    </section>
   </main>
 
   <script>
     const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
     const VALID_TEAMS = ['tiger', 'cobra', 'crocodile', 'leopard'];
-    let activeSession = 'S1';
-    let lineupPlayers = [];
 
     function resolveTeam() {
       const params = new URLSearchParams(location.search);
@@ -298,96 +269,48 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function renderLineup() {
-      const el = document.getElementById('lineupList');
-      const filtered = lineupPlayers
-        .filter(p => String(p.session || '').toUpperCase() === activeSession && String(p.playerName || '').trim())
-        .sort((a, b) => Number(a.queueOrder || 999) - Number(b.queueOrder || 999));
-
-      if (!filtered.length) {
-        el.innerHTML = `<div class="col-span-full px-3.5 py-2.5 rounded-xl bg-white/[.03] border border-white/10 text-white/50 mono text-xs">No players assigned for ${activeSession}.</div>`;
-        return;
-      }
-
-      el.innerHTML = filtered.map((p, idx) => `
-                <div class="px-3.5 py-2.5 rounded-xl bg-white/[.04] border border-white/10 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="mono text-xs font-semibold text-white/55 tabular-nums">P${p.queueOrder || (idx + 1)}</span>
-                        <span class="font-semibold text-white truncate">${p.playerName}</span>
-                    </div>
-                    <span class="mono text-[11px] text-white/55 shrink-0">#${p.playerId || '-'}</span>
-                </div>
-            `).join('');
-    }
-
-    async function loadTeamData(team) {
+    async function loadTeamStats(team) {
       try {
-        const [statsRes, manageRes] = await Promise.all([
-          fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'getTeamStats', team })
-          }),
-          fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'getTeamManageData', team })
-          })
-        ]);
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'getTeamStats', team })
+        });
+        const json = await res.json();
+        if (!res.ok || !json || json.success !== true || !json.data) return;
 
-        const statsJson = await statsRes.json();
-        if (statsRes.ok && statsJson && statsJson.success && statsJson.data) {
-          const d = statsJson.data;
-          const rank = d.rank ?? d.position;
-          const points = d.totalPoints ?? d.points;
-          const timeSec = d.totalDurationSec ?? d.totalTimeSec ?? d.durationSec;
-          const clearCount = d.passCount ?? d.clearedCount;
-          const totalCount = d.totalPlayers ?? d.totalCount;
+        const d = json.data;
+        const rank = d.rank ?? d.position;
+        const points = d.totalPoints ?? d.points;
+        const timeSec = d.totalDurationSec ?? d.totalTimeSec ?? d.durationSec;
+        const clearCount = d.passCount ?? d.clearedCount;
+        const totalCount = d.totalPlayers ?? d.totalCount;
 
-          if (rank) document.getElementById('heroRank').textContent = `#${rank}`;
-          if (points !== undefined && points !== null) {
-            document.getElementById('heroPoints').textContent = Number(points).toLocaleString('en-US');
-          }
-          if (timeSec !== undefined && timeSec !== null) {
-            document.getElementById('heroTime').textContent = formatMinSec(timeSec);
-          }
-          if (clearCount !== undefined && totalCount !== undefined) {
-            document.getElementById('heroClear').textContent = `${clearCount}/${totalCount}`;
-          }
+        if (rank) document.getElementById('heroRank').textContent = `#${rank}`;
+        if (points !== undefined && points !== null) {
+          document.getElementById('heroPoints').textContent = Number(points).toLocaleString('en-US');
         }
-
-        const manageJson = await manageRes.json();
-        if (manageRes.ok && manageJson && manageJson.success && manageJson.data) {
-          lineupPlayers = Array.isArray(manageJson.data.players) ? manageJson.data.players : [];
-          renderLineup();
-        } else {
-          renderLineup();
+        if (timeSec !== undefined && timeSec !== null) {
+          document.getElementById('heroTime').textContent = formatMinSec(timeSec);
         }
-      } catch (_) {
-        renderLineup();
-      }
+        if (clearCount !== undefined && totalCount !== undefined) {
+          document.getElementById('heroClear').textContent = `${clearCount}/${totalCount}`;
+        }
+      } catch (_) { }
     }
 
     const team = resolveTeam();
     document.body.className = `theme-${team}`;
-    document.getElementById('heroCard').className = `hero metallic-surface ${team}`;
+    document.getElementById('heroCard').className = `hero ${team}`;
     document.getElementById('heroTeamName').textContent = team.toUpperCase();
     document.title = `Spirit of The Warrior · ${team.toUpperCase()}`;
 
     const qs = `?team=${encodeURIComponent(team)}`;
-    document.getElementById('linkList').href = `../list.html${qs}`;
-    document.getElementById('linkManage').href = `../manage.html${qs}`;
-    document.getElementById('linkStatistic').href = `../statistic.html${qs}`;
+    document.getElementById('linkList').href = `list.html`;
+    document.getElementById('linkManage').href = `manage.html`;
+    document.getElementById('linkStatistic').href = `statistic.html`;
 
-    document.querySelectorAll('[data-session]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeSession = btn.dataset.session;
-        document.querySelectorAll('[data-session]').forEach(b => b.classList.toggle('active', b === btn));
-        renderLineup();
-      });
-    });
-
-    loadTeamData(team);
+    loadTeamStats(team);
   </script>
 </body>
 
