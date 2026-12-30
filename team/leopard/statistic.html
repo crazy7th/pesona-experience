@@ -63,6 +63,31 @@
             gap: 18px;
         }
 
+        /* SKELETON SHIMMER */
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        .skel {
+            border-radius: 10px;
+            background: linear-gradient(90deg, rgba(28, 25, 23, .06) 25%, rgba(28, 25, 23, .13) 50%, rgba(28, 25, 23, .06) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.35s ease-in-out infinite;
+        }
+
+        .skel-dark {
+            border-radius: 10px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, .10) 25%, rgba(255, 255, 255, .24) 50%, rgba(255, 255, 255, .10) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.35s ease-in-out infinite;
+        }
+
         /* METALLIC HIGH-TECH HERO */
         .hero {
             border-radius: 26px;
@@ -250,13 +275,13 @@
                     <span class="mono text-[11px] uppercase tracking-[.28em] text-white/65">Team</span>
                     <h1 id="heroTeamName"
                         class="display text-3xl sm:text-5xl font-black tracking-[.08em] text-white mt-1">
-                        COBRA
+                        TIGER
                     </h1>
                 </div>
-                <div class="px-4 py-2.5 rounded-2xl border border-white/20 text-right"
+                <div class="px-4 py-2.5 rounded-2xl border border-white/20 text-right min-w-[84px]"
                     style="background: var(--rank-bg)">
                     <div class="mono text-[10px] uppercase tracking-[.22em] text-white/60">Rank</div>
-                    <div id="heroRank" class="display text-2xl sm:text-3xl font-black" style="color: var(--accent)">#1
+                    <div id="heroRank" class="display text-2xl sm:text-3xl font-black" style="color: var(--accent)">—
                     </div>
                 </div>
             </div>
@@ -265,7 +290,7 @@
                 <div class="stat-box">
                     <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Points</span>
                     <span id="heroPoints"
-                        class="display text-2xl sm:text-3xl font-black text-white tabular-nums">0</span>
+                        class="display text-2xl sm:text-3xl font-black text-white tabular-nums">—</span>
                 </div>
                 <div class="stat-box">
                     <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Time</span>
@@ -273,7 +298,7 @@
                 </div>
                 <div class="stat-box">
                     <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Clear</span>
-                    <span id="heroClear" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">0/0</span>
+                    <span id="heroClear" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">—</span>
                 </div>
             </div>
         </section>
@@ -294,7 +319,7 @@
             <div class="card-panel lg:col-span-5 flex flex-col gap-3">
                 <div class="flex items-baseline justify-between">
                     <h2 class="display text-sm sm:text-base font-extrabold">Bonus</h2>
-                    <span id="bonusTotal" class="mono text-[11px] font-medium text-[#b45309]">+0</span>
+                    <span id="bonusTotal" class="mono text-[11px] font-medium text-[#b45309]">—</span>
                 </div>
                 <div id="bonusLogs" class="flex flex-col gap-2"></div>
             </div>
@@ -343,7 +368,9 @@
         }
 
         const activeTeam = detectTeam();
-        let dataset = buildDemo();
+        let isLoading = true;
+        let loadError = false;
+        let dataset = emptyMap();
 
         function formatDuration(sec) {
             if (sec === null || sec === undefined || sec === '' || !Number.isFinite(Number(sec))) return '--:--';
@@ -372,34 +399,39 @@
 
         function emptyMap() {
             const m = {};
-            TEAMS.forEach((t, i) => {
-                m[t] = { team: t, rank: i + 1, totalPoints: 0, totalTimeSec: 0, passCount: 0, failCount: 0, bonusPoints: 0, results: [], bonuses: [] };
+            TEAMS.forEach(t => {
+                m[t] = {
+                    team: t,
+                    loaded: false,
+                    rank: null,
+                    totalPoints: null,
+                    totalTimeSec: null,
+                    passCount: null,
+                    failCount: null,
+                    bonusPoints: null,
+                    results: [],
+                    bonuses: []
+                };
             });
             return m;
         }
 
-        function buildDemo() {
-            const m = emptyMap();
-            m.cobra = {
-                team: 'cobra', rank: 1, totalPoints: 170, totalTimeSec: 910, passCount: 2, failCount: 1, bonusPoints: 70,
-                results: [
-                    { playerId: '20', playerName: 'Gino', session: 'S1', checkpoint: 'CP1', status: 'PASS', durationSec: 254, points: 50 },
-                    { playerId: '21', playerName: 'Tara', session: 'S1', checkpoint: 'CP2', status: 'PASS', durationSec: 312, points: 50 },
-                    { playerId: '22', playerName: 'Dito', session: 'S2', checkpoint: 'CP1', status: 'FAIL', durationSec: 344, points: -50 }
-                ],
-                bonuses: [{ label: 'CP1 Winner', source: 'S1', points: 70 }]
-            };
-            return m;
-        }
-
         async function loadData() {
+            isLoading = true;
+            loadError = false;
+            render();
+
             try {
                 const lb = await api('getLeaderboard');
                 const m = emptyMap();
-                (lb.leaderboard || []).forEach(item => {
+                const list = Array.isArray(lb && lb.leaderboard) ? lb.leaderboard : [];
+
+                list.forEach(item => {
                     const t = normalizeTeam(item.team);
                     if (!t) return;
-                    m[t].rank = Number(item.rank) || m[t].rank;
+                    const rankVal = Number(item.rank);
+                    m[t].loaded = true;
+                    m[t].rank = Number.isFinite(rankVal) && rankVal > 0 ? rankVal : null;
                     m[t].totalPoints = Number(item.totalPoints ?? item.total_points ?? 0) || 0;
                     m[t].totalTimeSec = Number(item.totalTimeSec ?? item.total_time_sec ?? 0) || 0;
                     m[t].passCount = Number(item.passCount ?? item.pass_count ?? 0) || 0;
@@ -413,6 +445,7 @@
                         const t = normalizeTeam(r.team);
                         const status = String(r.status || '').toUpperCase();
                         if (!t || (status !== 'PASS' && status !== 'FAIL')) return;
+                        m[t].loaded = true;
                         m[t].results.push({
                             playerId: String(r.playerId || '').trim(),
                             playerName: String(r.playerName || 'Warrior').trim(),
@@ -426,17 +459,52 @@
                 } catch (_) { }
 
                 TEAMS.forEach(t => {
-                    if (m[t].bonusPoints > 0 && !m[t].bonuses.length) {
+                    if ((m[t].bonusPoints || 0) > 0 && !m[t].bonuses.length) {
                         m[t].bonuses.push({ label: 'Checkpoint Winner', source: 'WIN_CP_BONUS', points: m[t].bonusPoints });
                     }
                 });
 
                 dataset = m;
-                render();
             } catch (err) {
-                toast(err.message || 'Showing preview data.');
+                loadError = true;
+                toast(err.message || 'Failed to load statistics.');
+            } finally {
+                isLoading = false;
                 render();
             }
+        }
+
+        function renderSkeleton() {
+            $('heroRank').innerHTML = '<span class="inline-block w-10 h-7 skel-dark align-middle"></span>';
+            $('heroPoints').innerHTML = '<span class="inline-block w-20 h-7 skel-dark align-middle"></span>';
+            $('heroTime').innerHTML = '<span class="inline-block w-16 h-6 skel-dark align-middle"></span>';
+            $('heroClear').innerHTML = '<span class="inline-block w-14 h-6 skel-dark align-middle"></span>';
+
+            $('challengeSummary').innerHTML = CHALLENGES.map(cp => `
+                <article class="cp-card ${cp.cls}">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="display text-xs font-extrabold inline-flex items-center gap-1.5">
+                            <span style="color: var(--cp-color)">${cp.icon}</span>${cp.name}
+                        </span>
+                        <span class="mono text-[10px] uppercase px-2 py-0.5 rounded-full font-medium" style="background: var(--cp-pill-bg); color: var(--cp-pill-fg)">
+                            ${cp.tag}
+                        </span>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <div class="h-9 skel"></div>
+                        <div class="h-9 skel"></div>
+                    </div>
+                </article>`).join('');
+
+            $('playerLogs').innerHTML = `
+                <div class="h-11 skel"></div>
+                <div class="h-11 skel"></div>
+                <div class="h-11 skel"></div>`;
+
+            $('bonusTotal').textContent = '—';
+            $('bonusLogs').innerHTML = `
+                <div class="h-11 skel"></div>
+                <div class="h-11 skel"></div>`;
         }
 
         function render() {
@@ -445,27 +513,36 @@
 
             $('heroCard').className = 'hero ' + activeTeam;
             $('heroTeamName').textContent = activeTeam.toUpperCase();
-            $('heroRank').textContent = `#${info.rank || '-'}`;
-            $('heroPoints').textContent = Number(info.totalPoints || 0).toLocaleString('en-US');
-            $('heroTime').textContent = formatDuration(info.totalTimeSec);
+
+            if (isLoading) {
+                renderSkeleton();
+                return;
+            }
+
+            const hasStats = info.loaded && info.totalPoints !== null;
+            $('heroRank').textContent = info.rank ? `#${info.rank}` : '—';
+            $('heroPoints').textContent = hasStats ? Number(info.totalPoints).toLocaleString('en-US') : '—';
+            $('heroTime').textContent = hasStats ? formatDuration(info.totalTimeSec) : '--:--';
+
             const totalRuns = (info.passCount || 0) + (info.failCount || 0);
-            $('heroClear').textContent = `${info.passCount || 0}/${totalRuns || 0}`;
+            $('heroClear').textContent = hasStats ? `${info.passCount || 0}/${totalRuns}` : '—';
 
             $('challengeSummary').innerHTML = CHALLENGES.map(cp => {
                 const rows = SESSIONS.map(s => {
                     const list = (info.results || []).filter(r => r.checkpoint === cp.code && r.session === s.key);
+                    const hasHeatData = hasStats && list.length > 0;
                     const pass = list.filter(r => r.status === 'PASS').length;
                     const total = list.length;
                     const time = list.reduce((a, r) => a + (Number.isFinite(Number(r.durationSec)) ? Number(r.durationSec) : 0), 0);
                     const pts = list.reduce((a, r) => a + (Number(r.points) || 0), 0);
-                    const ptsColor = pts > 0 ? 'text-[#047857]' : pts < 0 ? 'text-[#b91c1c]' : 'text-[#6b655e]';
+                    const ptsColor = !hasHeatData ? 'text-[#6b655e]' : pts > 0 ? 'text-[#047857]' : pts < 0 ? 'text-[#b91c1c]' : 'text-[#6b655e]';
 
                     return `
                         <div class="heat-row">
                             <span class="inline-flex items-center gap-1.5 font-medium">${CHECKERED_FLAG}${s.label}</span>
-                            <span class="tabular-nums">${pass}/${total}</span>
-                            <span class="tabular-nums text-[#6b655e]">${formatDuration(time)}</span>
-                            <span class="tabular-nums font-medium text-right ${ptsColor}">${pts > 0 ? `+${pts}` : pts}</span>
+                            <span class="tabular-nums">${hasHeatData ? `${pass}/${total}` : '—'}</span>
+                            <span class="tabular-nums text-[#6b655e]">${hasHeatData ? formatDuration(time) : '--:--'}</span>
+                            <span class="tabular-nums font-medium text-right ${ptsColor}">${hasHeatData ? (pts > 0 ? `+${pts}` : pts) : '—'}</span>
                         </div>`;
                 }).join('');
 
@@ -500,11 +577,11 @@
                             </div>
                         </div>`;
                 }).join('')
-                : `<div class="mono text-xs text-[#6b655e] py-4 text-center">No logs yet.</div>`;
+                : `<div class="mono text-xs text-[#6b655e] py-4 text-center">${loadError ? 'Data unavailable.' : 'No logs yet.'}</div>`;
 
             const bonuses = info.bonuses || [];
             const bonusSum = bonuses.reduce((a, b) => a + (Number(b.points) || 0), 0);
-            $('bonusTotal').textContent = `+${bonusSum}`;
+            $('bonusTotal').textContent = hasStats ? `+${bonusSum}` : '—';
             $('bonusLogs').innerHTML = bonuses.length
                 ? bonuses.map(b => `
                     <div class="log-row">
@@ -514,11 +591,10 @@
                         </div>
                         <span class="mono text-xs font-medium px-2.5 py-0.5 rounded-full tag-bonus tabular-nums">+${b.points}</span>
                     </div>`).join('')
-                : `<div class="mono text-xs text-[#6b655e] py-4 text-center">No bonus yet.</div>`;
+                : `<div class="mono text-xs text-[#6b655e] py-4 text-center">${loadError ? 'Data unavailable.' : 'No bonus yet.'}</div>`;
         }
 
         window.addEventListener('load', () => {
-            render();
             loadData();
         });
     </script>
