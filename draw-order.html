@@ -237,8 +237,10 @@
                 <div>
                     <div class="flex items-center justify-between gap-2">
                         <div>
-                            <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Step 1 · Flexible Pick</div>
-                            <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Who Spins Next?</h2>
+                            <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Step 1 · Flexible
+                                Pick</div>
+                            <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Who Spins
+                                Next?</h2>
                         </div>
                         <span class="mono text-[10px] text-slate-400">Click any ready team</span>
                     </div>
@@ -250,19 +252,27 @@
                         <div class="wheel-pointer" aria-hidden="true"></div>
 
                         <svg id="wheelSvg" class="wheel-svg" viewBox="0 0 320 320" aria-label="Roulette numbers 1 to 4">
-                            <path id="slice1" d="M160,160 L160,12 A148,148 0 0,1 308,160 Z" fill="#fff7ed" stroke="#ffffff" stroke-width="3" />
-                            <path id="slice2" d="M160,160 L308,160 A148,148 0 0,1 160,308 Z" fill="#fef3c7" stroke="#ffffff" stroke-width="3" />
-                            <path id="slice3" d="M160,160 L160,308 A148,148 0 0,1 12,160 Z" fill="#fff7ed" stroke="#ffffff" stroke-width="3" />
-                            <path id="slice4" d="M160,160 L12,160 A148,148 0 0,1 160,12 Z" fill="#fef3c7" stroke="#ffffff" stroke-width="3" />
+                            <path id="slice1" d="M160,160 L160,12 A148,148 0 0,1 308,160 Z" fill="#fff7ed"
+                                stroke="#ffffff" stroke-width="3" />
+                            <path id="slice2" d="M160,160 L308,160 A148,148 0 0,1 160,308 Z" fill="#fef3c7"
+                                stroke="#ffffff" stroke-width="3" />
+                            <path id="slice3" d="M160,160 L160,308 A148,148 0 0,1 12,160 Z" fill="#fff7ed"
+                                stroke="#ffffff" stroke-width="3" />
+                            <path id="slice4" d="M160,160 L12,160 A148,148 0 0,1 160,12 Z" fill="#fef3c7"
+                                stroke="#ffffff" stroke-width="3" />
 
                             <text id="label1" x="218" y="112" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">1</text>
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
+                                fill="#0f172a">1</text>
                             <text id="label2" x="218" y="218" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">2</text>
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
+                                fill="#0f172a">2</text>
                             <text id="label3" x="102" y="218" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">3</text>
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
+                                fill="#0f172a">3</text>
                             <text id="label4" x="102" y="112" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">4</text>
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
+                                fill="#0f172a">4</text>
                         </svg>
 
                         <div class="wheel-hub">
@@ -291,8 +301,10 @@
 
                 <div id="orderSlots" class="flex flex-col gap-2.5"></div>
 
-                <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-600 leading-relaxed">
-                    Spin order is flexible—whichever team comes forward first can be selected. Taken numbers stay disabled on the wheel, and the 4th team is auto-assigned the last slot.
+                <div
+                    class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-600 leading-relaxed">
+                    Spin order is flexible—whichever team comes forward first can be selected. Taken numbers stay
+                    disabled on the wheel, and the 4th team is auto-assigned the last slot.
                 </div>
             </section>
         </div>
@@ -303,9 +315,9 @@
         const STORAGE_KEY = 'POTW_V2_DRAW_ORDER_V1';
 
         const TEAMS = [
-            { key: 'macan',   label: 'Macan',   accent: '#dc2626' },
-            { key: 'buaya',   label: 'Buaya',   accent: '#059669' },
-            { key: 'ular',    label: 'Ular',    accent: '#2563eb' },
+            { key: 'macan', label: 'Macan', accent: '#dc2626' },
+            { key: 'buaya', label: 'Buaya', accent: '#059669' },
+            { key: 'ular', label: 'Ular', accent: '#2563eb' },
             { key: 'harimau', label: 'Harimau', accent: '#d97706' }
         ];
 
@@ -499,20 +511,27 @@
             isSpinning = true;
             renderSlots();
 
+            // 1. Pilih angka lokal & langsung putar roda (tanpa nunggu API)
             let pickedNumber = availableNums[Math.floor(Math.random() * availableNums.length)];
-            let autoAssignedTeam = null;
+            const spinPromise = animateWheelTo(pickedNumber, availableNums);
 
-            try {
-                if (API_URL) {
-                    const res = await api('drawTurnOrder', { team: spinningTeam });
-                    if (res && res.turnOrder) pickedNumber = Number(res.turnOrder);
-                    if (res && res.autoAssignedTeam) autoAssignedTeam = String(res.autoAssignedTeam).toLowerCase();
-                }
-            } catch (err) {
-                showToast(err.message || 'Using local draw fallback');
+            // 2. Simpan ke GSheet paralel saat roda sedang berputar
+            let serverResult = null;
+            const apiPromise = API_URL
+                ? api('drawTurnOrder', { team: spinningTeam }).catch(err => {
+                    showToast(err.message || 'Saved locally; sync pending');
+                    return null;
+                })
+                : Promise.resolve(null);
+
+            const [, res] = await Promise.all([spinPromise, apiPromise]);
+            serverResult = res;
+
+            // 3. Rekonsiliasi kalau backend mengembalikan nomor resmi berbeda
+            if (serverResult && serverResult.turnOrder) {
+                pickedNumber = Number(serverResult.turnOrder);
+                document.getElementById('hubValue').textContent = `#${pickedNumber}`;
             }
-
-            await animateWheelTo(pickedNumber, availableNums);
 
             drawMap[spinningTeam] = pickedNumber;
             selectedTeam = null;
@@ -520,9 +539,11 @@
             const leftTeams = TEAMS.filter(t => !drawMap[t.key]);
             const leftNums = [1, 2, 3, 4].filter(n => !getUsedNumbers().has(n));
             if (leftTeams.length === 1 && leftNums.length === 1) {
-                const lastKey = autoAssignedTeam || leftTeams[0].key;
-                drawMap[lastKey] = leftNums[0];
-                const lastMeta = TEAMS.find(t => t.key === lastKey);
+                const autoKey = (serverResult && serverResult.autoAssignedTeam)
+                    ? String(serverResult.autoAssignedTeam).toLowerCase()
+                    : leftTeams[0].key;
+                drawMap[autoKey] = leftNums[0];
+                const lastMeta = TEAMS.find(t => t.key === autoKey);
                 if (lastMeta) showToast(`${lastMeta.label} auto-assigned #${leftNums[0]}`);
             }
 
