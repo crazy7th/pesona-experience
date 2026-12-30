@@ -574,8 +574,8 @@
                             <span class="text-[9px] mono tracking-[.2em] text-white/55">TIME</span>
                             <span id="totalTimeText" class="mono text-xl font-bold text-white tabular-nums">--:--</span>
                         </div>
-                        <div class="stat-tile is-pts text-right">
-                            <span class="text-[9px] mono tracking-[.2em] text-white/60">POINTS</span>
+                        <div class="stat-tile text-right">
+                            <span class="text-[9px] mono tracking-[.2em] text-white">POINTS</span>
                             <span id="totalPointsText"
                                 class="display text-xl font-black text-white tabular-nums">0</span>
                         </div>
@@ -733,7 +733,7 @@
                 const cardClass = ch.isPassed ? 'is-passed' : ch.isFailed ? 'is-failed' : '';
                 const statusCellClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
                 const ptsLabel = ch.isPassed ? `+${ch.points} PTS` : ch.isFailed ? `${ch.points} PTS` : '0 PTS';
-                const ptsCellClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
+                const ptsCellClass = ch.isPassed ? 'is-pass bg-transparent' : ch.isFailed ? 'is-fail' : '';
 
                 const obsHtml = ch.obstacles.map(obs => {
                     const icon = obs.done ? SVG_CHECK : obs.failed ? SVG_FAIL : SVG_WAIT;
