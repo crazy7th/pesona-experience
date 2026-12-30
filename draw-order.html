@@ -556,6 +556,15 @@
 
         async function syncSnapshot() {
             drawMap = readLocalDraw();
+
+            // 1. Render instan dulu (tanpa nunggu backend)
+            const localVals = Object.values(drawMap);
+            document.getElementById('hubValue').textContent = localVals.length ? `#${localVals[localVals.length - 1]}` : '—';
+            updateWheelDisabledSegments();
+            renderChips();
+            renderSlots();
+
+            // 2. Baru sinkron ke backend di background
             if (API_URL) {
                 try {
                     const snap = await api('getSnapshot');
@@ -574,6 +583,7 @@
                 } catch (_) { }
             }
 
+            // 3. Re-render dengan data terbaru dari server
             const vals = Object.values(drawMap);
             document.getElementById('hubValue').textContent = vals.length ? `#${vals[vals.length - 1]}` : '—';
             updateWheelDisabledSegments();
