@@ -78,8 +78,9 @@
         }
 
         .btn-primary:disabled {
-            opacity: 0.5;
+            opacity: 0.45;
             cursor: not-allowed;
+            box-shadow: none;
         }
 
         .btn-stop {
@@ -266,8 +267,7 @@
                         class="btn-primary rounded-xl px-4 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
                         ▶ START
                     </button>
-                    <button id="stopBtn" type="button" disabled
-                        class="btn-stop rounded-xl px-3.5 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
+                    <button id="stopBtn" type="button" class="hidden btn-stop rounded-xl px-3.5 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
                         ■ STOP
                     </button>
                     <button id="syncBtn" type="button"
@@ -552,6 +552,7 @@
             const results = hasBackendResults ? cached.results : buildPreviewResults(session, checkpoint);
             const isSessionActive = hasBackendResults && st !== 'NOT_STARTED';
             const isRunning = st === 'RUNNING';
+            const isFinished = st === 'FINISHED';
 
             document.querySelectorAll('[data-batch]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.batch) === viewBatch));
             document.querySelectorAll('[data-cp]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.cp) === viewCp));
@@ -561,21 +562,27 @@
                 `<span class="text-transparent bg-clip-text bg-gradient-to-r ${headerCfg.grad}">${headerCfg.lead}</span> ${headerCfg.rest}`;
             document.getElementById('headerBar').className = `w-2 h-9 rounded-full bg-gradient-to-b ${headerCfg.bar} shrink-0`;
 
+            // UX tombol: STOP menggantikan posisi START saat RUNNING; tidak ada RESTART
             const startBtn = document.getElementById('startBtn');
             const stopBtn = document.getElementById('stopBtn');
-            startBtn.disabled = isRunning;
-            startBtn.textContent = isRunning ? 'LIVE' : st === 'FINISHED' ? '▶ RESTART' : '▶ START';
-            stopBtn.disabled = !isRunning;
-            stopBtn.textContent = '■ STOP';
+            if (isRunning) {
+                startBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+                stopBtn.disabled = false;
+                stopBtn.textContent = '■ STOP';
+            } else if (isFinished) {
+                stopBtn.classList.add('hidden');
+                startBtn.classList.remove('hidden');
+                startBtn.disabled = true;
+                startBtn.textContent = 'DONE';
+            } else {
+                stopBtn.classList.add('hidden');
+                startBtn.classList.remove('hidden');
+                startBtn.disabled = false;
+                startBtn.textContent = '▶ START';
+            }
 
             updateElapsedClock();
-
-            const winnerKey = String(cached.winnerTeam || '').toLowerCase();
-            if (st === 'FINISHED' && TEAM_META[winnerKey]) {
-                setSpotlight(`${session} · ${TEAM_META[winnerKey].name} WINS ${checkpoint} (+70 PTS)`, TEAM_META[winnerKey].accent, TEAM_META[winnerKey].name);
-            } else {
-                setSpotlight(`${hasBackendResults ? st : 'PRE-START'} · ${session} · ${checkpoint}`);
-            }
 
             const grouped = TEAM_ORDER.map(teamKey => {
                 const rows = results
@@ -585,6 +592,7 @@
                 const failCount = rows.filter(r => r.status === 'FAIL').length;
                 const doneCount = passCount + failCount;
                 const cpPoints = rows.reduce((sum, r) => sum + (Number(r.points) || 0), 0);
+                const totalTimeSec = rows.reduce((sum, r) => sum + (Number.isFinite(Number(r.durationSec)) ? Number(r.durationSec) : Number.MAX_SAFE_INTEGER), 0);
                 const maxCum = rows.reduce((max, r) => Math.max(max, Number(r.cumulativeSec) || 0), 0);
                 const lb = leaderboardMap[teamKey] || {};
                 const cumulativePoints = Number(lb.totalPoints ?? 0);
@@ -599,23 +607,38 @@
                     cpPoints,
                     cumulativePoints,
                     displayPoints,
+                    totalTimeSec,
                     maxCum
                 };
             });
 
+            // Ranking per CP: points -> passCount -> waktu tercepat (lebih kecil lebih baik)
             const rankedKeys = grouped.slice().sort((a, b) => {
                 if (b.displayPoints !== a.displayPoints) return b.displayPoints - a.displayPoints;
                 if (b.passCount !== a.passCount) return b.passCount - a.passCount;
-                return a.maxCum - b.maxCum;
+                return a.totalTimeSec - b.totalTimeSec;
             }).map(g => g.teamKey);
+
+            // Pemenang CP tunggal: utamakan winnerTeam dari backend jika valid, kalau kosong ambil rank #1 saat FINISHED
+            const backendWinner = String(cached.winnerTeam || '').toLowerCase();
+            const winnerKey = isFinished
+                ? (TEAM_META[backendWinner] ? backendWinner : (rankedKeys[0] || ''))
+                : '';
+
+            if (winnerKey && TEAM_META[winnerKey]) {
+                setSpotlight(`${session} · ${TEAM_META[winnerKey].name} WINS ${checkpoint} (+70 PTS)`, TEAM_META[winnerKey].accent, TEAM_META[winnerKey].name);
+            } else {
+                setSpotlight(`${hasBackendResults ? st : 'PRE-START'} · ${session} · ${checkpoint}`);
+            }
 
             const rankLabels = ['01', '02', '03', '04'];
 
             document.getElementById('standingsGrid').innerHTML = grouped.map(g => {
                 const meta = TEAM_META[g.teamKey];
                 const rankIdx = rankedKeys.indexOf(g.teamKey);
-                const isWinner = winnerKey === g.teamKey;
-                const isLeader = rankIdx === 0 && (g.doneCount > 0 || isWinner);
+                const isWinner = isFinished && winnerKey === g.teamKey;
+                const isLeader = isFinished ? isWinner : (rankIdx === 0 && g.doneCount > 0);
+                const showCrown = isFinished ? isWinner : isLeader;
 
                 const rowsHtml = g.rows.length ? g.rows.map(r => {
                     const status = String(r.status || 'WAIT').toUpperCase();
@@ -628,7 +651,7 @@
                         rowClass = 'pass';
                         badge = '<span class="status-badge bg-emerald-500/15 text-emerald-700">CLEAR</span>';
                         timeText = formatMinSec(r.durationSec);
-                    } else if (status === 'FAIL' || (!isRunning && st === 'FINISHED' && status === 'ACTIVE')) {
+                    } else if (status === 'FAIL' || (!isRunning && isFinished && status === 'ACTIVE')) {
                         rowClass = 'fail';
                         badge = '<span class="status-badge bg-red-500/25 text-red-200 border border-red-400/40">FAIL</span>';
                         timeText = 'FAIL';
@@ -658,7 +681,7 @@
 
                 return `
                     <article class="rank-card ${isLeader ? 'is-leader' : ''} rounded-3xl flex flex-col min-h-0" style="--accent:${meta.accent}">
-                        ${(isLeader || isWinner) ? `<span class="leader-crown" aria-label="Leader">★</span>` : ''}
+                        ${showCrown ? `<span class="leader-crown" aria-label="Leader">★</span>` : ''}
                         <div class="card-header-band px-4 sm:px-5 pt-3.5 pb-2.5 flex items-center justify-between gap-3 shrink-0">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="display text-lg sm:text-xl font-black text-slate-900 truncate">${meta.name}</span>
