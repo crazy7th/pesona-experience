@@ -78,8 +78,21 @@
         }
 
         .btn-primary:disabled {
-            opacity: 0.6;
+            opacity: 0.5;
             cursor: not-allowed;
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: #ffffff;
+            box-shadow: 0 8px 18px rgba(220, 38, 38, 0.22);
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        .btn-stop:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
         }
 
         .rank-card {
@@ -247,11 +260,15 @@
                     <button type="button" class="view-pill" data-cp="2">CP2</button>
                     <button type="button" class="view-pill" data-cp="3">CP3</button>
                 </div>
-                <div class="floating-dock rounded-2xl p-1 pl-3.5 flex items-center gap-2.5">
-                    <div id="timerDisplay" class="timer-pill text-lg sm:text-xl font-extrabold min-w-[84px]">00:00</div>
+                <div class="floating-dock rounded-2xl p-1 pl-3.5 flex items-center gap-2">
+                    <div id="timerDisplay" class="timer-pill text-lg sm:text-xl font-extrabold min-w-[80px]">00:00</div>
                     <button id="startBtn" type="button"
                         class="btn-primary rounded-xl px-4 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
                         ▶ START
+                    </button>
+                    <button id="stopBtn" type="button" disabled
+                        class="btn-stop rounded-xl px-3.5 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
+                        ■ STOP
                     </button>
                     <button id="syncBtn" type="button"
                         class="rounded-xl px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 display text-[11px] font-bold tracking-widest transition cursor-pointer">
@@ -481,6 +498,7 @@
             const st = String(cached.status || 'NOT_STARTED').toUpperCase();
             const hasBackendResults = Array.isArray(cached.results) && cached.results.length > 0;
             const results = hasBackendResults ? cached.results : buildPreviewResults(session, checkpoint);
+            const isSessionActive = hasBackendResults && st !== 'NOT_STARTED';
 
             document.querySelectorAll('[data-batch]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.batch) === viewBatch));
             document.querySelectorAll('[data-cp]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.cp) === viewCp));
@@ -491,8 +509,10 @@
             document.getElementById('headerBar').className = `w-2 h-9 rounded-full bg-gradient-to-b ${headerCfg.bar} shrink-0`;
 
             const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
             startBtn.disabled = (st === 'RUNNING' || st === 'FINISHED');
             startBtn.textContent = st === 'RUNNING' ? 'LIVE' : st === 'FINISHED' ? 'DONE' : '▶ START';
+            stopBtn.disabled = (st !== 'RUNNING');
 
             updateElapsedClock();
 
@@ -513,11 +533,24 @@
                 const cpPoints = rows.reduce((sum, r) => sum + (Number(r.points) || 0), 0);
                 const maxCum = rows.reduce((max, r) => Math.max(max, Number(r.cumulativeSec) || 0), 0);
                 const lb = leaderboardMap[teamKey] || {};
-                return { teamKey, rows, passCount, failCount, doneCount, cpPoints, maxCum, totalPoints: Number(lb.totalPoints ?? cpPoints) };
+                const cumulativePoints = Number(lb.totalPoints ?? 0);
+                const displayPoints = isSessionActive ? cpPoints : 0;
+
+                return {
+                    teamKey,
+                    rows,
+                    passCount,
+                    failCount,
+                    doneCount,
+                    cpPoints,
+                    cumulativePoints,
+                    displayPoints,
+                    maxCum
+                };
             });
 
             const rankedKeys = grouped.slice().sort((a, b) => {
-                if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+                if (b.displayPoints !== a.displayPoints) return b.displayPoints - a.displayPoints;
                 if (b.passCount !== a.passCount) return b.passCount - a.passCount;
                 return a.maxCum - b.maxCum;
             }).map(g => g.teamKey);
@@ -584,8 +617,8 @@
                                 </div>
                                 <div class="w-px h-6 bg-slate-900/10"></div>
                                 <div class="text-right">
-                                    <div class="display text-xl sm:text-2xl font-black text-slate-900">${g.totalPoints}</div>
-                                    <div class="mono text-[8.5px] font-semibold tracking-[.16em] text-slate-500">PTS</div>
+                                    <div class="display text-xl sm:text-2xl font-black text-slate-900">${g.displayPoints}</div>
+                                    <div class="mono text-[8.5px] font-semibold tracking-[.16em] text-slate-500">PTS · ${g.cumulativePoints} TOT</div>
                                 </div>
                                 <div class="w-px h-6 bg-slate-900/10"></div>
                                 <div class="text-center min-w-[34px]">
@@ -629,6 +662,22 @@
                 setSpotlight(`START GAGAL · ${err.message || ''}`);
                 btn.disabled = false;
                 btn.textContent = '▶ START';
+            }
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('stopBtn');
+            const session = getSessionCode();
+            const checkpoint = getCheckpointCode();
+            btn.disabled = true;
+            btn.textContent = 'STOPPING...';
+            try {
+                await api('stopCompetition', { session, checkpoint });
+                await syncActiveTab(true);
+            } catch (err) {
+                setSpotlight(`STOP GAGAL · ${err.message || ''}`);
+                btn.disabled = false;
+                btn.textContent = '■ STOP';
             }
         });
 
