@@ -231,6 +231,22 @@
             border: 2px solid var(--pop-accent, #fbbf24);
             backdrop-filter: blur(14px);
         }
+
+        .passcode-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(8px);
+        }
+
+        .passcode-backdrop.show {
+            display: flex;
+        }
     </style>
 </head>
 
@@ -267,12 +283,17 @@
                         class="btn-primary rounded-xl px-4 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
                         ▶ START
                     </button>
-                    <button id="stopBtn" type="button" class="hidden btn-stop rounded-xl px-3.5 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
+                    <button id="stopBtn" type="button"
+                        class="hidden btn-stop rounded-xl px-3.5 py-1.5 display text-[11px] font-bold tracking-widest cursor-pointer">
                         ■ STOP
                     </button>
                     <button id="syncBtn" type="button"
                         class="rounded-xl px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 display text-[11px] font-bold tracking-widest transition cursor-pointer">
                         SYNC
+                    </button>
+                    <button id="lockBtn" type="button" title="Reset / Ubah Admin Passcode"
+                        class="rounded-xl px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 display text-[10px] font-bold tracking-widest transition cursor-pointer">
+                        LOCK
                     </button>
                 </div>
             </div>
@@ -298,8 +319,38 @@
         </div>
     </div>
 
+    <!-- ADMIN PASSCODE MODAL -->
+    <div id="passcodeModal" class="passcode-backdrop" role="dialog" aria-modal="true" aria-labelledby="passcodeTitle">
+        <form id="passcodeForm"
+            class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 flex flex-col gap-4">
+            <div>
+                <div class="mono text-[10px] font-semibold uppercase tracking-[.24em] text-amber-700">Admin Guard</div>
+                <h2 id="passcodeTitle" class="display text-lg font-black text-slate-900 mt-1">Enter Passcode</h2>
+                <p id="passcodeDesc" class="text-xs text-slate-500 mt-1">
+                    Diperlukan untuk memulai (START) atau menghentikan (STOP) kompetisi. Disimpan di browser ini.
+                </p>
+            </div>
+            <input id="passcodeInput" type="password" autocomplete="current-password" required
+                placeholder="Masukkan passcode admin"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm mono text-slate-900 focus:outline-none focus:border-slate-900">
+            <div id="passcodeError" class="hidden text-xs font-medium text-red-600"></div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button id="passcodeCancelBtn" type="button"
+                    class="rounded-xl px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                    Tutup
+                </button>
+                <button type="submit"
+                    class="btn-primary rounded-xl px-5 py-2 display text-[11px] font-bold tracking-widest cursor-pointer">
+                    Simpan
+                </button>
+            </div>
+        </form>
+    </div>
+
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const ADMIN_PASSCODE = '2787';
+        const PASSCODE_STORAGE_KEY = 'POTW_ADMIN_PASSCODE';
         const POLL_MS = 10000;
         const TURN_LIMIT_SEC = 15 * 60;
         const WARN_SEC = 11 * 60;
@@ -329,6 +380,69 @@
         let activeFetchId = 0;
         let pollTimer = null;
         let clockTimer = null;
+        let pendingPasscodeResolver = null;
+
+        function getStoredPasscode() {
+            try {
+                return String(localStorage.getItem(PASSCODE_STORAGE_KEY) || '').trim();
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function setStoredPasscode(code) {
+            try {
+                const clean = String(code || '').trim();
+                if (clean) localStorage.setItem(PASSCODE_STORAGE_KEY, clean);
+                else localStorage.removeItem(PASSCODE_STORAGE_KEY);
+            } catch (_) { }
+        }
+
+        function openPasscodeModal(message = '') {
+            const modal = document.getElementById('passcodeModal');
+            const input = document.getElementById('passcodeInput');
+            const errEl = document.getElementById('passcodeError');
+
+            if (message) {
+                errEl.textContent = message;
+                errEl.classList.remove('hidden');
+            } else {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+
+            input.value = '';
+            modal.classList.add('show');
+            setTimeout(() => input.focus(), 30);
+
+            return new Promise(resolve => {
+                pendingPasscodeResolver = resolve;
+            });
+        }
+
+        function closePasscodeModal(value = '') {
+            const modal = document.getElementById('passcodeModal');
+            modal.classList.remove('show');
+            const resolver = pendingPasscodeResolver;
+            pendingPasscodeResolver = null;
+            if (resolver) resolver(value);
+        }
+
+        async function ensureAdminPasscode(forcePrompt = false, errorMsg = '') {
+            const existing = getStoredPasscode();
+            if (existing === ADMIN_PASSCODE && !forcePrompt) return true;
+
+            let msg = errorMsg;
+            while (true) {
+                const entered = await openPasscodeModal(msg);
+                if (!entered) return false;
+                if (entered === ADMIN_PASSCODE) {
+                    setStoredPasscode(entered);
+                    return true;
+                }
+                msg = 'Passcode salah, coba lagi.';
+            }
+        }
 
         function getSessionCode() { return `S${viewBatch}`; }
         function getCheckpointCode() { return `CP${viewCp}`; }
@@ -562,7 +676,6 @@
                 `<span class="text-transparent bg-clip-text bg-gradient-to-r ${headerCfg.grad}">${headerCfg.lead}</span> ${headerCfg.rest}`;
             document.getElementById('headerBar').className = `w-2 h-9 rounded-full bg-gradient-to-b ${headerCfg.bar} shrink-0`;
 
-            // UX tombol: STOP menggantikan posisi START saat RUNNING; tidak ada RESTART
             const startBtn = document.getElementById('startBtn');
             const stopBtn = document.getElementById('stopBtn');
             if (isRunning) {
@@ -612,14 +725,12 @@
                 };
             });
 
-            // Ranking per CP: points -> passCount -> waktu tercepat (lebih kecil lebih baik)
             const rankedKeys = grouped.slice().sort((a, b) => {
                 if (b.displayPoints !== a.displayPoints) return b.displayPoints - a.displayPoints;
                 if (b.passCount !== a.passCount) return b.passCount - a.passCount;
                 return a.totalTimeSec - b.totalTimeSec;
             }).map(g => g.teamKey);
 
-            // Pemenang CP tunggal: utamakan winnerTeam dari backend jika valid, kalau kosong ambil rank #1 saat FINISHED
             const backendWinner = String(cached.winnerTeam || '').toLowerCase();
             const winnerKey = isFinished
                 ? (TEAM_META[backendWinner] ? backendWinner : (rankedKeys[0] || ''))
@@ -710,6 +821,20 @@
             }).join('');
         }
 
+        document.getElementById('passcodeForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const val = String(document.getElementById('passcodeInput').value || '').trim();
+            if (!val) return;
+            closePasscodeModal(val);
+        });
+
+        document.getElementById('passcodeCancelBtn').addEventListener('click', () => closePasscodeModal(''));
+
+        document.getElementById('lockBtn').addEventListener('click', async () => {
+            setStoredPasscode('');
+            await ensureAdminPasscode(true, 'Passcode dihapus. Masukkan passcode baru untuk menyimpan.');
+        });
+
         document.querySelectorAll('[data-batch]').forEach(btn => {
             btn.addEventListener('click', () => {
                 viewBatch = Number(btn.dataset.batch);
@@ -729,6 +854,9 @@
         });
 
         document.getElementById('startBtn').addEventListener('click', async () => {
+            const ok = await ensureAdminPasscode(false);
+            if (!ok) return;
+
             const btn = document.getElementById('startBtn');
             const session = getSessionCode();
             const checkpoint = getCheckpointCode();
@@ -745,6 +873,9 @@
         });
 
         document.getElementById('stopBtn').addEventListener('click', async () => {
+            const ok = await ensureAdminPasscode(false);
+            if (!ok) return;
+
             const btn = document.getElementById('stopBtn');
             const session = getSessionCode();
             const checkpoint = getCheckpointCode();
@@ -777,6 +908,9 @@
 
         ensureLineupsLoaded().then(() => renderArena());
         syncActiveTab(true);
+        if (getStoredPasscode() !== ADMIN_PASSCODE) {
+            ensureAdminPasscode(false);
+        }
     </script>
 </body>
 
