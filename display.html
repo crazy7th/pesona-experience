@@ -532,6 +532,7 @@
 
                 const rowsHtml = g.rows.length ? g.rows.map(r => {
                     const status = String(r.status || 'WAIT').toUpperCase();
+                    const pidLabel = r.playerId ? `#${r.playerId}` : `P${r.queueOrder}`;
                     let rowClass = '';
                     let badge = '<span class="status-badge bg-slate-200/70 text-slate-500">WAIT</span>';
                     let timeText = '--:--';
@@ -557,8 +558,8 @@
                     return `
                         <div class="player-row ${rowClass}">
                             <div class="flex items-center gap-3 min-w-0">
-                                <span class="display text-sm font-black text-slate-400 w-8 shrink-0">P${r.queueOrder}</span>
-                                <span class="text-sm sm:text-base font-bold truncate">${r.playerName || '#' + r.playerId}</span>
+                                <span class="mono text-xs sm:text-sm font-bold text-slate-500 w-12 shrink-0 tabular-nums" title="Queue P${r.queueOrder}">${pidLabel}</span>
+                                <span class="text-sm sm:text-base font-bold truncate">${r.playerName || pidLabel}</span>
                             </div>
                             <div class="flex items-center gap-3 shrink-0">
                                 ${badge}
