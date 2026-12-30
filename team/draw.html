@@ -386,11 +386,12 @@
     }
 
     /* TEAM ASSIGN SCREEN (Optimized for PC & Big Screen) */
+    /* TEAM ASSIGN SCREEN (Compact - 30+ names per screen) */
     .team-screen {
       flex-direction: column;
       align-items: stretch;
       justify-content: center;
-      padding: clamp(18px, 2.5vw, 38px);
+      padding: 8px 12px;
     }
 
     .factions {
@@ -399,7 +400,7 @@
       margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: clamp(12px, 1.35vw, 22px);
+      gap: 8px;
       flex: 1;
       min-height: 0;
     }
@@ -415,26 +416,26 @@
       display: flex;
       flex-direction: column;
       border: 1px solid var(--edge);
-      border-radius: 16px;
+      border-radius: 10px;
       background: linear-gradient(155deg, var(--surface), rgba(17, 6, 4, .97) 78%);
-      box-shadow: 0 22px 60px rgba(0, 0, 0, .34), inset 0 1px rgba(255, 255, 255, .04);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .34), inset 0 1px rgba(255, 255, 255, .04);
       transition: box-shadow .2s, border-color .2s, transform .2s;
     }
 
     .faction:before {
       content: "";
-      height: 6px;
+      height: 3px;
       flex: none;
       background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, transparent), var(--accent), color-mix(in srgb, var(--accent) 45%, white));
-      box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 60%, transparent);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
     }
 
     .faction-head {
-      min-height: clamp(78px, 10.5vh, 108px);
+      min-height: 38px;
       display: flex;
       align-items: center;
-      gap: clamp(10px, 1vw, 16px);
-      padding: clamp(14px, 1.4vw, 22px);
+      gap: 8px;
+      padding: 6px 10px;
       border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
       background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));
       position: relative;
@@ -442,29 +443,29 @@
 
     .faction-symbol {
       flex: none;
-      width: clamp(42px, 3.6vw, 56px);
+      width: 26px;
       aspect-ratio: 1;
       display: grid;
       place-items: center;
       border: 1px solid color-mix(in srgb, var(--accent) 80%, transparent);
-      border-radius: 12px;
+      border-radius: 6px;
       color: var(--accent);
       background: color-mix(in srgb, var(--accent) 12%, transparent);
-      box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 14px color-mix(in srgb, var(--accent) 8%, transparent);
-      font: 800 clamp(20px, 2.1vw, 30px) "Orbitron";
+      box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 8px color-mix(in srgb, var(--accent) 8%, transparent);
+      font: 800 12px "Orbitron";
     }
 
     .faction-name {
       min-width: 0;
       color: var(--accent);
-      font: 800 clamp(16px, 1.6vw, 24px) "Orbitron";
+      font: 800 clamp(12px, 1vw, 15px) "Orbitron";
       letter-spacing: .04em;
-      text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 24%, transparent);
+      text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 24%, transparent);
     }
 
     .faction-count {
       margin-left: auto;
-      min-width: clamp(38px, 3.2vw, 50px);
+      min-width: 26px;
       aspect-ratio: 1;
       display: grid;
       place-items: center;
@@ -472,14 +473,14 @@
       border-radius: 50%;
       background: color-mix(in srgb, var(--accent) 10%, transparent);
       color: var(--white);
-      font: 700 clamp(16px, 1.7vw, 23px) "Orbitron";
+      font: 700 12px "Orbitron";
     }
 
     .member-list {
       display: flex;
       flex-direction: column;
-      gap: clamp(7px, .85vh, 11px);
-      padding: clamp(12px, 1.15vw, 18px);
+      gap: 2px;
+      padding: 6px 8px;
       overflow-y: auto;
       flex: 1;
       scrollbar-width: thin;
@@ -490,34 +491,35 @@
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: clamp(10px, 1.05vh, 14px) clamp(12px, 1vw, 16px);
-      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-      border-radius: 10px;
-      background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 11%, rgba(255, 239, 218, .03)), rgba(255, 239, 218, .03));
+      gap: 6px;
+      padding: 3px 7px;
+      border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+      border-radius: 5px;
+      background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 10%, rgba(255, 239, 218, .03)), rgba(255, 239, 218, .03));
       color: #fff5eb;
-      font-size: clamp(14px, 1.15vw, 19px);
-      font-weight: 700;
-      letter-spacing: .015em;
+      font-size: clamp(10px, 0.78vw, 12px);
+      line-height: 1.15;
+      font-weight: 600;
+      letter-spacing: .01em;
       animation: memberIn .42s cubic-bezier(.16, 1, .3, 1) both;
     }
 
     .member:before {
       content: "";
       flex: none;
-      width: 7px;
-      height: 7px;
+      width: 4px;
+      height: 4px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
+      box-shadow: 0 0 6px var(--accent);
     }
 
     .member .pid {
       margin-left: auto;
       flex: none;
       color: color-mix(in srgb, var(--accent) 68%, rgba(255, 230, 205, .65));
-      font: clamp(11px, .82vw, 13px) "DM Mono";
-      letter-spacing: .05em;
+      font: clamp(8.5px, 0.65vw, 10px) "DM Mono";
+      letter-spacing: .03em;
     }
 
     @keyframes memberIn {
