@@ -413,32 +413,82 @@
             opacity: 1;
         }
 
-        @keyframes orbit { to { transform: rotate(360deg); } }
-        @keyframes orbitReverse { to { transform: rotate(-360deg); } }
+        @keyframes orbit {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes orbitReverse {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
         @keyframes pulseRing {
-            0% { transform: scale(.96); opacity: .75; }
-            100% { transform: scale(1.28); opacity: 0; }
+            0% {
+                transform: scale(.96);
+                opacity: .75;
+            }
+
+            100% {
+                transform: scale(1.28);
+                opacity: 0;
+            }
         }
+
         @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
         }
+
         @keyframes scan {
-            0% { top: 28%; opacity: 0; }
-            18% { opacity: 1; }
-            82% { opacity: 1; }
-            100% { top: 72%; opacity: 0; }
+            0% {
+                top: 28%;
+                opacity: 0;
+            }
+
+            18% {
+                opacity: 1;
+            }
+
+            82% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 72%;
+                opacity: 0;
+            }
         }
+
         @keyframes foilSweep {
-            0%, 15% { transform: translateX(-75%) rotate(12deg); }
-            55%, 100% { transform: translateX(75%) rotate(12deg); }
+
+            0%,
+            15% {
+                transform: translateX(-75%) rotate(12deg);
+            }
+
+            55%,
+            100% {
+                transform: translateX(75%) rotate(12deg);
+            }
         }
+
         @keyframes cardIn {
             from {
                 opacity: 0;
                 transform: translateY(32px) scale(.92) rotateX(10deg);
                 filter: blur(10px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0) scale(1) rotateX(0);
@@ -447,8 +497,13 @@
         }
 
         @media (max-width: 600px) {
-            .portal { width: min(86vw, 340px); }
-            .screen { padding: 18px; }
+            .portal {
+                width: min(86vw, 340px);
+            }
+
+            .screen {
+                padding: 18px;
+            }
         }
     </style>
 </head>
@@ -517,9 +572,11 @@
                     <div class="relative z-10 flex items-end justify-between gap-4">
                         <div>
                             <div class="text-[9.5px] font-mono tracking-[.3em] text-white/55 uppercase">TEAM</div>
-                            <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">TIGER</div>
+                            <div id="teamName" class="display text-2xl sm:text-3xl font-bold mt-1 text-white">TIGER
+                            </div>
                             <div id="zoneName"
-                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">TIGER ZONE</div>
+                                class="hidden font-mono text-xs tracking-[.22em] text-white/75 mt-1.5 uppercase">TIGER
+                                ZONE</div>
                         </div>
 
                         <div id="pointsBox" class="points-pill hidden">
@@ -633,15 +690,35 @@
             scanBusy = true;
             $('portalStatus').textContent = 'VERIFYING...';
             try {
-                const player = await api('lookupParticipant', { rfidId: id });
-                const teamKey = normalizeTeam(player && player.team);
-                if (!player || !player.playerName || !TEAM[teamKey]) {
+                const res = await api('lookupParticipant', { rfidId: id });
+                const player = (res && (res.player || res.participant || res.data)) || res;
+
+                const playerName = String(
+                    (player && (player.playerName || player.player_name || player.name)) || ''
+                ).trim();
+
+                const rawTeam = player && (player.team || player.teamName || player.faction);
+                const teamKey = normalizeTeam(rawTeam);
+
+                if (!player || !playerName || !TEAM[teamKey]) {
                     throw new Error('Data peserta tidak lengkap. Silakan hubungi petugas.');
                 }
-                showPlayer(player, teamKey);
+
+                const playerId = String(
+                    (player.playerId ?? player.player_id ?? player.participantId ?? player.participant_id ?? player.id ?? '')
+                ).trim();
+
+                showPlayer(
+                    {
+                        ...player,
+                        playerId,
+                        playerName
+                    },
+                    teamKey
+                );
             } catch (err) {
                 $('portalStatus').textContent = 'NOT RECOGNIZED';
-                toast(err.message);
+                toast(err.message || 'Data peserta tidak ditemukan.');
                 setTimeout(() => {
                     if (activeScreen === 'portal') $('portalStatus').textContent = 'TAP WRISTBAND';
                 }, 2200);
