@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f4f6fb">
-    <title>NITI Warrior · Turn Order Roulette</title>
+    <title>Power of The Warrior · Turn Order Roulette</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,7 +86,7 @@
 
         .team-chip.selected {
             border-color: var(--accent);
-            background: color-mix(in srgb, var(--accent) 8%, #ffffff);
+            background: color-mix(in srgb, var(--accent) 10%, #ffffff);
             box-shadow: 0 10px 22px -16px var(--accent);
         }
 
@@ -95,21 +95,24 @@
             cursor: default;
         }
 
-        /* Roulette Wheel */
+        /* SVG Roulette Wheel */
         .wheel-wrap {
             position: relative;
-            width: min(76vw, 310px);
-            aspect-ratio: 1;
+            width: 300px;
+            height: 300px;
+            max-width: 78vw;
+            max-height: 78vw;
+            flex-shrink: 0;
             display: grid;
             place-items: center;
         }
 
         .wheel-pointer {
             position: absolute;
-            top: -10px;
+            top: -12px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 10;
+            z-index: 20;
             width: 0;
             height: 0;
             border-left: 14px solid transparent;
@@ -118,50 +121,33 @@
             filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.25));
         }
 
-        .wheel-disc {
+        .wheel-svg {
             width: 100%;
             height: 100%;
+            display: block;
             border-radius: 50%;
-            position: relative;
-            border: 8px solid #ffffff;
+            background: #ffffff;
             box-shadow:
-                0 20px 44px -18px rgba(15, 23, 42, 0.32),
-                0 0 0 2px rgba(143, 45, 14, 0.22);
-            transition: transform 3.8s cubic-bezier(0.14, 0.88, 0.22, 1);
-            overflow: hidden;
-        }
-
-        .wheel-label {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            justify-content: center;
-            padding-top: 24px;
-            font-family: "Orbitron", sans-serif;
-            font-weight: 900;
-            font-size: 24px;
-            color: #0f172a;
-            pointer-events: none;
-        }
-
-        .wheel-label.is-disabled {
-            color: rgba(15, 23, 42, 0.28);
-            text-decoration: line-through;
+                0 20px 44px -18px rgba(15, 23, 42, 0.3),
+                0 0 0 6px #ffffff,
+                0 0 0 8px rgba(143, 45, 14, 0.22);
+            transition: transform 3.4s cubic-bezier(0.14, 0.88, 0.22, 1);
         }
 
         .wheel-hub {
-            position: relative;
-            z-index: 5;
-            width: 84px;
-            height: 84px;
+            position: absolute;
+            z-index: 15;
+            width: 86px;
+            height: 86px;
             border-radius: 50%;
             background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
-            border: 2px solid rgba(143, 45, 14, 0.22);
+            border: 2px solid rgba(143, 45, 14, 0.24);
             box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            pointer-events: none;
         }
 
         .btn-spin {
@@ -238,6 +224,10 @@
                     class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
                     Sync
                 </button>
+                <button id="resetLocalBtn" type="button"
+                    class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">
+                    Reset Local
+                </button>
             </div>
         </header>
 
@@ -245,20 +235,36 @@
             <!-- LEFT: TEAM SELECTOR + WHEEL -->
             <section class="lg:col-span-7 surface-panel p-5 sm:p-6 flex flex-col gap-5">
                 <div>
-                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Step 1 · Representative</div>
-                    <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Select Team to Spin</h2>
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Step 1 · Flexible Pick</div>
+                            <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Who Spins Next?</h2>
+                        </div>
+                        <span class="mono text-[10px] text-slate-400">Click any ready team</span>
+                    </div>
                     <div id="teamChips" class="grid grid-cols-2 gap-2.5 mt-3"></div>
                 </div>
 
                 <div class="flex flex-col items-center justify-center py-2 gap-4">
                     <div class="wheel-wrap">
                         <div class="wheel-pointer" aria-hidden="true"></div>
-                        <div id="wheelDisc" class="wheel-disc">
-                            <div class="wheel-label" data-seg="1" style="transform: rotate(45deg);">1</div>
-                            <div class="wheel-label" data-seg="2" style="transform: rotate(135deg);">2</div>
-                            <div class="wheel-label" data-seg="3" style="transform: rotate(225deg);">3</div>
-                            <div class="wheel-label" data-seg="4" style="transform: rotate(315deg);">4</div>
-                        </div>
+
+                        <svg id="wheelSvg" class="wheel-svg" viewBox="0 0 320 320" aria-label="Roulette numbers 1 to 4">
+                            <path id="slice1" d="M160,160 L160,12 A148,148 0 0,1 308,160 Z" fill="#fff7ed" stroke="#ffffff" stroke-width="3" />
+                            <path id="slice2" d="M160,160 L308,160 A148,148 0 0,1 160,308 Z" fill="#fef3c7" stroke="#ffffff" stroke-width="3" />
+                            <path id="slice3" d="M160,160 L160,308 A148,148 0 0,1 12,160 Z" fill="#fff7ed" stroke="#ffffff" stroke-width="3" />
+                            <path id="slice4" d="M160,160 L12,160 A148,148 0 0,1 160,12 Z" fill="#fef3c7" stroke="#ffffff" stroke-width="3" />
+
+                            <text id="label1" x="218" y="112" text-anchor="middle" dominant-baseline="middle"
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">1</text>
+                            <text id="label2" x="218" y="218" text-anchor="middle" dominant-baseline="middle"
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">2</text>
+                            <text id="label3" x="102" y="218" text-anchor="middle" dominant-baseline="middle"
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">3</text>
+                            <text id="label4" x="102" y="112" text-anchor="middle" dominant-baseline="middle"
+                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34" fill="#0f172a">4</text>
+                        </svg>
+
                         <div class="wheel-hub">
                             <span class="mono text-[9px] uppercase tracking-[.2em] text-slate-400">Order</span>
                             <span id="hubValue" class="display text-2xl font-black text-slate-900">—</span>
@@ -266,7 +272,7 @@
                     </div>
 
                     <div id="statusNote" class="text-xs sm:text-sm font-medium text-slate-600 text-center min-h-[20px]">
-                        Choose a team representative to spin 1–4.
+                        Pick any team representative to spin 1–4.
                     </div>
 
                     <button id="spinBtn" type="button"
@@ -286,7 +292,7 @@
                 <div id="orderSlots" class="flex flex-col gap-2.5"></div>
 
                 <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-600 leading-relaxed">
-                    Numbers already drawn are disabled on the wheel. After 3 teams spin, the 4th team is automatically assigned the remaining slot.
+                    Spin order is flexible—whichever team comes forward first can be selected. Taken numbers stay disabled on the wheel, and the 4th team is auto-assigned the last slot.
                 </div>
             </section>
         </div>
@@ -303,14 +309,13 @@
             { key: 'harimau', label: 'Harimau', accent: '#d97706' }
         ];
 
-        // Segment centers for 4 equal 90-deg slices starting at 0deg top:
-        // seg 1: 0-90 (center 45), seg 2: 90-180 (135), seg 3: 180-270 (225), seg 4: 270-360 (315)
         const SEGMENT_CENTER = { 1: 45, 2: 135, 3: 225, 4: 315 };
 
-        let drawMap = {}; // { [teamKey]: turnOrder }
-        let selectedTeam = 'macan';
+        let drawMap = {};
+        let selectedTeam = null; // null = user hasn't explicitly picked yet, or explicitly cleared
         let currentRotation = 0;
         let isSpinning = false;
+        let hubTicker = null;
 
         function showToast(msg) {
             const el = document.getElementById('toast');
@@ -355,24 +360,27 @@
 
         function updateWheelDisabledSegments() {
             const used = getUsedNumbers();
-            const stops = [];
             for (let n = 1; n <= 4; n++) {
-                const start = (n - 1) * 90;
-                const end = n * 90;
-                const color = used.has(n) ? '#e2e8f0' : (n % 2 === 1 ? '#fff7ed' : '#fef3c7');
-                stops.push(`${color} ${start}deg ${end}deg`);
-
-                const lbl = document.querySelector(`.wheel-label[data-seg="${n}"]`);
-                if (lbl) lbl.classList.toggle('is-disabled', used.has(n));
+                const disabled = used.has(n);
+                const slice = document.getElementById(`slice${n}`);
+                const label = document.getElementById(`label${n}`);
+                if (slice) {
+                    slice.setAttribute('fill', disabled ? '#e2e8f0' : (n % 2 === 1 ? '#fff7ed' : '#fef3c7'));
+                }
+                if (label) {
+                    label.setAttribute('fill', disabled ? '#94a3b8' : '#0f172a');
+                    label.setAttribute('opacity', disabled ? '0.55' : '1');
+                    label.setAttribute('text-decoration', disabled ? 'line-through' : 'none');
+                }
             }
-            document.getElementById('wheelDisc').style.background = `conic-gradient(${stops.join(', ')})`;
         }
 
         function renderChips() {
             const el = document.getElementById('teamChips');
-            const undrawn = TEAMS.filter(t => !drawMap[t.key]);
-            if (!drawMap[selectedTeam] && undrawn.length) {
-                selectedTeam = undrawn[0].key;
+
+            // Only clear selection if that team already got drawn; do NOT force a fixed default order
+            if (selectedTeam && drawMap[selectedTeam]) {
+                selectedTeam = null;
             }
 
             el.innerHTML = TEAMS.map(t => {
@@ -385,8 +393,8 @@
                         data-team="${t.key}"
                         ${assigned ? 'disabled' : ''}>
                         <span class="display text-xs sm:text-sm font-extrabold text-slate-900">${t.label}</span>
-                        <span class="mono text-xs font-bold px-2 py-0.5 rounded-lg ${assigned ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500'}">
-                            ${assigned ? `#${assigned}` : 'READY'}
+                        <span class="mono text-xs font-bold px-2 py-0.5 rounded-lg ${assigned ? 'bg-slate-900 text-white' : (isSelected ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-500')}">
+                            ${assigned ? `#${assigned}` : (isSelected ? 'PICKED' : 'READY')}
                         </span>
                     </button>
                 `;
@@ -397,6 +405,7 @@
                     if (isSpinning || drawMap[btn.dataset.team]) return;
                     selectedTeam = btn.dataset.team;
                     renderChips();
+                    renderSlots();
                 });
             });
         }
@@ -442,28 +451,43 @@
                 spinBtn.textContent = 'Auto-Assigned';
                 note.textContent = `${remaining[0].label} received the final remaining slot automatically.`;
             } else {
-                spinBtn.disabled = isSpinning;
-                spinBtn.textContent = isSpinning ? 'Spinning...' : 'Spin Order';
-                const activeMeta = TEAMS.find(t => t.key === selectedTeam);
-                note.textContent = activeMeta ? `Ready to spin for Tim ${activeMeta.label}.` : 'Select a team.';
+                const activeMeta = TEAMS.find(t => t.key === selectedTeam && !drawMap[t.key]);
+                spinBtn.disabled = isSpinning || !activeMeta;
+                spinBtn.textContent = isSpinning ? 'Spinning...' : (activeMeta ? `Spin for ${activeMeta.label}` : 'Pick a Team First');
+                note.textContent = activeMeta
+                    ? `Ready to spin for Tim ${activeMeta.label}. (Click another ready team to switch)`
+                    : 'Click any ready team above to choose who spins first.';
             }
         }
 
-        function animateWheelTo(targetNumber) {
+        function animateWheelTo(targetNumber, availableNums) {
             return new Promise(resolve => {
-                const disc = document.getElementById('wheelDisc');
+                const svg = document.getElementById('wheelSvg');
+                const hub = document.getElementById('hubValue');
                 const center = SEGMENT_CENTER[targetNumber] || 45;
                 const desiredMod = (360 - center) % 360;
                 const currentMod = ((currentRotation % 360) + 360) % 360;
                 const delta = (desiredMod - currentMod + 360) % 360;
                 currentRotation += 360 * 5 + delta;
-                disc.style.transform = `rotate(${currentRotation}deg)`;
-                setTimeout(resolve, 3850);
+
+                let idx = 0;
+                clearInterval(hubTicker);
+                hubTicker = setInterval(() => {
+                    hub.textContent = `#${availableNums[idx % availableNums.length]}`;
+                    idx++;
+                }, 95);
+
+                svg.style.transform = `rotate(${currentRotation}deg)`;
+                setTimeout(() => {
+                    clearInterval(hubTicker);
+                    hub.textContent = `#${targetNumber}`;
+                    resolve();
+                }, 3450);
             });
         }
 
         async function handleSpin() {
-            if (isSpinning || drawMap[selectedTeam]) return;
+            if (isSpinning || !selectedTeam || drawMap[selectedTeam]) return;
             const remainingTeams = TEAMS.filter(t => !drawMap[t.key]);
             if (remainingTeams.length <= 1) return;
 
@@ -471,6 +495,7 @@
             const availableNums = [1, 2, 3, 4].filter(n => !used.has(n));
             if (!availableNums.length) return;
 
+            const spinningTeam = selectedTeam;
             isSpinning = true;
             renderSlots();
 
@@ -479,7 +504,7 @@
 
             try {
                 if (API_URL) {
-                    const res = await api('drawTurnOrder', { team: selectedTeam });
+                    const res = await api('drawTurnOrder', { team: spinningTeam });
                     if (res && res.turnOrder) pickedNumber = Number(res.turnOrder);
                     if (res && res.autoAssignedTeam) autoAssignedTeam = String(res.autoAssignedTeam).toLowerCase();
                 }
@@ -487,12 +512,11 @@
                 showToast(err.message || 'Using local draw fallback');
             }
 
-            await animateWheelTo(pickedNumber);
-            document.getElementById('hubValue').textContent = `#${pickedNumber}`;
+            await animateWheelTo(pickedNumber, availableNums);
 
-            drawMap[selectedTeam] = pickedNumber;
+            drawMap[spinningTeam] = pickedNumber;
+            selectedTeam = null;
 
-            // Auto-assign 4th team if only 1 team and 1 number remain
             const leftTeams = TEAMS.filter(t => !drawMap[t.key]);
             const leftNums = [1, 2, 3, 4].filter(n => !getUsedNumbers().has(n));
             if (leftTeams.length === 1 && leftNums.length === 1) {
@@ -530,9 +554,7 @@
             }
 
             const vals = Object.values(drawMap);
-            if (vals.length) {
-                document.getElementById('hubValue').textContent = `#${vals[vals.length - 1]}`;
-            }
+            document.getElementById('hubValue').textContent = vals.length ? `#${vals[vals.length - 1]}` : '—';
             updateWheelDisabledSegments();
             renderChips();
             renderSlots();
@@ -540,6 +562,17 @@
 
         document.getElementById('spinBtn').addEventListener('click', handleSpin);
         document.getElementById('refreshBtn').addEventListener('click', syncSnapshot);
+        document.getElementById('resetLocalBtn').addEventListener('click', () => {
+            if (isSpinning) return;
+            drawMap = {};
+            selectedTeam = null;
+            writeLocalDraw(drawMap);
+            document.getElementById('hubValue').textContent = '—';
+            updateWheelDisabledSegments();
+            renderChips();
+            renderSlots();
+            showToast('Local draw reset');
+        });
 
         syncSnapshot();
     </script>
