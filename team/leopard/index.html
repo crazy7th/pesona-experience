@@ -1,634 +1,274 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Leopard · Lineup</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
-    rel="stylesheet" />
-  <style>
-    :root {
-      color-scheme: light;
-      --accent: #d97706;
-      --accent-dark: #92400e;
-      --accent-soft: #fffbeb;
-      --accent-border: #fde68a;
-      --accent-ring: rgba(217, 119, 6, 0.24);
-    }
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#140603">
+    <title>Spirit of The Warrior · Team Hub</title>
 
-    * { box-sizing: border-box; }
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap"
+        rel="stylesheet">
 
-    body {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      background:
-        radial-gradient(820px 360px at 14% 0%, var(--accent-soft), transparent 65%),
-        #f4f6f9;
-      color: #0f172a;
-    }
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-dark: #140603;
+            --gold: #ffbe76;
+            --gold-bright: #fff1df;
+        }
 
-    .display {
-      font-family: "Space Grotesk", sans-serif;
-      letter-spacing: -0.025em;
-    }
+        * {
+            box-sizing: border-box;
+        }
 
-    .team-header {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid color-mix(in srgb, var(--accent) 20%, #e2e8f0);
-    }
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg-dark);
+            color: #fff3e4;
+            font-family: "DM Sans", sans-serif;
+            overflow-x: hidden;
+        }
 
-    .header-accent-bar {
-      width: 4px;
-      height: 26px;
-      border-radius: 999px;
-      background: var(--accent);
-      flex-shrink: 0;
-    }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 50% 18%, rgba(168, 56, 18, .32), transparent 56%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 65%),
+                linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
+            z-index: 0;
+            pointer-events: none;
+        }
 
-    .btn-team {
-      background: var(--accent);
-      color: #ffffff;
-      box-shadow: 0 8px 20px -6px var(--accent-ring);
-      transition: background 0.15s ease, transform 0.12s ease;
-    }
+        .display {
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
 
-    .btn-team:hover:not(:disabled) { background: var(--accent-dark); }
-    .btn-team:active:not(:disabled) { transform: translateY(1px); }
-    .btn-team:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+        .mono {
+            font-family: "DM Mono", monospace;
+        }
 
-    .surface-card {
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      border-radius: 20px;
-      box-shadow: 0 10px 28px -20px rgba(15, 23, 42, 0.18);
-    }
+        .eyebrow {
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            letter-spacing: .3em;
+            color: rgba(255, 210, 165, .74);
+            text-transform: uppercase;
+        }
 
-    .dropzone {
-      min-height: 184px;
-      border: 1.5px dashed color-mix(in srgb, var(--accent) 24%, #cbd5e1);
-      border-radius: 14px;
-      background: #f8fafc;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
+        .glow {
+            text-shadow: 0 0 28px rgba(255, 190, 118, .35), 0 0 60px rgba(217, 83, 30, .22);
+        }
 
-    .dropzone.roster-zone {
-      min-height: 136px;
-    }
+        /* Header card bergaya statistic.html */
+        .hero-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 26px;
+            border: 1px solid rgba(255, 210, 165, .42);
+            background:
+                radial-gradient(circle at 86% 15%, rgba(255, 190, 118, .22), transparent 46%),
+                radial-gradient(circle at 12% 90%, rgba(217, 83, 30, .26), transparent 52%),
+                linear-gradient(145deg, rgba(64, 20, 9, .95), rgba(26, 9, 4, .96) 60%, rgba(15, 4, 2, .98));
+            box-shadow:
+                0 28px 75px rgba(0, 0, 0, .58),
+                0 0 0 1px rgba(255, 255, 255, .05) inset;
+        }
 
-    .dropzone.drag-over {
-      border-style: solid;
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
+        .hero-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12%;
+            right: 12%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #ffbe76, #fff1df, #ffbe76, transparent);
+            box-shadow: 0 0 16px rgba(255, 190, 118, .65);
+        }
 
-    .player-card {
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.09);
-      border-radius: 12px;
-      transition: transform 0.13s ease, box-shadow 0.13s ease, border-color 0.13s ease;
-    }
+        /* Shortcut cards */
+        .shortcut-card {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+            border-radius: 22px;
+            padding: 22px;
+            border: 1px solid color-mix(in srgb, var(--accent) 36%, rgba(255, 255, 255, .14));
+            background:
+                radial-gradient(circle at 88% 14%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 48%),
+                linear-gradient(155deg, rgba(38, 14, 6, .92), rgba(18, 6, 3, .96));
+            box-shadow: 0 18px 46px rgba(0, 0, 0, .45);
+            text-decoration: none;
+            transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+        }
 
-    .player-card:hover {
-      border-color: color-mix(in srgb, var(--accent) 42%, #cbd5e1);
-      box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.2);
-    }
+        .shortcut-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent);
+            box-shadow:
+                0 24px 56px rgba(0, 0, 0, .58),
+                0 0 28px color-mix(in srgb, var(--accent) 28%, transparent);
+        }
 
-    .player-card.is-assigned {
-      background: linear-gradient(90deg, var(--accent-soft) 0%, #ffffff 42%);
-      border-color: color-mix(in srgb, var(--accent) 34%, #e2e8f0);
-    }
+        .shortcut-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            background: color-mix(in srgb, var(--accent) 16%, rgba(0, 0, 0, .35));
+            border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+            color: var(--accent);
+        }
 
-    .player-card.dragging {
-      opacity: 0.55;
-      transform: scale(0.98);
-    }
+        .shortcut-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: "Orbitron", sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
 
-    .slot-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 28px;
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 6px;
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      border: 1px solid var(--accent-border);
-      flex-shrink: 0;
-    }
+        .shortcut-card:hover .shortcut-arrow {
+            transform: translateX(4px);
+        }
 
-    .reorder-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      flex-shrink: 0;
-    }
-
-    .reorder-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1;
-      cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-    }
-
-    .reorder-btn:hover:not(:disabled) {
-      border-color: var(--accent);
-      color: var(--accent-dark);
-      background: var(--accent-soft);
-    }
-
-    .reorder-btn:disabled {
-      opacity: 0.32;
-      cursor: not-allowed;
-    }
-
-    /* Clean Segmented Radio (no native browser dot) */
-    .radio-seg {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 4px;
-      border-radius: 9px;
-      background: #eef2f6;
-      border: 1px solid #e2e8f0;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .radio-opt {
-      appearance: none;
-      -webkit-appearance: none;
-      border: 0;
-      background: #ffffff;
-      padding: 4px 9px;
-      border-radius: 7px;
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      color: #475569;
-      cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
-    }
-
-    .radio-opt:hover:not(:disabled) {
-      color: #0f172a;
-      background: rgba(255, 255, 255, 0.85);
-    }
-
-    .radio-opt[aria-checked="true"] {
-      background: var(--accent);
-      color: #ffffff;
-      box-shadow: 0 2px 8px -2px var(--accent-ring);
-    }
-
-    .radio-opt:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .dirty-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: var(--accent);
-      display: inline-block;
-    }
-
-    .locked-ui .dropzone {
-      border-style: solid;
-      border-color: #e2e8f0;
-      background: #f8fafc;
-    }
-  </style>
+        .shortcut-arrow {
+            transition: transform .18s ease;
+        }
+    </style>
 </head>
 
-<body class="min-h-screen flex flex-col">
-  <header class="team-header sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <span class="header-accent-bar" aria-hidden="true"></span>
-        <h1 id="pageTitle" class="display text-xl sm:text-2xl font-bold text-slate-900 truncate">Leopard</h1>
-        <span id="lockBadge"
-          class="hidden text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-slate-200 text-slate-700">
-          Locked
-        </span>
-      </div>
+<body>
+    <main class="relative z-10 min-h-screen w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-6">
+        <!-- HEADER CARD (gaya statistic.html) -->
+        <section class="hero-card p-6 sm:p-8">
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+                <div>
+                    <div class="eyebrow">Spirit of The Warrior · Team Hub</div>
+                    <h1 class="display text-2xl sm:text-4xl font-black text-white glow mt-1.5">
+                        TEAM COMMAND
+                    </h1>
+                    <p class="text-xs sm:text-sm text-[#ffe3c2]/75 mt-2 max-w-xl">
+                        Pusat navigasi tim untuk melihat daftar peserta, mengatur sesi &amp; antrean lineup, serta memantau klasemen dan statistik.
+                    </p>
+                </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="saveBtn" type="button"
-          class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 text-slate-800 text-sm font-semibold px-4 py-2 cursor-pointer transition">
-          <span id="dirtyDot" class="dirty-dot hidden" aria-hidden="true"></span>
-          <span>Save</span>
-        </button>
-        <button id="lockBtn" type="button" class="btn-team rounded-xl text-sm font-semibold px-4 py-2 cursor-pointer">
-          Lock Team
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main id="board" class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-4">
-    <div id="feedback" class="hidden rounded-xl border px-4 py-2.5 text-sm font-medium"></div>
-
-    <!-- Desktop: Brackets on top | Mobile: Brackets below Roster -->
-    <div class="order-2 lg:order-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-      <section class="surface-card p-4">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="display text-sm font-bold uppercase tracking-wider text-slate-900">Session 1</h2>
-          <span id="countS1" class="display text-xs font-bold px-2 py-0.5 rounded-md"
-            style="background: var(--accent-soft); color: var(--accent-dark)">0</span>
-        </div>
-        <div id="zone-S1" data-session="S1" class="dropzone p-2.5 space-y-2"></div>
-      </section>
-
-      <section class="surface-card p-4">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="display text-sm font-bold uppercase tracking-wider text-slate-900">Session 2</h2>
-          <span id="countS2" class="display text-xs font-bold px-2 py-0.5 rounded-md"
-            style="background: var(--accent-soft); color: var(--accent-dark)">0</span>
-        </div>
-        <div id="zone-S2" data-session="S2" class="dropzone p-2.5 space-y-2"></div>
-      </section>
-    </div>
-
-    <!-- Desktop: Roster below | Mobile: Roster first -->
-    <section class="order-1 lg:order-2 surface-card p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2.5">
-          <h2 class="display text-sm font-bold uppercase tracking-wider text-slate-800">Roster</h2>
-          <span id="countNone" class="text-xs font-semibold text-slate-500">0</span>
-        </div>
-        <input id="searchInput" type="search" placeholder="Filter player..."
-          class="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-slate-400 px-3 py-1.5 text-xs font-medium text-slate-800" />
-      </div>
-      <div id="zone-NONE" data-session=""
-        class="dropzone roster-zone p-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 content-start"></div>
-    </section>
-  </main>
-
-  <script>
-    const TEAM_CONFIG = {
-      team: 'leopard',
-      label: 'Leopard',
-      theme: 4
-    };
-
-    const THEME_PRESETS = {
-      1: { accent: '#dc2626', dark: '#991b1b', soft: '#fef2f2', border: '#fecaca', ring: 'rgba(220, 38, 38, 0.24)' }, // Tiger
-      2: { accent: '#2563eb', dark: '#1e40af', soft: '#eff6ff', border: '#bfdbfe', ring: 'rgba(37, 99, 235, 0.24)' }, // Cobra
-      3: { accent: '#059669', dark: '#065f46', soft: '#ecfdf5', border: '#a7f3d0', ring: 'rgba(5, 150, 105, 0.24)' }, // Crocodile
-      4: { accent: '#d97706', dark: '#92400e', soft: '#fffbeb', border: '#fde68a', ring: 'rgba(217, 119, 6, 0.24)' }  // Leopard
-    };
-
-    const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-
-    let players = [];
-    let isLocked = false;
-    let isDirty = false;
-    let draggedPlayerId = null;
-    let searchQuery = '';
-
-    function applyTheme() {
-      const t = THEME_PRESETS[TEAM_CONFIG.theme] || THEME_PRESETS[1];
-      const root = document.documentElement.style;
-      root.setProperty('--accent', t.accent);
-      root.setProperty('--accent-dark', t.dark);
-      root.setProperty('--accent-soft', t.soft);
-      root.setProperty('--accent-border', t.border);
-      root.setProperty('--accent-ring', t.ring);
-
-      document.title = `${TEAM_CONFIG.label} · Lineup`;
-      document.getElementById('pageTitle').textContent = TEAM_CONFIG.label;
-    }
-
-    function showFeedback(type, msg) {
-      const box = document.getElementById('feedback');
-      const cls = type === 'error'
-        ? 'border-red-200 bg-red-50 text-red-700'
-        : 'border-emerald-200 bg-emerald-50 text-emerald-800';
-      box.className = `rounded-xl border px-4 py-2.5 text-sm font-medium ${cls}`;
-      box.textContent = msg;
-      box.classList.remove('hidden');
-    }
-
-    async function api(action, payload) {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({ action }, payload || {}))
-      });
-      const json = await res.json();
-      if (!res.ok || !json || json.success !== true) {
-        throw new Error((json && json.error) || `Failed: ${action}`);
-      }
-      return json.data;
-    }
-
-    function normalizeQueues() {
-      ['S1', 'S2'].forEach(sess => {
-        const list = players
-          .filter(p => p.session === sess)
-          .sort((a, b) => Number(a.queueOrder || 999) - Number(b.queueOrder || 999));
-        list.forEach((p, idx) => { p.queueOrder = idx + 1; });
-      });
-      players.filter(p => !p.session).forEach(p => { p.queueOrder = ''; });
-    }
-
-    function movePlayerToZone(playerId, targetSession, beforePlayerId = null) {
-      if (isLocked) return;
-      const moving = players.find(p => String(p.playerId) === String(playerId));
-      if (!moving) return;
-
-      const sess = targetSession === 'S1' || targetSession === 'S2' ? targetSession : '';
-      moving.session = sess;
-
-      if (sess) {
-        const bucket = players
-          .filter(p => p.session === sess && String(p.playerId) !== String(playerId))
-          .sort((a, b) => Number(a.queueOrder || 999) - Number(b.queueOrder || 999));
-
-        const insertIdx = beforePlayerId
-          ? bucket.findIndex(p => String(p.playerId) === String(beforePlayerId))
-          : -1;
-
-        if (insertIdx >= 0) bucket.splice(insertIdx, 0, moving);
-        else bucket.push(moving);
-
-        bucket.forEach((p, idx) => { p.queueOrder = idx + 1; });
-      } else {
-        moving.queueOrder = '';
-      }
-
-      isDirty = true;
-      normalizeQueues();
-      render();
-    }
-
-    function shiftPlayerOrder(playerId, direction) {
-      if (isLocked) return;
-      const target = players.find(p => String(p.playerId) === String(playerId));
-      if (!target || !target.session) return;
-
-      const bucket = players
-        .filter(p => p.session === target.session)
-        .sort((a, b) => Number(a.queueOrder || 999) - Number(b.queueOrder || 999));
-
-      const idx = bucket.findIndex(p => String(p.playerId) === String(playerId));
-      const nextIdx = idx + direction;
-      if (idx < 0 || nextIdx < 0 || nextIdx >= bucket.length) return;
-
-      const temp = bucket[idx];
-      bucket[idx] = bucket[nextIdx];
-      bucket[nextIdx] = temp;
-
-      bucket.forEach((p, i) => { p.queueOrder = i + 1; });
-      isDirty = true;
-      render();
-    }
-
-    function renderZone(containerId, sessionKey) {
-      const zone = document.getElementById(containerId);
-      const isRoster = !sessionKey;
-      let list = players
-        .filter(p => (p.session || '') === sessionKey)
-        .sort((a, b) => {
-          if (isRoster) return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
-          return Number(a.queueOrder || 999) - Number(b.queueOrder || 999);
-        });
-
-      if (isRoster && searchQuery) {
-        const q = searchQuery.toLowerCase();
-        list = list.filter(p => String(p.playerName || p.playerId).toLowerCase().includes(q));
-      }
-
-      if (!list.length) {
-        zone.innerHTML = `<div class="${isRoster ? 'col-span-full' : ''} py-10 text-center text-xs font-medium text-slate-400">${isRoster && searchQuery ? 'No matching players' : 'Empty'}</div>`;
-        return;
-      }
-
-      zone.innerHTML = list.map((p, idx) => {
-        const isS1 = p.session === 'S1';
-        const isS2 = p.session === 'S2';
-        const isAssigned = isS1 || isS2;
-        const isFirst = idx === 0;
-        const isLast = idx === list.length - 1;
-
-        const slotBadge = isAssigned
-          ? `<span class="slot-pill">P${p.queueOrder}</span>`
-          : `<span class="w-2 h-2 rounded-full shrink-0" style="background: var(--accent); opacity: 0.45"></span>`;
-
-        const reorderControls = isAssigned ? `
-          <div class="reorder-group" aria-label="Reorder ${p.playerName}">
-            <button type="button"
-                    class="reorder-btn"
-                    data-move-player="${p.playerId}"
-                    data-move-dir="-1"
-                    title="Move up"
-                    ${isLocked || isFirst ? 'disabled' : ''}>↑</button>
-            <button type="button"
-                    class="reorder-btn"
-                    data-move-player="${p.playerId}"
-                    data-move-dir="1"
-                    title="Move down"
-                    ${isLocked || isLast ? 'disabled' : ''}>↓</button>
-          </div>
-        ` : '';
-
-        return `
-          <div class="player-card ${isAssigned ? 'is-assigned' : ''} px-3 py-2 flex items-center justify-between gap-2 ${isLocked ? '' : 'cursor-grab'}"
-               draggable="${isLocked ? 'false' : 'true'}"
-               data-player-id="${p.playerId}">
-            <div class="flex items-center gap-2 min-w-0">
-              ${slotBadge}
-              <span class="text-sm font-semibold text-slate-900 truncate">${p.playerName || '#' + p.playerId}</span>
+                <div class="flex flex-wrap sm:flex-col items-start sm:items-end gap-2 shrink-0">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/35 border border-[#ffbe76]/35">
+                        <span class="w-2 h-2 rounded-full bg-[#ffbe76]"></span>
+                        <span class="mono text-[11px] font-semibold tracking-[.16em] text-[#ffbe76]">4 TEAMS</span>
+                    </div>
+                    <div class="mono text-[11px] tracking-[.18em] text-white/55">
+                        TIGER · COBRA · CROCODILE · LEOPARD
+                    </div>
+                </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${reorderControls}
-              <div class="radio-seg" role="radiogroup" aria-label="Session for ${p.playerName}">
-                <button type="button"
-                        role="radio"
-                        aria-checked="${isS1}"
-                        data-radio-player="${p.playerId}"
-                        data-radio-val="S1"
-                        ${isLocked ? 'disabled' : ''}
-                        class="radio-opt">S1</button>
-                <button type="button"
-                        role="radio"
-                        aria-checked="${isS2}"
-                        data-radio-player="${p.playerId}"
-                        data-radio-val="S2"
-                        ${isLocked ? 'disabled' : ''}
-                        class="radio-opt">S2</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+        </section>
 
-      zone.querySelectorAll('button[data-move-player]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          shiftPlayerOrder(btn.dataset.movePlayer, Number(btn.dataset.moveDir));
-        });
-      });
+        <!-- 3 SHORTCUTS -->
+        <section aria-label="Shortcut Tim" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <a href="./list.html" class="shortcut-card" style="--accent: #32f5a3;">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="shortcut-icon" aria-hidden="true">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 6h13" />
+                            <path d="M8 12h13" />
+                            <path d="M8 18h13" />
+                            <circle cx="4" cy="6" r="1" fill="currentColor" />
+                            <circle cx="4" cy="12" r="1" fill="currentColor" />
+                            <circle cx="4" cy="18" r="1" fill="currentColor" />
+                        </svg>
+                    </div>
+                    <span class="mono text-[10px] tracking-[.22em] text-white/50">01 / LIST</span>
+                </div>
 
-      zone.querySelectorAll('button[data-radio-player]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (isLocked) return;
-          const playerId = btn.dataset.radioPlayer;
-          const val = btn.dataset.radioVal;
-          const current = players.find(p => String(p.playerId) === String(playerId));
-          const nextSession = (current && current.session === val) ? '' : val;
-          movePlayerToZone(playerId, nextSession);
-        });
-      });
+                <div>
+                    <h2 class="display text-lg font-extrabold text-white">Team List</h2>
+                    <p class="text-xs sm:text-sm text-[#ffe3c2]/70 mt-1">
+                        Lihat daftar anggota dan pembagian tim secara cepat.
+                    </p>
+                </div>
 
-      if (!isLocked) {
-        zone.querySelectorAll('.player-card').forEach(card => {
-          card.addEventListener('dragstart', () => {
-            draggedPlayerId = card.dataset.playerId;
-            card.classList.add('dragging');
-          });
-          card.addEventListener('dragend', () => {
-            draggedPlayerId = null;
-            card.classList.remove('dragging');
-            document.querySelectorAll('.dropzone').forEach(z => z.classList.remove('drag-over'));
-          });
-          card.addEventListener('dragover', e => {
-            e.preventDefault();
-            const targetId = card.dataset.playerId;
-            if (!draggedPlayerId || draggedPlayerId === targetId) return;
-            const targetPlayer = players.find(p => String(p.playerId) === String(targetId));
-            if (targetPlayer) movePlayerToZone(draggedPlayerId, targetPlayer.session || '', targetId);
-          });
-        });
-      }
-    }
+                <div class="shortcut-cta">
+                    <span>Buka list.html</span>
+                    <span class="shortcut-arrow" aria-hidden="true">→</span>
+                </div>
+            </a>
 
-    function render() {
-      document.getElementById('board').classList.toggle('locked-ui', isLocked);
-      document.getElementById('lockBadge').classList.toggle('hidden', !isLocked);
-      document.getElementById('dirtyDot').classList.toggle('hidden', !isDirty || isLocked);
-      document.getElementById('saveBtn').disabled = isLocked;
-      document.getElementById('lockBtn').disabled = isLocked;
+            <a href="./manage.html" class="shortcut-card" style="--accent: #56beff;">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="shortcut-icon" aria-hidden="true">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v18" />
+                            <path d="M3 12h18" />
+                            <rect x="4" y="4" width="6" height="6" rx="1.5" />
+                            <rect x="14" y="14" width="6" height="6" rx="1.5" />
+                        </svg>
+                    </div>
+                    <span class="mono text-[10px] tracking-[.22em] text-white/50">02 / MANAGE</span>
+                </div>
 
-      renderZone('zone-NONE', '');
-      renderZone('zone-S1', 'S1');
-      renderZone('zone-S2', 'S2');
+                <div>
+                    <h2 class="display text-lg font-extrabold text-white">Team Management</h2>
+                    <p class="text-xs sm:text-sm text-[#ffe3c2]/70 mt-1">
+                        Atur sesi S1/S2, urutan antrean P1–P6, dan kunci lineup tim.
+                    </p>
+                </div>
 
-      document.getElementById('countNone').textContent = players.filter(p => !p.session).length;
-      document.getElementById('countS1').textContent = players.filter(p => p.session === 'S1').length;
-      document.getElementById('countS2').textContent = players.filter(p => p.session === 'S2').length;
-    }
+                <div class="shortcut-cta">
+                    <span>Buka manage.html</span>
+                    <span class="shortcut-arrow" aria-hidden="true">→</span>
+                </div>
+            </a>
 
-    function bindDropzones() {
-      document.querySelectorAll('.dropzone').forEach(zone => {
-        zone.addEventListener('dragover', e => {
-          if (isLocked) return;
-          e.preventDefault();
-          zone.classList.add('drag-over');
-        });
-        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
-        zone.addEventListener('drop', e => {
-          if (isLocked) return;
-          e.preventDefault();
-          zone.classList.remove('drag-over');
-          if (draggedPlayerId) movePlayerToZone(draggedPlayerId, zone.dataset.session || '');
-        });
-      });
-    }
+            <a href="./statistic.html" class="shortcut-card" style="--accent: #ffbe76;">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="shortcut-icon" aria-hidden="true">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 3v18h18" />
+                            <path d="M7 15v3" />
+                            <path d="M12 10v8" />
+                            <path d="M17 6v12" />
+                        </svg>
+                    </div>
+                    <span class="mono text-[10px] tracking-[.22em] text-white/50">03 / STATS</span>
+                </div>
 
-    async function loadData() {
-      try {
-        const data = await api('getTeamManageData', { team: TEAM_CONFIG.team });
-        players = (data && Array.isArray(data.players) ? data.players : []).map(p => ({
-          playerId: String(p.playerId),
-          playerName: p.playerName || '',
-          session: (p.session || '').toUpperCase(),
-          queueOrder: p.queueOrder || ''
-        }));
-        isLocked = String((data && data.status) || '').toUpperCase() === 'LOCKED';
-        isDirty = false;
-        normalizeQueues();
-        render();
-      } catch (err) {
-        showFeedback('error', err.message || 'Failed to load team.');
-      }
-    }
+                <div>
+                    <h2 class="display text-lg font-extrabold text-white">Team Statistic</h2>
+                    <p class="text-xs sm:text-sm text-[#ffe3c2]/70 mt-1">
+                        Pantau poin kumulatif, bonus checkpoint, dan peringkat tim.
+                    </p>
+                </div>
 
-    async function saveSessions() {
-      if (isLocked) return;
-      normalizeQueues();
-      const btn = document.getElementById('saveBtn');
-      btn.disabled = true;
-      try {
-        await api('saveTeamSessions', {
-          team: TEAM_CONFIG.team,
-          assignments: players
-            .filter(p => p.session === 'S1' || p.session === 'S2')
-            .map(p => ({
-              playerId: p.playerId,
-              session: p.session,
-              queueOrder: Number(p.queueOrder)
-            }))
-        });
-        isDirty = false;
-        render();
-        showFeedback('success', 'Lineup saved.');
-      } catch (err) {
-        showFeedback('error', err.message || 'Failed to save.');
-      } finally {
-        btn.disabled = isLocked;
-      }
-    }
-
-    async function lockTeam() {
-      if (isLocked) return;
-      if (!window.confirm(`Lock ${TEAM_CONFIG.label} lineup?`)) return;
-      const btn = document.getElementById('lockBtn');
-      btn.disabled = true;
-      try {
-        await saveSessions();
-        await api('lockTeam', { team: TEAM_CONFIG.team });
-        isLocked = true;
-        isDirty = false;
-        render();
-        showFeedback('success', 'Team locked.');
-      } catch (err) {
-        showFeedback('error', err.message || 'Failed to lock team.');
-        btn.disabled = false;
-      }
-    }
-
-    document.getElementById('searchInput').addEventListener('input', e => {
-      searchQuery = e.target.value.trim();
-      renderZone('zone-NONE', '');
-    });
-    document.getElementById('saveBtn').addEventListener('click', saveSessions);
-    document.getElementById('lockBtn').addEventListener('click', lockTeam);
-
-    applyTheme();
-    bindDropzones();
-    loadData();
-  </script>
+                <div class="shortcut-cta">
+                    <span>Buka statistic.html</span>
+                    <span class="shortcut-arrow" aria-hidden="true">→</span>
+                </div>
+            </a>
+        </section>
+    </main>
 </body>
 
 </html>
