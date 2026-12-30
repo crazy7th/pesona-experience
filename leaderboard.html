@@ -1,32 +1,622 @@
-sekarang buatin admin dashboard. yg isinya tuh shortcut ke:
-https://pesona-experience.netlify.app/dash/wristband.html untuk register/update data wristband
+<!doctype html>
+<html lang="en">
 
-Scanner on Checkpoint
-Game sesi-1:
-https://pesona-experience.netlify.app/game/scanner.html?session=S1&cp=CP1&reader=R1
-https://pesona-experience.netlify.app/game/scanner.html?session=S1&cp=CP1&reader=R2
-https://pesona-experience.netlify.app/game/scanner.html?session=S1&cp=CP2&reader=R1
-https://pesona-experience.netlify.app/game/scanner.html?session=S1&cp=CP2&reader=R2
-https://pesona-experience.netlify.app/game/scanner.html?session=S1&cp=CP3&reader=R1
-https://pesona-experience.netlify.app/game/scanner.html?session=S1&cp=CP3&reader=R2
-Game sesi-2:
-https://pesona-experience.netlify.app/game/scanner.html?session=S2&cp=CP1&reader=R1
-https://pesona-experience.netlify.app/game/scanner.html?session=S2&cp=CP1&reader=R2
-https://pesona-experience.netlify.app/game/scanner.html?session=S2&cp=CP2&reader=R1
-https://pesona-experience.netlify.app/game/scanner.html?session=S2&cp=CP2&reader=R2
-https://pesona-experience.netlify.app/game/scanner.html?session=S2&cp=CP3&reader=R1
-https://pesona-experience.netlify.app/game/scanner.html?session=S2&cp=CP3&reader=R2
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f4f6fb">
+    <title>Power of The Warrior · Final Podium</title>
 
-DISPLAY MAIN GAME (GAME UTAMA):
-https://pesona-experience.netlify.app/display.html
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+        rel="stylesheet">
 
-Player Drawing:
-https://pesona-experience.netlify.app/team/draw.html
-PLAYER CHECK:
-https://pesona-experience.netlify.app/player.html
+    <style>
+        :root {
+            color-scheme: light;
+            --bg-base: #f4f6fb;
+            --ink: #0f172a;
+        }
 
-LEADERBOARD:
-https://pesona-experience.netlify.app/team/showdown.html
+        * {
+            box-sizing: border-box;
+        }
 
-FINAL SHOWDOWN:
-https://pesona-experience.netlify.app/team/showdown.html
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg-base);
+            color: var(--ink);
+            font-family: "Plus Jakarta Sans", sans-serif;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.08), transparent 40%),
+                radial-gradient(circle at 88% 12%, rgba(239, 68, 68, 0.08), transparent 42%),
+                radial-gradient(circle at 18% 92%, rgba(5, 150, 105, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 90%, rgba(217, 119, 6, 0.09), transparent 42%),
+                linear-gradient(160deg, #ffffff 0%, #f1f5f9 58%, #e8eef7 100%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+        }
+
+        .surface-panel {
+            position: relative;
+            z-index: 2;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.18);
+        }
+
+        /* 3D Podium Arena (no bottom border) */
+        .podium-arena {
+            position: relative;
+            perspective: 1100px;
+            border-radius: 22px;
+            padding: 36px 20px 26px;
+            background: linear-gradient(180deg, #f8fafc 0%, #edf2f7 78%, #e2e8f0 100%);
+            overflow: hidden;
+        }
+
+        .podium-arena::after {
+            content: "";
+            position: absolute;
+            left: 20px;
+            right: 20px;
+            bottom: 22px;
+            height: 14px;
+            border-radius: 999px;
+            background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.22) 0%, rgba(15, 23, 42, 0) 75%);
+            pointer-events: none;
+        }
+
+        .podium-stage {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            align-items: end;
+            gap: 14px;
+            min-height: 300px;
+        }
+
+        .podium-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        .podium-block {
+            position: relative;
+            width: 100%;
+            min-height: 116px;
+            border-radius: 18px 18px 4px 4px;
+            padding: 16px 12px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            overflow: hidden;
+            background:
+                linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--accent) 11%, #f8fafc) 100%);
+            border-top: 4px solid var(--accent);
+            border-left: 1px solid rgba(255, 255, 255, 0.9);
+            border-right: 7px solid color-mix(in srgb, var(--accent) 34%, #cbd5e1);
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9);
+            transition: height .7s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        .podium-block::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 34%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0));
+            pointer-events: none;
+        }
+
+        .podium-col.is-leader .podium-block {
+            background:
+                linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, #ffffff) 0%, color-mix(in srgb, var(--accent) 9%, #fffbeb) 100%);
+            border-right-color: color-mix(in srgb, var(--accent) 52%, #b45309);
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95);
+        }
+
+        .podium-col.is-overtake .podium-block {
+            animation: overtakeLift 1.1s ease;
+        }
+
+        @keyframes overtakeLift {
+            0% {
+                transform: translateY(0) scale(1);
+            }
+
+            45% {
+                transform: translateY(-10px) scale(1.025);
+            }
+
+            100% {
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .overtake-banner {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+        }
+
+        .overtake-banner.show {
+            display: inline-flex;
+        }
+
+        .filter-pill {
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
+            cursor: pointer;
+            transition: all .14s ease;
+        }
+
+        .filter-pill.active {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: #ffffff;
+        }
+
+        .log-row {
+            display: grid;
+            grid-template-columns: 82px 96px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.07);
+        }
+
+        @media (max-width: 640px) {
+            .podium-arena {
+                padding: 24px 10px 22px;
+            }
+
+            .podium-stage {
+                gap: 8px;
+                min-height: 260px;
+            }
+
+            .podium-block {
+                padding: 12px 6px 10px;
+                border-right-width: 5px;
+            }
+
+            .log-row {
+                grid-template-columns: 1fr auto;
+                gap: 6px 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 flex flex-col gap-5">
+
+        <!-- TOP: 3D PODIUM STANDINGS -->
+        <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Standings</div>
+                    <h2 class="display text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Leaderboard</h2>
+                </div>
+                <div id="overtakeBanner" class="overtake-banner">
+                    <span class="display text-[10px] font-black tracking-[.12em]">OVERTAKE</span>
+                    <span id="overtakeText" class="mono text-xs font-medium"></span>
+                </div>
+            </div>
+
+            <div class="podium-arena">
+                <div id="podiumStage" class="podium-stage" aria-label="3D podium standings"></div>
+            </div>
+        </section>
+
+        <!-- BOTTOM: POINT LOGS + SYNC -->
+        <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Audit Trail</div>
+                    <h2 class="display text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Point Logs</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5" role="tablist" aria-label="Log type filter">
+                        <button type="button" class="filter-pill active" data-type="ALL">All</button>
+                        <button type="button" class="filter-pill" data-type="PLAYER">Participant</button>
+                        <button type="button" class="filter-pill" data-type="BONUS">Bonus</button>
+                    </div>
+                    <input id="logSearch" type="search" placeholder="Filter team, CP, player..."
+                        class="w-full sm:w-52 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-1.5 text-xs mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-400">
+                    <button id="syncBtn" type="button"
+                        class="display text-[10px] font-extrabold tracking-[.12em] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer shrink-0">
+                        SYNC
+                    </button>
+                </div>
+            </div>
+
+            <div id="pointLogsList" class="flex flex-col gap-2">
+                <div class="py-8 text-center text-xs mono text-slate-400">Loading logs...</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const FINAL_SNAPSHOT_KEY = 'POTW_FINAL_LEADERBOARD_LOGS_V1';
+        const POLL_MS = 12000;
+
+        const SESSIONS = ['S1', 'S2'];
+        const CHECKPOINTS = ['CP1', 'CP2', 'CP3'];
+        const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
+        const TEAM_META = {
+            tiger:     { name: 'TIGER',     accent: '#dc2626' },
+            cobra:     { name: 'COBRA',     accent: '#2563eb' },
+            crocodile: { name: 'CROCODILE', accent: '#059669' },
+            leopard:   { name: 'LEOPARD',   accent: '#d97706' }
+        };
+
+        let standings = [];
+        let logs = [];
+        let previousRanks = {};
+        let overtakes = [];
+        let activeType = 'ALL';
+        let searchQuery = '';
+        let pollTimer = null;
+        let isFinalized = false;
+
+        function readSnapshot() {
+            try {
+                const raw = localStorage.getItem(FINAL_SNAPSHOT_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.standings) || !Array.isArray(parsed.logs)) return null;
+                return parsed;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function writeSnapshot(payload) {
+            try {
+                localStorage.setItem(FINAL_SNAPSHOT_KEY, JSON.stringify(payload));
+            } catch (_) { }
+        }
+
+        async function api(action, payload = {}) {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.assign({ action }, payload))
+            });
+            const json = await res.json();
+            if (!res.ok || !json || json.success !== true) {
+                throw new Error((json && json.error) || `Failed: ${action}`);
+            }
+            return json.data;
+        }
+
+        function normalizeLogs(rawLogs, sessionStatuses) {
+            const out = [];
+
+            if (Array.isArray(rawLogs) && rawLogs.length) {
+                rawLogs.forEach((entry, i) => {
+                    const teamKey = String(entry.team || '').toLowerCase();
+                    const kindRaw = String(entry.type || entry.source || entry.reason || '').toUpperCase();
+                    const isBonus = kindRaw.includes('BONUS') || kindRaw.includes('WIN') || Boolean(entry.isBonus);
+                    out.push({
+                        id: entry.id || `log-${i}`,
+                        type: isBonus ? 'BONUS' : 'PLAYER',
+                        session: String(entry.session || '-').toUpperCase(),
+                        checkpoint: String(entry.checkpoint || entry.cp || '-').toUpperCase(),
+                        team: TEAM_META[teamKey] ? teamKey : 'leopard',
+                        playerName: String(entry.playerName || entry.player_name || (isBonus ? 'Checkpoint Winner Bonus' : 'Participant')).trim(),
+                        playerId: String(entry.playerId || entry.player_id || '').trim(),
+                        points: Number(entry.points ?? entry.delta ?? 0) || 0,
+                        note: String(entry.note || entry.reason || (isBonus ? 'Winner Bonus' : 'Checkpoint Clear')).trim()
+                    });
+                });
+            }
+
+            if (!out.length && Array.isArray(sessionStatuses)) {
+                sessionStatuses.forEach(({ session, checkpoint, statusData }) => {
+                    if (!statusData) return;
+                    const rows = Array.isArray(statusData.results) ? statusData.results : [];
+                    rows.forEach((r, idx) => {
+                        const pts = Number(r.points) || 0;
+                        if (pts !== 0 || String(r.status || '').toUpperCase() === 'PASS') {
+                            out.push({
+                                id: `${session}-${checkpoint}-p-${r.playerId || idx}`,
+                                type: 'PLAYER',
+                                session,
+                                checkpoint,
+                                team: String(r.team || 'leopard').toLowerCase(),
+                                playerName: String(r.playerName || `#${r.playerId || idx + 1}`),
+                                playerId: String(r.playerId || ''),
+                                points: pts,
+                                note: String(r.status || 'CLEAR')
+                            });
+                        }
+                    });
+
+                    const winner = String(statusData.winnerTeam || '').toLowerCase();
+                    if (String(statusData.status || '').toUpperCase() === 'FINISHED' && TEAM_META[winner]) {
+                        out.push({
+                            id: `${session}-${checkpoint}-win-${winner}`,
+                            type: 'BONUS',
+                            session,
+                            checkpoint,
+                            team: winner,
+                            playerName: `${TEAM_META[winner].name} Bonus`,
+                            playerId: '',
+                            points: 70,
+                            note: `Winner ${session} · ${checkpoint}`
+                        });
+                    }
+                });
+            }
+
+            return out;
+        }
+
+        function computeStandings(lbData, derivedLogs) {
+            const map = {};
+            TEAM_ORDER.forEach(k => {
+                map[k] = { team: k, totalPoints: 0, bonusPoints: 0, playerPoints: 0, clearCount: 0 };
+            });
+
+            const list = lbData && Array.isArray(lbData.leaderboard) ? lbData.leaderboard : [];
+            list.forEach(item => {
+                const k = String(item.team || '').toLowerCase();
+                if (!map[k]) return;
+                map[k].totalPoints = Number(item.totalPoints ?? item.points ?? 0) || 0;
+            });
+
+            derivedLogs.forEach(l => {
+                if (!map[l.team]) return;
+                if (l.type === 'BONUS') map[l.team].bonusPoints += l.points;
+                else {
+                    map[l.team].playerPoints += l.points;
+                    if (l.points > 0) map[l.team].clearCount += 1;
+                }
+                if (!list.length) map[l.team].totalPoints += l.points;
+            });
+
+            return Object.values(map)
+                .sort((a, b) => b.totalPoints - a.totalPoints)
+                .map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
+        }
+
+        function detectOvertakes(nextStandings) {
+            const nextRanks = {};
+            const detected = [];
+            nextStandings.forEach(row => {
+                nextRanks[row.team] = row.rank;
+                const prev = previousRanks[row.team];
+                if (prev && row.rank < prev) {
+                    detected.push({ team: row.team, from: prev, to: row.rank });
+                }
+            });
+            previousRanks = nextRanks;
+            overtakes = detected;
+        }
+
+        function renderPodium() {
+            const stage = document.getElementById('podiumStage');
+            const banner = document.getElementById('overtakeBanner');
+            const bannerText = document.getElementById('overtakeText');
+
+            if (overtakes.length) {
+                bannerText.textContent = overtakes.map(o => `${TEAM_META[o.team].name} #${o.from}→#${o.to}`).join(' · ');
+                banner.classList.add('show');
+            } else {
+                banner.classList.remove('show');
+            }
+
+            // Visual order: #2, #1, #3, #4
+            const visualSlots = [1, 0, 2, 3].map(i => standings[i]).filter(Boolean);
+            const scores = standings.map(s => s.totalPoints);
+            const minScore = Math.min(0, ...scores);
+            const maxScore = Math.max(1, ...scores);
+            const span = Math.max(1, maxScore - minScore);
+            const rankMaxHeight = { 1: 245, 2: 198, 3: 162, 4: 138 };
+            const overtakenTeams = new Set(overtakes.map(o => o.team));
+
+            stage.innerHTML = visualSlots.map(row => {
+                const meta = TEAM_META[row.team];
+                const norm = (row.totalPoints - minScore) / span;
+                const heightPx = Math.max(116, Math.round((0.42 + 0.58 * norm) * (rankMaxHeight[row.rank] || 150)));
+                const isLeader = row.rank === 1;
+                const isOvertake = overtakenTeams.has(row.team);
+
+                return `
+                    <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
+                        <div class="display text-[11px] font-black tracking-widest text-slate-700">
+                            ${isLeader ? '👑 #1' : `#${row.rank}`}
+                        </div>
+                        <div class="podium-block" style="height:${heightPx}px">
+                            <div class="text-center min-w-0 w-full">
+                                <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
+                                <div class="mono text-[10px] text-slate-500 mt-0.5 truncate">P ${row.playerPoints} · B ${row.bonusPoints}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="display text-xl sm:text-3xl font-black text-slate-900 tabular-nums leading-none">${row.totalPoints}</div>
+                                <div class="mono text-[9px] tracking-[.16em] text-slate-400 mt-1">PTS</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderLogs() {
+            const listEl = document.getElementById('pointLogsList');
+            const q = searchQuery.toLowerCase();
+
+            const filtered = logs.filter(l => {
+                if (activeType !== 'ALL' && l.type !== activeType) return false;
+                if (!q) return true;
+                return (
+                    TEAM_META[l.team].name.toLowerCase().includes(q) ||
+                    l.session.toLowerCase().includes(q) ||
+                    l.checkpoint.toLowerCase().includes(q) ||
+                    l.playerName.toLowerCase().includes(q) ||
+                    l.playerId.toLowerCase().includes(q) ||
+                    l.note.toLowerCase().includes(q)
+                );
+            });
+
+            if (!filtered.length) {
+                listEl.innerHTML = `<div class="py-8 text-center text-xs mono text-slate-400">No point logs match filter.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(l => {
+                const meta = TEAM_META[l.team];
+                const isBonus = l.type === 'BONUS';
+                const sign = l.points > 0 ? '+' : '';
+                return `
+                    <div class="log-row">
+                        <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center ${isBonus ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-white text-slate-600 border border-slate-200'}">
+                            ${l.type}
+                        </span>
+                        <span class="mono text-xs text-slate-500">${l.session} · ${l.checkpoint}</span>
+                        <div class="min-w-0">
+                            <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
+                            <span class="text-sm font-semibold text-slate-900 truncate">${l.playerName}</span>
+                            ${l.playerId ? `<span class="mono text-[11px] text-slate-400 ml-1.5">#${l.playerId}</span>` : ''}
+                        </div>
+                        <span class="display text-sm font-black tabular-nums ${l.points >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${sign}${l.points} PTS
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function syncFromBackend(force = false) {
+            if (isFinalized && !force) return;
+
+            try {
+                const lbData = await api('getLeaderboard');
+                const combos = [];
+                for (const s of SESSIONS) {
+                    for (const cp of CHECKPOINTS) combos.push([s, cp]);
+                }
+
+                const sessionStatuses = await Promise.all(
+                    combos.map(async ([session, checkpoint]) => {
+                        try {
+                            const statusData = await api('getCompetitionStatus', { session, checkpoint });
+                            return { session, checkpoint, statusData };
+                        } catch (_) {
+                            return { session, checkpoint, statusData: null };
+                        }
+                    })
+                );
+
+                const allFinished = sessionStatuses.every(
+                    item => String((item.statusData && item.statusData.status) || '').toUpperCase() === 'FINISHED'
+                );
+
+                const rawLogs = Array.isArray(lbData && lbData.logs) ? lbData.logs : [];
+                logs = normalizeLogs(rawLogs, sessionStatuses);
+                standings = computeStandings(lbData, logs);
+                detectOvertakes(standings);
+                renderPodium();
+                renderLogs();
+
+                if (allFinished) {
+                    isFinalized = true;
+                    writeSnapshot({ standings, logs, savedAt: new Date().toISOString() });
+                    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+                }
+            } catch (_) {
+                if (!standings.length) {
+                    standings = TEAM_ORDER.map((team, idx) => ({
+                        team,
+                        totalPoints: 0,
+                        bonusPoints: 0,
+                        playerPoints: 0,
+                        clearCount: 0,
+                        rank: idx + 1
+                    }));
+                    renderPodium();
+                }
+            }
+        }
+
+        document.querySelectorAll('[data-type]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeType = btn.dataset.type;
+                document.querySelectorAll('[data-type]').forEach(b => b.classList.toggle('active', b === btn));
+                renderLogs();
+            });
+        });
+
+        document.getElementById('logSearch').addEventListener('input', e => {
+            searchQuery = e.target.value.trim();
+            renderLogs();
+        });
+
+        document.getElementById('syncBtn').addEventListener('click', () => syncFromBackend(true));
+
+        const cached = readSnapshot();
+        if (cached) {
+            standings = cached.standings;
+            logs = cached.logs;
+            previousRanks = Object.fromEntries(standings.map(s => [s.team, s.rank]));
+            isFinalized = true;
+            renderPodium();
+            renderLogs();
+        } else {
+            syncFromBackend(true);
+            pollTimer = setInterval(() => {
+                if (!document.hidden && !isFinalized) syncFromBackend(false);
+            }, POLL_MS);
+        }
+    </script>
+</body>
+
+</html>
