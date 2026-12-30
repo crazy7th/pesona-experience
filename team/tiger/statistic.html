@@ -22,7 +22,7 @@
     <style>
         :root {
             color-scheme: light;
-            --paper: #f5f1ea;
+            --paper: #f4f1eb;
             --surface: #ffffff;
             --ink: #1c1917;
             --muted: #6b655e;
@@ -63,49 +63,71 @@
             gap: 18px;
         }
 
+        /* METALLIC HIGH-TECH HERO */
         .hero {
-            border-radius: 24px;
-            padding: clamp(22px, 4.5vw, 34px);
-            background: var(--surface);
-            border: 1px solid var(--line);
-            box-shadow: 0 14px 36px rgba(28, 25, 23, .06);
+            border-radius: 26px;
+            padding: clamp(24px, 4.8vw, 36px);
             position: relative;
             overflow: hidden;
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, .28);
+            box-shadow: 0 20px 50px rgba(15, 23, 42, .18), inset 0 1px 0 rgba(255, 255, 255, .35);
         }
 
         .hero::before {
             content: "";
             position: absolute;
-            inset: 0 0 auto 0;
-            height: 5px;
-            background: var(--accent);
-        }
-
-        .hero.tiger {
-            --accent: #dc2626;
-            --soft: rgba(220, 38, 38, .09);
+            inset: 0;
+            background:
+                linear-gradient(120deg, transparent 22%, rgba(255, 255, 255, .18) 46%, rgba(255, 255, 255, .04) 54%, transparent 74%),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 28px);
+            pointer-events: none;
         }
 
         .hero.cobra {
-            --accent: #2563eb;
-            --soft: rgba(37, 99, 235, .09);
+            --accent: #7dd3fc;
+            --rank-bg: rgba(15, 23, 42, .52);
+            background:
+                radial-gradient(circle at 88% 12%, rgba(125, 211, 252, .38), transparent 46%),
+                radial-gradient(circle at 12% 95%, rgba(30, 64, 175, .45), transparent 52%),
+                linear-gradient(145deg, #1e3a8a 0%, #0f294a 48%, #091526 100%);
+        }
+
+        .hero.tiger {
+            --accent: #fca5a5;
+            --rank-bg: rgba(40, 10, 14, .52);
+            background:
+                radial-gradient(circle at 88% 12%, rgba(252, 165, 165, .34), transparent 46%),
+                linear-gradient(145deg, #7f1d1d 0%, #3b0d14 52%, #180609 100%);
         }
 
         .hero.crocodile {
-            --accent: #059669;
-            --soft: rgba(5, 150, 105, .09);
+            --accent: #6ee7b7;
+            --rank-bg: rgba(6, 38, 30, .52);
+            background:
+                radial-gradient(circle at 88% 12%, rgba(110, 231, 183, .34), transparent 46%),
+                linear-gradient(145deg, #065f46 0%, #08332a 52%, #051916 100%);
         }
 
         .hero.leopard {
-            --accent: #d97706;
-            --soft: rgba(217, 119, 6, .10);
+            --accent: #fde68a;
+            --rank-bg: rgba(42, 28, 6, .52);
+            background:
+                radial-gradient(circle at 88% 12%, rgba(253, 230, 138, .34), transparent 46%),
+                linear-gradient(145deg, #78350f 0%, #3f220c 52%, #1c1006 100%);
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 1;
         }
 
         .stat-box {
             border-radius: 16px;
             padding: 14px 16px;
-            background: var(--paper);
-            border: 1px solid var(--line);
+            background: rgba(9, 17, 32, .45);
+            border: 1px solid rgba(255, 255, 255, .16);
+            backdrop-filter: blur(8px);
             display: flex;
             flex-direction: column;
             gap: 4px;
@@ -119,19 +141,39 @@
             box-shadow: 0 8px 24px rgba(28, 25, 23, .04);
         }
 
+        /* DISTINCT CHALLENGE THEMES */
         .cp-card {
-            border-radius: 16px;
+            border-radius: 18px;
             padding: 16px;
             background: var(--paper);
             border: 1px solid var(--line);
+            border-top: 3px solid var(--cp-color);
             display: flex;
             flex-direction: column;
             gap: 10px;
         }
 
+        .cp-card.cp-power {
+            --cp-color: #d97706;
+            --cp-pill-bg: rgba(217, 119, 6, .12);
+            --cp-pill-fg: #b45309;
+        }
+
+        .cp-card.cp-trust {
+            --cp-color: #0284c7;
+            --cp-pill-bg: rgba(2, 132, 199, .12);
+            --cp-pill-fg: #0369a1;
+        }
+
+        .cp-card.cp-respect {
+            --cp-color: #7c3aed;
+            --cp-pill-bg: rgba(124, 58, 237, .12);
+            --cp-pill-fg: #6d28d9;
+        }
+
         .heat-row {
             display: grid;
-            grid-template-columns: 58px 54px 66px 1fr;
+            grid-template-columns: 56px 50px 64px 1fr;
             align-items: center;
             gap: 8px;
             padding: 9px 11px;
@@ -203,53 +245,49 @@
     <main class="wrap">
         <!-- TEAM HERO -->
         <section id="heroCard" class="hero cobra">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent)"></span>
-                        <span class="mono text-[11px] uppercase tracking-[.22em] text-[#6b655e]">Team</span>
-                    </div>
-                    <h1 id="heroTeamName" class="display text-3xl sm:text-5xl font-black mt-1">COBRA</h1>
+            <div class="hero-inner flex items-start justify-between gap-4">
+                <div class="flex flex-col">
+                    <span class="mono text-[11px] uppercase tracking-[.28em] text-white/65">Team</span>
+                    <h1 id="heroTeamName"
+                        class="display text-3xl sm:text-5xl font-black tracking-[.08em] text-white mt-1">
+                        COBRA
+                    </h1>
                 </div>
-                <div class="px-4 py-2 rounded-2xl border border-[var(--line)] bg-[#f5f1ea] text-right">
-                    <div class="mono text-[10px] uppercase tracking-[.2em] text-[#6b655e]">Rank</div>
+                <div class="px-4 py-2.5 rounded-2xl border border-white/20 text-right"
+                    style="background: var(--rank-bg)">
+                    <div class="mono text-[10px] uppercase tracking-[.22em] text-white/60">Rank</div>
                     <div id="heroRank" class="display text-2xl sm:text-3xl font-black" style="color: var(--accent)">#1
                     </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3 mt-6">
+            <div class="hero-inner grid grid-cols-3 gap-3 mt-6">
                 <div class="stat-box">
-                    <span class="mono text-[10px] uppercase tracking-[.18em] text-[#6b655e]">Points</span>
-                    <span id="heroPoints" class="display text-2xl sm:text-3xl font-black tabular-nums">0</span>
+                    <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Points</span>
+                    <span id="heroPoints"
+                        class="display text-2xl sm:text-3xl font-black text-white tabular-nums">0</span>
                 </div>
                 <div class="stat-box">
-                    <span class="mono text-[10px] uppercase tracking-[.18em] text-[#6b655e]">Time</span>
-                    <span id="heroTime" class="mono text-xl sm:text-2xl font-bold tabular-nums">--:--</span>
+                    <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Time</span>
+                    <span id="heroTime" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">--:--</span>
                 </div>
                 <div class="stat-box">
-                    <span class="mono text-[10px] uppercase tracking-[.18em] text-[#6b655e]">Clear</span>
-                    <span id="heroClear" class="mono text-xl sm:text-2xl font-bold tabular-nums">0/0</span>
+                    <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Clear</span>
+                    <span id="heroClear" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">0/0</span>
                 </div>
             </div>
         </section>
 
         <!-- CHALLENGE SUMMARY -->
         <section class="card-panel flex flex-col gap-4">
-            <div class="flex items-baseline justify-between">
-                <h2 class="display text-sm sm:text-base font-extrabold">Challenge Summary</h2>
-                <span class="mono text-[11px] text-[#6b655e]">Heat · Clear · Time · Pts</span>
-            </div>
+            <h2 class="display text-sm sm:text-base font-extrabold">Challenge Summary</h2>
             <div id="challengeSummary" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
         </section>
 
         <!-- POINT & BONUS LOGS -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="card-panel lg:col-span-7 flex flex-col gap-3">
-                <div class="flex items-baseline justify-between">
-                    <h2 class="display text-sm sm:text-base font-extrabold">Point Logs</h2>
-                    <span id="playerLogCount" class="mono text-[11px] text-[#6b655e]">0</span>
-                </div>
+                <h2 class="display text-sm sm:text-base font-extrabold">Point Collected</h2>
                 <div id="playerLogs" class="flex flex-col gap-2"></div>
             </div>
 
@@ -269,9 +307,9 @@
 
         const TEAMS = ['tiger', 'cobra', 'crocodile', 'leopard'];
         const CHALLENGES = [
-            { code: 'CP1', name: 'Challenge-1', tag: 'Power' },
-            { code: 'CP2', name: 'Challenge-2', tag: 'Trust' },
-            { code: 'CP3', name: 'Challenge-3', tag: 'Respect' }
+            { code: 'CP1', name: 'Challenge-1', tag: 'Power', cls: 'cp-power', icon: '⚡' },
+            { code: 'CP2', name: 'Challenge-2', tag: 'Trust', cls: 'cp-trust', icon: '◈' },
+            { code: 'CP3', name: 'Challenge-3', tag: 'Respect', cls: 'cp-respect', icon: '✦' }
         ];
         const SESSIONS = [
             { key: 'S1', label: '#1' },
@@ -432,17 +470,20 @@
                 }).join('');
 
                 return `
-                    <article class="cp-card">
-                        <div class="flex items-center justify-between">
-                            <span class="display text-xs font-extrabold">${cp.name}</span>
-                            <span class="mono text-[10px] uppercase px-2 py-0.5 rounded-full bg-white border border-[var(--line)] text-[#6b655e]">${cp.tag}</span>
+                    <article class="cp-card ${cp.cls}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="display text-xs font-extrabold inline-flex items-center gap-1.5">
+                                <span style="color: var(--cp-color)">${cp.icon}</span>${cp.name}
+                            </span>
+                            <span class="mono text-[10px] uppercase px-2 py-0.5 rounded-full font-medium" style="background: var(--cp-pill-bg); color: var(--cp-pill-fg)">
+                                ${cp.tag}
+                            </span>
                         </div>
                         <div class="flex flex-col gap-1.5">${rows}</div>
                     </article>`;
             }).join('');
 
             const logs = info.results || [];
-            $('playerLogCount').textContent = String(logs.length);
             $('playerLogs').innerHTML = logs.length
                 ? logs.map(r => {
                     const ok = r.status === 'PASS';
