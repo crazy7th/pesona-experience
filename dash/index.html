@@ -48,6 +48,33 @@
             pointer-events: none;
         }
 
+        .bg-copper-metallic {
+            position: relative;
+            background:
+                linear-gradient(135deg, rgba(255, 245, 238, 0.72) 0%, rgba(255, 224, 204, 0.24) 36%, transparent 62%),
+                radial-gradient(circle at 82% 16%, rgba(255, 236, 222, 0.85), transparent 46%),
+                radial-gradient(circle at 16% 88%, rgba(143, 45, 14, 0.22), transparent 55%),
+                linear-gradient(145deg, #f9ece4 0%, #edd0bf 34%, #d6987a 68%, #b86643 100%);
+        }
+
+        /* Efek brushed / sheen lembut agar terasa metalik, bukan flat */
+        .bg-copper-metallic::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                repeating-linear-gradient(
+                95deg,
+                rgba(255, 255, 255, 0.04) 0px,
+                rgba(255, 255, 255, 0.04) 1px,
+                transparent 1px,
+                transparent 5px
+                ),
+                linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.34) 50%, transparent 64%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
         .display {
             font-family: "Orbitron", sans-serif;
             text-transform: uppercase;
@@ -215,20 +242,15 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <a href="https://pesona-experience.netlify.app/dash/wristband.html" target="_blank" rel="noopener"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-xs font-bold tracking-wider uppercase no-underline shrink-0">
-                    <span>Wristband Registry</span>
-                    <span aria-hidden="true">↗</span>
-                </a>
                 <button id="lockBtn" type="button"
                     class="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-2.5 text-xs font-bold tracking-wider uppercase cursor-pointer">
-                    Lock
+                    Logout
                 </button>
             </div>
         </header>
 
         <!-- CORE & SHOWDOWN SHORTCUTS -->
-        <section class="surface-panel p-5 flex flex-col gap-3.5">
+        <section class="surface-panel p-5 flex flex-col gap-3.5 bg-copper-metallic">
             <div>
                 <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Operations</div>
                 <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Core &amp; Arena Shortcuts</h2>
