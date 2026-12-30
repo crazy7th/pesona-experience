@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#140603">
+    <title>The Great Draw · NITI Warrior</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #140603;
+            --gold: #ffbe76;
+            --gold-bright: #fff1df;
+            --muted: rgba(255, 210, 165, .68);
+            --white: #fff3e4;
+            --red: #ff746b;
+            --blue: #65baff;
+            --yellow: #f4c66b;
+            --green: #5ac99c;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--white);
+            font-family: "DM Sans", sans-serif;
+        }
+
+        body {
+            min-height: 100svh;
+            background:
+                radial-gradient(ellipse at 50% 43%, rgba(168, 56, 18, .34), transparent 52%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 62%),
+                linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
+        }
+
+        body:before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: .2;
+            background-image: radial-gradient(rgba(255, 220, 180, .10) .7px, transparent .7px);
+            background-size: 15px 15px;
+            mask-image: linear-gradient(to bottom, black, transparent 90%);
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100svh;
+            min-height: 0;
+            margin: auto;
+        }
+
+        .draw-screen,
+        .team-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(18px, 3vw, 44px);
+        }
+
+        .bg-name-cloud {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-ghost-name {
+            position: absolute;
+            font-family: "Orbitron", sans-serif;
+            font-weight: 700;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: rgba(255, 214, 168, .22);
+            white-space: nowrap;
+            text-shadow: 0 0 14px rgba(255, 160, 80, .25);
+            animation: ghostPop 1.8s ease-out forwards;
+        }
+
+        @keyframes ghostPop {
+            0% {
+                opacity: 0;
+                transform: translateY(10px) scale(.86);
+            }
+
+            25% {
+                opacity: .75;
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-18px) scale(1.06);
+            }
+        }
+
+        .draw-content {
+            position: relative;
+            isolation: isolate;
+            width: min(1000px, 100%);
+            min-height: min(760px, 92svh);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: visible;
+        }
+
+        .portal-backdrop {
+            position: absolute;
+            z-index: -1;
+            left: 50%;
+            top: 47%;
+            width: min(76vw, 780px);
+            aspect-ratio: 1;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(255, 129, 57, .13) 0, rgba(186, 61, 20, .10) 24%, rgba(45, 12, 4, .04) 48%, transparent 70%);
+            filter: drop-shadow(0 0 70px rgba(221, 87, 34, .16));
+        }
+
+        .portal-backdrop:before,
+        .portal-backdrop:after {
+            content: "";
+            position: absolute;
+            border-radius: 50%;
+            inset: 12%;
+            border: 1px solid rgba(255, 190, 118, .18);
+        }
+
+        .portal-backdrop:after {
+            inset: 25%;
+            border-color: rgba(255, 220, 183, .13);
+        }
+
+        .portal-ring {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .ring-one {
+            inset: 4%;
+            border: 1px solid rgba(255, 190, 118, .45);
+            border-top-color: #fff1df;
+            animation: orbit 18s linear infinite;
+        }
+
+        .ring-two {
+            inset: 18%;
+            border: 1px dashed rgba(255, 190, 118, .38);
+            animation: orbitReverse 25s linear infinite;
+        }
+
+        .ring-three {
+            inset: 34%;
+            border: 1px solid rgba(255, 241, 223, .18);
+            animation: orbit 11s linear infinite;
+        }
+
+        @keyframes orbit {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes orbitReverse {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
+        h1 {
+            margin: 0;
+            font: 900 clamp(54px, 9.6vw, 132px)/.94 "Orbitron";
+            letter-spacing: .025em;
+            color: #fff4e8;
+            text-shadow: 0 4px 0 rgba(30, 7, 2, .35), 0 0 55px rgba(255, 190, 118, .18);
+        }
+
+        h1 span {
+            color: var(--gold);
+        }
+
+        .draw-note {
+            margin: clamp(16px, 2.5vh, 26px) 0 0;
+            color: rgba(255, 225, 195, .75);
+            font-size: clamp(13px, 1.55vw, 18px);
+        }
+
+        .draw-cta {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(13px, 2vw, 24px);
+            min-width: min(370px, 90vw);
+            margin-top: clamp(34px, 6vh, 66px);
+            padding: 21px 30px;
+            border: 1px solid rgba(255, 241, 223, .9);
+            border-radius: 6px;
+            color: #1b0803;
+            background: linear-gradient(110deg, #f2a65e, #ffe4c2 48%, #d97838);
+            cursor: pointer;
+            font: 900 clamp(14px, 1.5vw, 18px) "Orbitron";
+            letter-spacing: .17em;
+        }
+
+        .draw-cta:disabled {
+            opacity: .55;
+            cursor: wait;
+        }
+
+        .data-status {
+            margin-top: 18px;
+            color: rgba(255, 210, 165, .52);
+            font: 10px "DM Mono";
+            letter-spacing: .16em;
+        }
+
+        .shuffle-area {
+            position: relative;
+            z-index: 2;
+            width: min(760px, 94%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(18px, 3vh, 28px);
+        }
+
+        .dice-stage {
+            perspective: 600px;
+            height: 96px;
+            display: grid;
+            place-items: center;
+        }
+
+        .dice-cube {
+            width: 84px;
+            height: 84px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            font-size: 46px;
+            color: #fff3e4;
+            background: linear-gradient(145deg, rgba(255, 190, 118, .28), rgba(45, 14, 5, .92));
+            border: 1.5px solid rgba(255, 224, 185, .75);
+        }
+
+        .dice-cube.rolling {
+            animation: diceTumble .55s cubic-bezier(.36, .07, .19, .97) infinite;
+        }
+
+        @keyframes diceTumble {
+            0% {
+                transform: rotate(0deg) scale(1);
+            }
+
+            50% {
+                transform: rotate(180deg) scale(.94);
+            }
+
+            100% {
+                transform: rotate(360deg) scale(1);
+            }
+        }
+
+        .rolling-name {
+            min-height: 76px;
+            display: grid;
+            place-items: center;
+            color: #fff4e8;
+            font: 900 clamp(28px, 4.4vw, 48px) "Orbitron";
+            letter-spacing: .08em;
+        }
+
+        .progress-wrap {
+            width: min(560px, 92%);
+        }
+
+        .progress-track {
+            height: 10px;
+            border-radius: 99px;
+            overflow: hidden;
+            background: rgba(255, 190, 118, .13);
+            border: 1px solid rgba(255, 190, 118, .28);
+        }
+
+        .progress-fill {
+            width: 0;
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #a93d17, #f2a65e, #fff1df);
+            transition: width .08s linear;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(255, 225, 195, .78);
+            font: 12px "DM Mono";
+            letter-spacing: .16em;
+            margin-top: 12px;
+        }
+
+        .team-screen {
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: center;
+            padding: 8px 12px;
+        }
+
+        .factions {
+            width: 100%;
+            max-width: 1840px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .faction {
+            --accent: var(--gold);
+            --surface: rgba(54, 19, 8, .92);
+            --edge: rgba(255, 190, 118, .35);
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--edge);
+            border-radius: 10px;
+            background: linear-gradient(155deg, var(--surface), rgba(17, 6, 4, .97) 78%);
+        }
+
+        .faction:before {
+            content: "";
+            height: 3px;
+            flex: none;
+            background: var(--accent);
+        }
+
+        .faction-head {
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+        }
+
+        .faction-symbol {
+            width: 26px;
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            color: var(--accent);
+            font: 800 12px "Orbitron";
+        }
+
+        .faction-name {
+            color: var(--accent);
+            font: 800 14px "Orbitron";
+        }
+
+        .faction-count {
+            margin-left: auto;
+            min-width: 26px;
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+            border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+            border-radius: 50%;
+            color: var(--white);
+            font: 700 12px "Orbitron";
+        }
+
+        .member-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 6px 8px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .member {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+            border-radius: 5px;
+            background: rgba(255, 239, 218, .04);
+            color: #fff5eb;
+            font-size: 14px;
+            font-weight: 600;
+            animation: memberIn .35s ease both;
+        }
+
+        .member .pid {
+            margin-left: auto;
+            color: rgba(255, 230, 205, .65);
+            font: 12px "DM Mono";
+        }
+
+        @keyframes memberIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .replay-btn {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 5;
+            border: 1px solid rgba(255, 190, 118, .48);
+            border-radius: 8px;
+            background: rgba(35, 10, 4, .92);
+            color: var(--gold-bright);
+            padding: 12px 18px;
+            font: 700 12px "DM Mono";
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            z-index: 20;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 15px);
+            opacity: 0;
+            pointer-events: none;
+            padding: 12px 18px;
+            border-radius: 6px;
+            background: #2b0c04;
+            color: var(--white);
+            font-size: 13px;
+            transition: .2s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        @media (max-width: 1024px) {
+            .factions {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-name-cloud" id="bgNameCloud" aria-hidden="true"></div>
+
+    <main class="shell">
+        <section class="draw-screen" id="drawScreen">
+            <div class="draw-content">
+                <div class="portal-backdrop" aria-hidden="true">
+                    <span class="portal-ring ring-one"></span>
+                    <span class="portal-ring ring-two"></span>
+                    <span class="portal-ring ring-three"></span>
+                </div>
+                <div class="draw-title-wrap" id="drawTitleWrap">
+                    <h1>READY TO<br><span>PLAY?</span></h1>
+                    <p class="draw-note">Four teams. One arena. NITI Warrior roster draw.</p>
+                </div>
+                <div class="shuffle-area hidden" id="shuffleArea">
+                    <div class="dice-stage">
+                        <div class="dice-cube" id="diceCube">⚄</div>
+                    </div>
+                    <div class="rolling-name" id="rollingName">GET READY</div>
+                    <div class="progress-wrap">
+                        <div class="progress-track">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-meta"><span>THE DRAW IS IN MOTION</span><strong
+                                id="progressCount">0%</strong></div>
+                    </div>
+                </div>
+                <button class="draw-cta" id="startBtn" disabled>
+                    <span>✦</span>
+                    <span id="startLabel">PREPARING THE ARENA...</span>
+                    <span>→</span>
+                </button>
+                <div class="data-status" id="dataStatus">CONNECTING TO WRISTBAND DATABASE</div>
+            </div>
+        </section>
+
+        <section class="team-screen hidden" id="teamScreen">
+            <section class="factions" id="factions">
+                <article class="faction" data-team="tiger"
+                    style="--accent:var(--red);--surface:rgba(72,18,18,.94);--edge:rgba(255,116,107,.5)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">M</div>
+                        <div class="faction-name">MACAN · MERAH</div>
+                        <div class="faction-count"><span class="count">0</span></div>
+                    </div>
+                    <div class="member-list"></div>
+                </article>
+                <article class="faction" data-team="cobra"
+                    style="--accent:var(--blue);--surface:rgba(13,35,64,.96);--edge:rgba(101,186,255,.48)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">U</div>
+                        <div class="faction-name">ULAR · BIRU</div>
+                        <div class="faction-count"><span class="count">0</span></div>
+                    </div>
+                    <div class="member-list"></div>
+                </article>
+                <article class="faction" data-team="crocodile"
+                    style="--accent:var(--green);--surface:rgba(12,48,38,.96);--edge:rgba(90,201,156,.48)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">B</div>
+                        <div class="faction-name">BUAYA · HIJAU</div>
+                        <div class="faction-count"><span class="count">0</span></div>
+                    </div>
+                    <div class="member-list"></div>
+                </article>
+                <article class="faction" data-team="leopard"
+                    style="--accent:var(--yellow);--surface:rgba(61,42,13,.96);--edge:rgba(244,198,107,.48)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">H</div>
+                        <div class="faction-name">HARIMAU · KUNING</div>
+                        <div class="faction-count"><span class="count">0</span></div>
+                    </div>
+                    <div class="member-list"></div>
+                </article>
+            </section>
+            <button class="replay-btn hidden" id="replayBtn">↻ REPLAY DRAW</button>
+        </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
+        const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        const ENABLE_DEMO_FALLBACK = true; // Set false untuk memaksa data murni dari GSheet
+
+        const TEAM_ALIASES = {
+            macan: 'tiger', merah: 'tiger', tiger: 'tiger',
+            buaya: 'crocodile', hijau: 'crocodile', crocodile: 'crocodile',
+            ular: 'cobra', biru: 'cobra', cobra: 'cobra',
+            harimau: 'leopard', kuning: 'leopard', leopard: 'leopard'
+        };
+
+        const $ = id => document.getElementById(id);
+        let sourceData = null;
+        let isDrawing = false;
+        let ghostTimer = null;
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const shuffleArray = arr => {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        };
+
+        function showToast(msg) {
+            const el = $('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function normalizeTeamKey(raw) {
+            return TEAM_ALIASES[String(raw || '').trim().toLowerCase()] || '';
+        }
+
+        function buildDemoParticipants() {
+            const list = [];
+            TEAM_ORDER.forEach((team, ti) => {
+                for (let i = 1; i <= 20; i++) {
+                    const num = ti * 20 + i;
+                    list.push({
+                        playerId: String(num).padStart(2, '0'),
+                        playerName: `Warrior ${num}`,
+                        team
+                    });
+                }
+            });
+            return { total: list.length, participants: list, isDemo: true };
+        }
+
+        function normalizeDrawData(data) {
+            const participants = [];
+            const seen = new Set();
+            const pushPerson = (p, fallbackTeam) => {
+                if (!p) return;
+                const playerId = String(p.playerId || p.player_id || p.rfid_uid || p.player_no || '').trim();
+                const playerName = String(p.playerName || p.player_name || p.name || '').trim();
+                const team = normalizeTeamKey(p.team || fallbackTeam);
+                if (!playerName || !TEAM_ORDER.includes(team)) return;
+                const key = playerId || `${team}-${playerName}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                participants.push({ playerId: playerId || key, playerName, team });
+            };
+
+            if (data && Array.isArray(data.players)) {
+                data.players.forEach(p => pushPerson(p));
+            } else if (data && data.factions && typeof data.factions === 'object') {
+                Object.keys(data.factions).forEach(k => (data.factions[k] || []).forEach(p => pushPerson(p, k)));
+            }
+            return { total: participants.length, participants, isDemo: false };
+        }
+
+        async function fetchDrawData() {
+            $('startBtn').disabled = true;
+            $('startLabel').textContent = 'LOADING PARTICIPANTS...';
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'getDrawData' })
+                });
+                const json = await res.json();
+                if (!res.ok || !json || json.success !== true || !json.data) {
+                    throw new Error((json && json.error) || 'getDrawData failed');
+                }
+                const parsed = normalizeDrawData(json.data);
+                if (parsed.total === 0 && ENABLE_DEMO_FALLBACK) {
+                    sourceData = buildDemoParticipants();
+                    $('dataStatus').textContent = 'DEMO ROSTER READY (SHEET EMPTY)';
+                } else {
+                    sourceData = parsed;
+                    $('dataStatus').textContent = `${parsed.total} WARRIORS READY`;
+                }
+                $('startBtn').disabled = sourceData.total === 0;
+                $('startLabel').textContent = sourceData.total ? 'START THE DRAW' : 'NO PARTICIPANTS';
+            } catch (err) {
+                if (ENABLE_DEMO_FALLBACK) {
+                    sourceData = buildDemoParticipants();
+                    sourceData.participants = shuffleArray(sourceData.participants);
+                    $('startBtn').disabled = false;
+                    $('startLabel').textContent = 'START THE DRAW';
+                    $('dataStatus').textContent = 'OFFLINE / DEMO ROSTER READY';
+                    showToast('API belum siap — pakai roster latihan sementara');
+                } else {
+                    $('startLabel').textContent = 'CONNECTION ERROR';
+                    $('dataStatus').textContent = err.message || 'DATABASE CONNECTION FAILED';
+                    showToast(err.message || 'Unable to load participants.');
+                }
+            }
+        }
+
+        function resetTeams() {
+            document.querySelectorAll('.faction').forEach(card => {
+                card.querySelector('.member-list').innerHTML = '';
+                card.querySelector('.count').textContent = '0';
+            });
+            $('replayBtn').classList.add('hidden');
+        }
+
+        function addParticipant(person) {
+            const card = document.querySelector(`.faction[data-team="${person.team}"]`);
+            if (!card) return;
+            const member = document.createElement('div');
+            member.className = 'member';
+            member.innerHTML = `<span>${person.playerName}</span><span class="pid">#${person.playerId}</span>`;
+            const list = card.querySelector('.member-list');
+            list.appendChild(member);
+            card.querySelector('.count').textContent = list.children.length;
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function startGhostCloud(queue) {
+            stopGhostCloud();
+            ghostTimer = setInterval(() => {
+                const p = queue[Math.floor(Math.random() * queue.length)];
+                if (!p) return;
+                const el = document.createElement('span');
+                el.className = 'bg-ghost-name';
+                el.textContent = p.playerName;
+                el.style.top = (Math.random() * 88 + 4) + '%';
+                el.style.left = (Math.random() * 84 + 4) + '%';
+                el.style.fontSize = (11 + Math.random() * 11).toFixed(1) + 'px';
+                $('bgNameCloud').appendChild(el);
+                setTimeout(() => el.remove(), 1850);
+            }, 160);
+        }
+
+        function stopGhostCloud() {
+            clearInterval(ghostTimer);
+            ghostTimer = null;
+            $('bgNameCloud').innerHTML = '';
+        }
+
+        async function runDraw() {
+            if (!sourceData || isDrawing || !sourceData.total) return;
+            isDrawing = true;
+            $('startBtn').classList.add('hidden');
+            $('drawTitleWrap').classList.add('hidden');
+            $('shuffleArea').classList.remove('hidden');
+
+            const queue = shuffleArray(sourceData.participants);
+            startGhostCloud(queue);
+            $('diceCube').classList.add('rolling');
+
+            const started = performance.now();
+            const duration = 3400;
+            let idx = 0;
+            while (true) {
+                const ratio = Math.min(1, (performance.now() - started) / duration);
+                const pct = Math.round(ratio * 100);
+                $('progressFill').style.width = pct + '%';
+                $('progressCount').textContent = pct + '%';
+                $('rollingName').textContent = queue[idx % queue.length].playerName.toUpperCase();
+                $('diceCube').textContent = DICE_FACES[idx % DICE_FACES.length];
+                idx++;
+                if (ratio >= 1) break;
+                await sleep(65 + Math.pow(ratio, 2) * 110);
+            }
+
+            $('diceCube').classList.remove('rolling');
+            stopGhostCloud();
+            $('rollingName').textContent = 'DRAW COMPLETE';
+            await sleep(500);
+
+            $('drawScreen').classList.add('hidden');
+            $('teamScreen').classList.remove('hidden');
+            resetTeams();
+
+            for (let i = 0; i < queue.length; i++) {
+                addParticipant(queue[i]);
+                if (i % 4 === 0) await sleep(25);
+            }
+
+            $('replayBtn').classList.remove('hidden');
+            isDrawing = false;
+        }
+
+        $('startBtn').addEventListener('click', runDraw);
+        $('replayBtn').addEventListener('click', () => {
+            if (isDrawing) return;
+            resetTeams();
+            $('teamScreen').classList.add('hidden');
+            $('drawScreen').classList.remove('hidden');
+            $('shuffleArea').classList.add('hidden');
+            $('drawTitleWrap').classList.remove('hidden');
+            $('startBtn').classList.remove('hidden');
+            $('startBtn').disabled = false;
+            $('startLabel').textContent = 'START THE DRAW';
+            $('progressFill').style.width = '0%';
+            $('progressCount').textContent = '0%';
+        });
+
+        fetchDrawData();
+    </script>
+</body>
+
+</html>
