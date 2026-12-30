@@ -2,260 +2,393 @@
 <html lang="en">
 
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#140603">
-    <title>Spirit of The Warrior · Team</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0e12">
+  <title>Spirit of The Warrior · Team</title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap"
-        rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap"
+    rel="stylesheet">
 
-    <style>
-        :root {
-            color-scheme: dark;
-            --bg-dark: #140603;
-        }
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-dark: #0d0e12;
+      --bg-spot: rgba(212, 168, 52, .16);
+      --bg-low: rgba(92, 68, 16, .18);
+      --accent: #ffdc52;
+      --rank-bg: rgba(0, 0, 0, .34);
+    }
 
-        * {
-            box-sizing: border-box;
-        }
+    * {
+      box-sizing: border-box;
+    }
 
-        html,
-        body {
-            margin: 0;
-            min-height: 100%;
-            background: var(--bg-dark);
-            color: #fff3e4;
-            font-family: "DM Sans", sans-serif;
-            overflow-x: hidden;
-        }
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg-dark);
+      color: #f8fafc;
+      font-family: "DM Sans", sans-serif;
+      overflow-x: hidden;
+    }
 
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            background:
-                radial-gradient(ellipse at 50% 20%, rgba(168, 56, 18, .32), transparent 56%),
-                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 65%),
-                linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
-            z-index: 0;
-            pointer-events: none;
-        }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 12%, var(--bg-spot), transparent 55%),
+        radial-gradient(ellipse at 50% 100%, var(--bg-low), transparent 65%),
+        linear-gradient(165deg, #0b0c10 0%, #14161c 52%, #090a0d 100%);
+      z-index: 0;
+      pointer-events: none;
+    }
 
-        .display {
-            font-family: "Orbitron", sans-serif;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-        }
+    body.theme-tiger {
+      --bg-spot: rgba(239, 68, 68, .15);
+      --bg-low: rgba(127, 29, 29, .20);
+    }
 
-        .mono {
-            font-family: "DM Mono", monospace;
-        }
+    body.theme-cobra {
+      --bg-spot: rgba(56, 189, 248, .15);
+      --bg-low: rgba(30, 64, 175, .20);
+    }
 
-        .foil-card {
-            position: relative;
-            overflow: hidden;
-            border-radius: 26px;
-            border: 1px solid var(--card-border, rgba(255, 226, 130, .62));
-            background:
-                linear-gradient(155deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .04) 26%, transparent 45%),
-                radial-gradient(circle at 82% 14%, var(--card-spot, rgba(255, 224, 110, .46)), transparent 48%),
-                radial-gradient(circle at 14% 90%, var(--card-low, rgba(178, 128, 18, .42)), transparent 54%),
-                var(--card-grad, linear-gradient(145deg, #87620e 0%, #453106 54%, #1f1502 100%));
-            box-shadow:
-                0 28px 75px rgba(0, 0, 0, .58),
-                0 0 0 1px rgba(255, 255, 255, .05) inset;
-        }
+    body.theme-crocodile {
+      --bg-spot: rgba(16, 185, 129, .15);
+      --bg-low: rgba(6, 95, 70, .20);
+    }
 
-        .foil-card::before {
-            content: "";
-            position: absolute;
-            inset: -50%;
-            background: linear-gradient(125deg,
-                    transparent 36%,
-                    rgba(255, 240, 215, .10) 47%,
-                    rgba(255, 255, 255, .22) 50%,
-                    rgba(255, 240, 215, .06) 53%,
-                    transparent 64%);
-            transform: translateX(-60%) rotate(12deg);
-            animation: foilSweep 6.5s ease-in-out infinite;
-            pointer-events: none;
-            z-index: 2;
-        }
+    body.theme-leopard {
+      --bg-spot: rgba(250, 204, 21, .16);
+      --bg-low: rgba(133, 77, 14, .22);
+    }
 
-        .foil-card::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 16px);
-            opacity: .55;
-            pointer-events: none;
-            z-index: 1;
-        }
+    .display {
+      font-family: "Orbitron", sans-serif;
+      text-transform: uppercase;
+    }
 
-        .card-badge {
-            min-width: 76px;
-            height: 58px;
-            padding: 0 14px;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 225, 185, .24);
-            background: rgba(18, 10, 4, .58);
-            backdrop-filter: blur(8px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
+    .mono {
+      font-family: "DM Mono", monospace;
+    }
 
-        .stat-tile {
-            height: 78px;
-            padding: 12px 16px;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 225, 185, .20);
-            background: rgba(18, 10, 4, .62);
-            backdrop-filter: blur(8px);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
+    .metallic-surface {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--hero-border, rgba(255, 226, 130, .55));
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .03) 28%, transparent 50%),
+        radial-gradient(circle at 82% 14%, var(--hero-spot, rgba(255, 224, 110, .42)), transparent 50%),
+        radial-gradient(circle at 14% 92%, var(--hero-low, rgba(161, 116, 18, .38)), transparent 56%),
+        var(--hero-grad, linear-gradient(145deg, #6e5010 0%, #332408 55%, #140f04 100%));
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, .52),
+        0 1px 0 rgba(255, 255, 255, .14) inset;
+    }
 
-        .shortcut-card {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 18px;
-            padding: 22px;
-            text-decoration: none;
-            transition: transform .18s ease, box-shadow .18s ease;
-        }
+    .hero {
+      border-radius: 26px;
+      padding: clamp(22px, 4vw, 32px);
+    }
 
-        .shortcut-card:hover {
-            transform: translateY(-3px);
-            box-shadow:
-                0 32px 82px rgba(0, 0, 0, .66),
-                0 0 34px var(--card-glow, rgba(255, 190, 118, .22));
-        }
+    .hero.tiger {
+      --accent: #ff7373;
+      --hero-border: rgba(255, 164, 156, .58);
+      --hero-spot: rgba(255, 118, 108, .44);
+      --hero-low: rgba(153, 27, 27, .42);
+      --hero-grad: linear-gradient(145deg, #6e1722 0%, #330b12 55%, #140508 100%);
+    }
 
-        .shortcut-card.list {
-            --card-border: rgba(130, 242, 192, .56);
-            --card-spot: rgba(90, 240, 175, .42);
-            --card-low: rgba(18, 138, 86, .42);
-            --card-grad: linear-gradient(145deg, #106e4d 0%, #073827 54%, #031a12 100%);
-            --card-glow: rgba(50, 245, 163, .22);
-        }
+    .hero.cobra {
+      --accent: #56beff;
+      --hero-border: rgba(145, 208, 255, .58);
+      --hero-spot: rgba(105, 190, 255, .44);
+      --hero-low: rgba(30, 64, 175, .42);
+      --hero-grad: linear-gradient(145deg, #133f7a 0%, #0b2042 55%, #060d1c 100%);
+    }
 
-        .shortcut-card.manage {
-            --card-border: rgba(145, 208, 255, .58);
-            --card-spot: rgba(105, 190, 255, .44);
-            --card-low: rgba(24, 88, 190, .42);
-            --card-grad: linear-gradient(145deg, #11478f 0%, #09244d 54%, #041024 100%);
-            --card-glow: rgba(86, 190, 255, .24);
-        }
+    .hero.crocodile {
+      --accent: #32f5a3;
+      --hero-border: rgba(130, 242, 192, .56);
+      --hero-spot: rgba(90, 240, 175, .42);
+      --hero-low: rgba(6, 95, 70, .42);
+      --hero-grad: linear-gradient(145deg, #115c43 0%, #092c22 55%, #05130f 100%);
+    }
 
-        .shortcut-card.stats {
-            --card-border: rgba(255, 164, 156, .58);
-            --card-spot: rgba(255, 118, 108, .44);
-            --card-low: rgba(190, 24, 38, .42);
-            --card-grad: linear-gradient(145deg, #981826 0%, #4e0b14 54%, #240408 100%);
-            --card-glow: rgba(255, 115, 115, .22);
-        }
+    .hero.leopard {
+      --accent: #ffdc52;
+      --hero-border: rgba(255, 226, 130, .62);
+      --hero-spot: rgba(255, 224, 110, .45);
+      --hero-low: rgba(161, 116, 18, .42);
+      --hero-grad: linear-gradient(145deg, #745512 0%, #362709 55%, #141005 100%);
+    }
 
-        @keyframes foilSweep {
-            0%,
-            18% {
-                transform: translateX(-75%) rotate(12deg);
-            }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+    }
 
-            58%,
-            100% {
-                transform: translateX(75%) rotate(12deg);
-            }
-        }
-    </style>
+    .stat-box {
+      border-radius: 16px;
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: rgba(10, 12, 16, .48);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .shortcut-tile {
+      border-radius: 20px;
+      padding: 20px 22px;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform .16s ease, box-shadow .16s ease;
+    }
+
+    .shortcut-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, .58);
+    }
+
+    .panel-card {
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, .10);
+      background: rgba(17, 20, 27, .78);
+      backdrop-filter: blur(12px);
+      padding: 18px 20px;
+    }
+
+    .session-pill {
+      font-family: "Orbitron", sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      color: rgba(255, 255, 255, .62);
+      background: rgba(255, 255, 255, .04);
+      cursor: pointer;
+    }
+
+    .session-pill.active {
+      color: #0b0c10;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+  </style>
 </head>
 
-<body>
-    <main class="relative z-10 min-h-screen w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-5">
-        <!-- HEADER CARD -->
-        <header class="foil-card p-6 sm:p-7">
-            <div class="relative z-10 flex items-start justify-between gap-4">
-                <div>
-                    <div class="mono text-[10px] tracking-[.28em] text-white/70 uppercase">TEAM</div>
-                    <h1 class="display text-3xl sm:text-5xl font-black text-white mt-1 leading-none">
-                        WARRIOR
-                    </h1>
-                </div>
-                <div class="card-badge shrink-0">
-                    <span class="mono text-[9px] tracking-[.22em] text-white/65">HUB</span>
-                    <span class="display text-lg font-black text-[#ffdc52] leading-tight">03</span>
-                </div>
-            </div>
+<body class="theme-leopard">
+  <main class="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-5">
+    <!-- TEAM HERO -->
+    <section id="heroCard" class="hero metallic-surface leopard">
+      <div class="hero-inner flex items-start justify-between gap-4">
+        <div class="flex flex-col">
+          <span class="mono text-[11px] uppercase tracking-[.28em] text-white/65">Team</span>
+          <h1 id="heroTeamName" class="display text-3xl sm:text-5xl font-black tracking-[.08em] text-white mt-1">
+            LEOPARD
+          </h1>
+        </div>
+        <div class="px-4 py-2.5 rounded-2xl border border-white/20 text-center min-w-[84px]"
+          style="background: var(--rank-bg)">
+          <div class="mono text-[10px] uppercase tracking-[.22em] text-white/60">Rank</div>
+          <div id="heroRank" class="display text-2xl sm:text-3xl font-black" style="color: var(--accent)">—
+          </div>
+        </div>
+      </div>
 
-            <div class="relative z-10 grid grid-cols-3 gap-3 mt-6">
-                <div class="stat-tile">
-                    <span class="mono text-[9px] tracking-[.22em] text-white/65 uppercase">TEAMS</span>
-                    <span class="display text-xl sm:text-2xl font-extrabold text-white tabular-nums">4</span>
-                </div>
-                <div class="stat-tile">
-                    <span class="mono text-[9px] tracking-[.22em] text-white/65 uppercase">SESSIONS</span>
-                    <span class="display text-xl sm:text-2xl font-extrabold text-white tabular-nums">S1–S2</span>
-                </div>
-                <div class="stat-tile">
-                    <span class="mono text-[9px] tracking-[.22em] text-white/65 uppercase">CHECKPOINTS</span>
-                    <span class="display text-xl sm:text-2xl font-extrabold text-white tabular-nums">CP1–CP3</span>
-                </div>
-            </div>
-        </header>
+      <div class="hero-inner grid grid-cols-3 gap-3 mt-6">
+        <div class="stat-box">
+          <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Points</span>
+          <span id="heroPoints" class="display text-2xl sm:text-3xl font-black text-white tabular-nums">—</span>
+        </div>
+        <div class="stat-box">
+          <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Time</span>
+          <span id="heroTime" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">--:--</span>
+        </div>
+        <div class="stat-box">
+          <span class="mono text-[10px] uppercase tracking-[.18em] text-white/65">Clear</span>
+          <span id="heroClear" class="mono text-xl sm:text-2xl font-bold text-white tabular-nums">—</span>
+        </div>
+      </div>
+    </section>
 
-        <!-- 3 SHORTCUTS -->
-        <nav aria-label="Team shortcuts" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <a href="./list.html" class="foil-card shortcut-card list">
-                <div class="relative z-10">
-                    <div class="mono text-[10px] tracking-[.24em] text-white/70 uppercase">ROSTER</div>
-                    <h2 class="display text-2xl font-black text-white mt-1">TEAM LIST</h2>
-                    <p class="text-xs sm:text-sm text-white/75 mt-2">
-                        Squad assignments and member overview.
-                    </p>
-                </div>
-                <div class="relative z-10 flex items-center justify-between pt-2 border-t border-white/15">
-                    <span class="mono text-[10px] tracking-[.2em] text-white/60">list.html</span>
-                    <span class="mono text-[10px] tracking-[.22em] text-[#32f5a3] uppercase">Open</span>
-                </div>
-            </a>
+    <!-- 3 SHORTCUTS -->
+    <nav aria-label="Team shortcuts" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <a id="linkList" href="../list.html" class="shortcut-tile metallic-surface">
+        <div class="hero-inner flex flex-col gap-1">
+          <span class="mono text-[10px] uppercase tracking-[.24em] text-white/65">Roster</span>
+          <span class="display text-lg font-extrabold text-white">Team List</span>
+        </div>
+      </a>
 
-            <a href="./manage.html" class="foil-card shortcut-card manage">
-                <div class="relative z-10">
-                    <div class="mono text-[10px] tracking-[.24em] text-white/70 uppercase">LINEUP</div>
-                    <h2 class="display text-2xl font-black text-white mt-1">TEAM MANAGEMENT</h2>
-                    <p class="text-xs sm:text-sm text-white/75 mt-2">
-                        Session allocation, P1–P6 order, and roster lock.
-                    </p>
-                </div>
-                <div class="relative z-10 flex items-center justify-between pt-2 border-t border-white/15">
-                    <span class="mono text-[10px] tracking-[.2em] text-white/60">manage.html</span>
-                    <span class="mono text-[10px] tracking-[.22em] text-[#56beff] uppercase">Open</span>
-                </div>
-            </a>
+      <a id="linkManage" href="../manage.html" class="shortcut-tile metallic-surface">
+        <div class="hero-inner flex flex-col gap-1">
+          <span class="mono text-[10px] uppercase tracking-[.24em] text-white/65">Lineup</span>
+          <span class="display text-lg font-extrabold text-white">Team Management</span>
+        </div>
+      </a>
 
-            <a href="./statistic.html" class="foil-card shortcut-card stats">
-                <div class="relative z-10">
-                    <div class="mono text-[10px] tracking-[.24em] text-white/70 uppercase">STANDINGS</div>
-                    <h2 class="display text-2xl font-black text-white mt-1">TEAM STATISTIC</h2>
-                    <p class="text-xs sm:text-sm text-white/75 mt-2">
-                        Cumulative points, clear times, and rankings.
-                    </p>
+      <a id="linkStatistic" href="../statistic.html" class="shortcut-tile metallic-surface">
+        <div class="hero-inner flex flex-col gap-1">
+          <span class="mono text-[10px] uppercase tracking-[.24em] text-white/65">Standings</span>
+          <span class="display text-lg font-extrabold text-white">Team Statistic</span>
+        </div>
+      </a>
+    </nav>
+
+    <!-- LINEUP PREVIEW -->
+    <section class="panel-card flex flex-col gap-3.5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="mono text-[10px] uppercase tracking-[.24em] text-white/50">Queue Preview</div>
+          <h2 class="display text-sm sm:text-base font-extrabold text-white mt-0.5">Session Lineup</h2>
+        </div>
+        <div class="flex items-center gap-1.5" role="tablist" aria-label="Session">
+          <button type="button" class="session-pill active" data-session="S1">S1</button>
+          <button type="button" class="session-pill" data-session="S2">S2</button>
+        </div>
+      </div>
+
+      <div id="lineupList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+        <div class="px-3.5 py-2.5 rounded-xl bg-white/[.03] border border-white/10 text-white/50 mono text-xs">
+          Loading lineup...
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+    const VALID_TEAMS = ['tiger', 'cobra', 'crocodile', 'leopard'];
+    let activeSession = 'S1';
+    let lineupPlayers = [];
+
+    function resolveTeam() {
+      const params = new URLSearchParams(location.search);
+      const fromQuery = String(params.get('team') || '').trim().toLowerCase();
+      if (VALID_TEAMS.includes(fromQuery)) return fromQuery;
+
+      const parts = location.pathname.toLowerCase().split('/').filter(Boolean);
+      const teamIdx = parts.lastIndexOf('team');
+      if (teamIdx !== -1 && VALID_TEAMS.includes(parts[teamIdx + 1])) {
+        return parts[teamIdx + 1];
+      }
+      return 'leopard';
+    }
+
+    function formatMinSec(sec) {
+      if (sec === null || sec === undefined || sec === '' || !Number.isFinite(Number(sec))) return '--:--';
+      const total = Math.max(0, Math.floor(Number(sec)));
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderLineup() {
+      const el = document.getElementById('lineupList');
+      const filtered = lineupPlayers
+        .filter(p => String(p.session || '').toUpperCase() === activeSession && String(p.playerName || '').trim())
+        .sort((a, b) => Number(a.queueOrder || 999) - Number(b.queueOrder || 999));
+
+      if (!filtered.length) {
+        el.innerHTML = `<div class="col-span-full px-3.5 py-2.5 rounded-xl bg-white/[.03] border border-white/10 text-white/50 mono text-xs">No players assigned for ${activeSession}.</div>`;
+        return;
+      }
+
+      el.innerHTML = filtered.map((p, idx) => `
+                <div class="px-3.5 py-2.5 rounded-xl bg-white/[.04] border border-white/10 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="mono text-xs font-semibold text-white/55 tabular-nums">P${p.queueOrder || (idx + 1)}</span>
+                        <span class="font-semibold text-white truncate">${p.playerName}</span>
+                    </div>
+                    <span class="mono text-[11px] text-white/55 shrink-0">#${p.playerId || '-'}</span>
                 </div>
-                <div class="relative z-10 flex items-center justify-between pt-2 border-t border-white/15">
-                    <span class="mono text-[10px] tracking-[.2em] text-white/60">statistic.html</span>
-                    <span class="mono text-[10px] tracking-[.22em] text-[#ff7373] uppercase">Open</span>
-                </div>
-            </a>
-        </nav>
-    </main>
+            `).join('');
+    }
+
+    async function loadTeamData(team) {
+      try {
+        const [statsRes, manageRes] = await Promise.all([
+          fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'getTeamStats', team })
+          }),
+          fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'getTeamManageData', team })
+          })
+        ]);
+
+        const statsJson = await statsRes.json();
+        if (statsRes.ok && statsJson && statsJson.success && statsJson.data) {
+          const d = statsJson.data;
+          const rank = d.rank ?? d.position;
+          const points = d.totalPoints ?? d.points;
+          const timeSec = d.totalDurationSec ?? d.totalTimeSec ?? d.durationSec;
+          const clearCount = d.passCount ?? d.clearedCount;
+          const totalCount = d.totalPlayers ?? d.totalCount;
+
+          if (rank) document.getElementById('heroRank').textContent = `#${rank}`;
+          if (points !== undefined && points !== null) {
+            document.getElementById('heroPoints').textContent = Number(points).toLocaleString('en-US');
+          }
+          if (timeSec !== undefined && timeSec !== null) {
+            document.getElementById('heroTime').textContent = formatMinSec(timeSec);
+          }
+          if (clearCount !== undefined && totalCount !== undefined) {
+            document.getElementById('heroClear').textContent = `${clearCount}/${totalCount}`;
+          }
+        }
+
+        const manageJson = await manageRes.json();
+        if (manageRes.ok && manageJson && manageJson.success && manageJson.data) {
+          lineupPlayers = Array.isArray(manageJson.data.players) ? manageJson.data.players : [];
+          renderLineup();
+        } else {
+          renderLineup();
+        }
+      } catch (_) {
+        renderLineup();
+      }
+    }
+
+    const team = resolveTeam();
+    document.body.className = `theme-${team}`;
+    document.getElementById('heroCard').className = `hero metallic-surface ${team}`;
+    document.getElementById('heroTeamName').textContent = team.toUpperCase();
+    document.title = `Spirit of The Warrior · ${team.toUpperCase()}`;
+
+    const qs = `?team=${encodeURIComponent(team)}`;
+    document.getElementById('linkList').href = `../list.html${qs}`;
+    document.getElementById('linkManage').href = `../manage.html${qs}`;
+    document.getElementById('linkStatistic').href = `../statistic.html${qs}`;
+
+    document.querySelectorAll('[data-session]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeSession = btn.dataset.session;
+        document.querySelectorAll('[data-session]').forEach(b => b.classList.toggle('active', b === btn));
+        renderLineup();
+      });
+    });
+
+    loadTeamData(team);
+  </script>
 </body>
 
 </html>
