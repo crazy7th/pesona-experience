@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#140603">
-    <title>Spirit of The Warrior · Player Stats</title>
+    <title>Spirit of The Warrior · Logs</title>
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -155,7 +155,7 @@
             pointer-events: none;
         }
 
-        /* EXCLUSIVE 3D PLAYER CARD (referensi portal.html) */
+        /* EXCLUSIVE 3D PLAYER CARD */
         .card-stage {
             perspective: 1200px;
             width: 100%;
@@ -288,21 +288,20 @@
         }
 
         .id-badge {
-            min-width: 84px;
-            height: 54px;
+            min-width: 72px;
+            height: 48px;
             padding: 0 14px;
             border: 1px solid rgba(255, 225, 185, .44);
             border-radius: 14px;
             display: inline-flex;
-            flex-direction: column;
-            align-items: flex-end;
+            align-items: center;
             justify-content: center;
             background: rgba(0, 0, 0, .35);
             backdrop-filter: blur(8px);
         }
 
         .stat-tile {
-            height: 76px;
+            height: 74px;
             padding: 12px 14px;
             border-radius: 16px;
             border: 1px solid rgba(255, 225, 185, .24);
@@ -313,7 +312,7 @@
         }
 
         .stat-tile.is-pts {
-            border-color: rgba(255, 225, 185, .46);
+            border-color: rgba(255, 225, 185, .48);
             background: rgba(0, 0, 0, .42);
         }
 
@@ -340,6 +339,40 @@
             border-color: rgba(248, 113, 113, .42);
         }
 
+        .log-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .log-cell {
+            height: 36px;
+            padding: 0 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .08em;
+            background: rgba(0, 0, 0, .28);
+            border: 1px solid rgba(255, 255, 255, .10);
+            color: rgba(255, 243, 228, .65);
+        }
+
+        .log-cell.is-pass {
+            background: rgba(16, 185, 129, .16);
+            border-color: rgba(52, 211, 153, .42);
+            color: #6ee7b7;
+        }
+
+        .log-cell.is-fail {
+            background: rgba(239, 68, 68, .16);
+            border-color: rgba(248, 113, 113, .42);
+            color: #fca5a5;
+        }
+
         .obs-row {
             height: 44px;
             padding: 0 14px;
@@ -357,23 +390,9 @@
             color: #1b0803;
             font-family: "Orbitron", sans-serif;
             font-weight: 800;
-            letter-spacing: .12em;
+            letter-spacing: .14em;
             text-transform: uppercase;
             border-radius: 12px;
-            cursor: pointer;
-        }
-
-        .btn-ghost {
-            height: 38px;
-            padding: 0 14px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 190, 118, .35);
-            background: rgba(28, 10, 5, .78);
-            color: #fff1df;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
             cursor: pointer;
         }
 
@@ -408,21 +427,61 @@
             opacity: 1;
         }
 
-        @keyframes orbit { to { transform: rotate(360deg); } }
-        @keyframes orbitReverse { to { transform: rotate(-360deg); } }
+        @keyframes orbit {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes orbitReverse {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
         @keyframes scan {
-            0% { top: 28%; opacity: 0; }
-            20% { opacity: 1; }
-            80% { opacity: 1; }
-            100% { top: 72%; opacity: 0; }
+            0% {
+                top: 28%;
+                opacity: 0;
+            }
+
+            20% {
+                opacity: 1;
+            }
+
+            80% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 72%;
+                opacity: 0;
+            }
         }
+
         @keyframes foilSweep {
-            0%, 15% { transform: translateX(-75%) rotate(12deg); }
-            55%, 100% { transform: translateX(75%) rotate(12deg); }
+
+            0%,
+            15% {
+                transform: translateX(-75%) rotate(12deg);
+            }
+
+            55%,
+            100% {
+                transform: translateX(75%) rotate(12deg);
+            }
         }
+
         @keyframes cardIn {
-            from { opacity: 0; transform: translateY(24px) scale(.95); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+            from {
+                opacity: 0;
+                transform: translateY(24px) scale(.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
     </style>
 </head>
@@ -436,40 +495,32 @@
     <section id="lookupScreen" class="screen active justify-center">
         <div class="w-full max-w-md flex flex-col items-center text-center">
             <div class="eyebrow">Spirit of The Warrior</div>
-            <h1 class="display text-3xl sm:text-4xl font-black glow mt-1.5">PLAYER LOGS</h1>
+            <h1 class="display text-3xl sm:text-4xl font-black glow mt-1.5">WARRIOR LOGS</h1>
             <p class="text-xs sm:text-sm text-[#ffe3c2]/70 mt-2">
-                Tap gelang atau masukkan <span class="mono text-[#ffbe76]">player_id</span>.
+                Tap your band or enter an ID.
             </p>
 
             <div class="portal my-7">
                 <div class="portal-core"></div>
                 <div class="relative z-10 flex flex-col items-center">
-                    <svg class="w-14 h-14 text-[#fff1df]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <svg class="w-14 h-14 text-[#fff1df]" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.5" stroke-linecap="round">
                         <path d="M5 8a10 10 0 0 1 14 0" />
                         <path d="M8 11.5a6 6 0 0 1 8 0" />
                         <path d="M10.5 14.5a2.5 2.5 0 0 1 3 0" />
                         <circle cx="12" cy="18" r="1" fill="currentColor" />
                     </svg>
-                    <div id="scanStatus" class="eyebrow mt-4 text-[#ffbe76]">READY TO SCAN</div>
+                    <div id="scanStatus" class="eyebrow mt-4 text-[#ffbe76]">READY</div>
                 </div>
                 <div class="scanline"></div>
             </div>
 
-            <form id="lookupForm" class="panel w-full p-4 flex flex-col gap-3">
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                    <input id="queryInput" type="text" inputmode="numeric" autocomplete="off"
-                        placeholder="Player ID (cth: 57) atau RFID"
-                        class="flex-1 min-w-0 rounded-xl bg-black/40 border border-[#ffbe76]/30 px-3.5 py-3 text-sm mono text-white placeholder:text-white/35 focus:outline-none focus:border-[#ffbe76]">
-                    <button id="lookupBtn" type="submit" class="btn-gold px-5 py-3 text-xs shrink-0">
-                        LIHAT LOGS
-                    </button>
-                </div>
-                <div class="flex items-center justify-between text-[11px] mono text-white/50 px-0.5">
-                    <span>AUTO-FOCUS RFID AKTIF</span>
-                    <button id="demoBtn" type="button" class="underline hover:text-[#ffbe76] cursor-pointer">
-                        Preview Demo
-                    </button>
-                </div>
+            <form id="lookupForm" class="panel w-full p-3.5 flex flex-row gap-2.5">
+                <input id="queryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="999"
+                    class="flex-1 min-w-0 rounded-xl bg-black/40 border border-[#ffbe76]/30 px-4 py-3 text-sm mono text-white placeholder:text-white/35 focus:outline-none focus:border-[#ffbe76]">
+                <button id="lookupBtn" type="submit" class="btn-gold px-6 py-3 text-xs shrink-0">
+                    ENTER
+                </button>
             </form>
         </div>
     </section>
@@ -477,20 +528,6 @@
     <!-- SCREEN 2: PLAYER CARD + LOGS -->
     <section id="statsScreen" class="screen">
         <div class="w-full max-w-xl flex flex-col gap-4 pb-8">
-            <div class="flex items-center justify-between gap-2">
-                <button id="backBtn" type="button" class="btn-ghost text-xs mono">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                    <span>SCAN LAGI</span>
-                </button>
-                <div class="flex items-center gap-2">
-                    <span id="sessionBadge" class="btn-ghost text-xs mono pointer-events-none">S1</span>
-                    <button id="refreshBtn" type="button" class="btn-ghost text-xs mono">SYNC</button>
-                </div>
-            </div>
-
-            <!-- TOP: 3D PLAYER CARD -->
             <div class="card-stage">
                 <article id="playerCard" class="card tiger">
                     <div class="card-accent-bar"></div>
@@ -503,50 +540,52 @@
                     <div class="relative z-10 flex items-center justify-between gap-4">
                         <div class="card-chip"></div>
                         <div class="id-badge">
-                            <span class="text-[8.5px] mono tracking-[.22em] text-white/60 leading-none">ID</span>
-                            <span id="playerIdText" class="display text-lg font-extrabold text-[var(--accent)] leading-tight">#000</span>
+                            <span id="playerIdText"
+                                class="display text-lg font-extrabold text-[var(--accent)]">000</span>
                         </div>
                     </div>
 
                     <div class="relative z-10 mt-7">
                         <div class="text-[9.5px] mono tracking-[.3em] text-white/55 uppercase">WARRIOR</div>
-                        <h2 id="playerName" class="display text-3xl sm:text-4xl font-black text-white mt-1 break-words leading-tight">
+                        <h2 id="playerName"
+                            class="display text-3xl sm:text-4xl font-black text-white mt-1 break-words leading-tight">
                             PLAYER NAME
                         </h2>
-                        <div class="flex items-center gap-2.5 mt-2">
-                            <span class="text-[9.5px] mono tracking-[.26em] text-white/55 uppercase">TEAM</span>
-                            <span id="teamName" class="display text-lg sm:text-xl font-extrabold text-[var(--accent)]">
+                        <div
+                            class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/35 border border-white/20">
+                            <span class="w-2 h-2 rounded-full bg-[var(--accent)]"></span>
+                            <span id="teamName"
+                                class="display text-xs font-extrabold tracking-[.16em] text-[var(--accent)]">
                                 TIGER
                             </span>
                         </div>
                     </div>
 
-                    <div class="relative z-10 h-px bg-gradient-to-r from-white/40 via-white/15 to-transparent my-6"></div>
+                    <div class="relative z-10 h-px bg-gradient-to-r from-white/40 via-white/15 to-transparent my-6">
+                    </div>
 
                     <div class="relative z-10 grid grid-cols-3 gap-2.5">
                         <div class="stat-tile">
                             <span class="text-[9px] mono tracking-[.2em] text-white/55">CLEARED</span>
-                            <span id="clearedSummary" class="display text-xl font-extrabold text-white tabular-nums">0/3</span>
+                            <span id="clearedSummary"
+                                class="display text-xl font-extrabold text-white tabular-nums">0/3</span>
                         </div>
                         <div class="stat-tile">
-                            <span class="text-[9px] mono tracking-[.2em] text-white/55">TOTAL TIME</span>
+                            <span class="text-[9px] mono tracking-[.2em] text-white/55">TIME</span>
                             <span id="totalTimeText" class="mono text-lg font-bold text-white tabular-nums">--:--</span>
                         </div>
                         <div class="stat-tile is-pts text-right">
-                            <span class="text-[9px] mono tracking-[.2em] text-white/60">TOTAL PTS</span>
-                            <span id="totalPointsText" class="display text-2xl font-black text-white tabular-nums">0</span>
+                            <span class="text-[9px] mono tracking-[.2em] text-white/60">POINTS</span>
+                            <span id="totalPointsText"
+                                class="display text-2xl font-black text-white tabular-nums">0</span>
                         </div>
                     </div>
                 </article>
             </div>
 
-            <!-- BOTTOM: CHECKPOINT LOGS -->
             <div class="panel p-4 sm:p-5 flex flex-col gap-3.5">
                 <div class="flex items-baseline justify-between gap-2">
-                    <div>
-                        <div class="eyebrow">CHECKPOINT LOGS</div>
-                        <h3 class="display text-base sm:text-lg font-bold text-white mt-0.5">RIWAYAT CHALLENGE</h3>
-                    </div>
+                    <h3 class="display text-base sm:text-lg font-bold text-white">CHALLENGE LOGS</h3>
                     <span id="logMeta" class="mono text-xs text-[#ffbe76] tabular-nums">0 PTS</span>
                 </div>
 
@@ -576,7 +615,6 @@
         const SVG_FAIL = `<svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
         const SVG_WAIT = `<svg class="w-4 h-4 text-white/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/></svg>`;
 
-        let currentQuery = null;
         let scanTimer = null;
         let scanBusy = false;
 
@@ -619,7 +657,7 @@
             });
             const json = await res.json();
             if (!res.ok || !json || json.success !== true) {
-                throw new Error((json && json.error) || 'Gagal mengambil data pemain.');
+                throw new Error((json && json.error) || 'Failed to load player data.');
             }
             return json.data;
         }
@@ -627,7 +665,7 @@
         function buildChallengesFromPayload(data) {
             const rawLogs = Array.isArray(data.logs) ? data.logs
                 : Array.isArray(data.checkpoints) ? data.checkpoints
-                : Array.isArray(data.results) ? data.results : [];
+                    : Array.isArray(data.results) ? data.results : [];
 
             const byCp = {};
             rawLogs.forEach(item => {
@@ -640,7 +678,7 @@
                 const statusRaw = String(entry.status || (entry.passed ? 'PASSED' : 'PENDING')).toUpperCase();
                 const isPassed = statusRaw === 'PASSED' || statusRaw === 'PASS' || statusRaw === 'CLEAR';
                 const isFailed = statusRaw === 'FAILED' || statusRaw === 'FAIL';
-                const statusLabel = isPassed ? 'PASSED' : isFailed ? 'FAILED' : 'PENDING';
+                const statusLabel = isPassed ? 'PASSED' : isFailed ? 'FAILED' : 'WAITING';
 
                 const rawObs = Array.isArray(entry.obstacles) ? entry.obstacles : [];
                 const obstacles = bp.obstacles.map((obsName, idx) => {
@@ -679,7 +717,6 @@
             const teamKey = normalizeTeam(player.team || rawData.team);
             const playerId = String(player.playerId ?? player.player_id ?? rawData.playerId ?? '').trim();
             const playerName = String(player.playerName ?? player.player_name ?? player.name ?? 'WARRIOR').trim();
-            const session = String(rawData.session || player.session || 'S1').toUpperCase();
 
             const challenges = buildChallengesFromPayload(rawData);
             const clearedCount = challenges.filter(c => c.isPassed).length;
@@ -691,19 +728,18 @@
             $('playerCard').className = 'card ' + teamKey;
             $('playerName').textContent = playerName;
             $('teamName').textContent = teamKey.toUpperCase();
-            $('playerIdText').textContent = playerId ? `#${playerId}` : '#---';
-            $('sessionBadge').textContent = session;
+            $('playerIdText').textContent = playerId || '000';
 
             $('clearedSummary').textContent = `${clearedCount}/${challenges.length}`;
             $('totalTimeText').textContent = hasAnyDuration ? formatDuration(totalDuration) : '--:--';
-            $('totalPointsText').textContent = totalPoints.toLocaleString('id-ID');
-            $('logMeta').textContent = `${totalPoints.toLocaleString('id-ID')} PTS`;
+            $('totalPointsText').textContent = totalPoints.toLocaleString('en-US');
+            $('logMeta').textContent = `${totalPoints.toLocaleString('en-US')} PTS`;
 
             $('challengeList').innerHTML = challenges.map(ch => {
                 const cardClass = ch.isPassed ? 'is-passed' : ch.isFailed ? 'is-failed' : '';
-                const statusColor = ch.isPassed ? 'text-emerald-300' : ch.isFailed ? 'text-rose-300' : 'text-white/50';
-                const ptsText = ch.isPassed ? `+${ch.points} PTS` : ch.isFailed ? `${ch.points} PTS` : 'PENDING';
-                const ptsClass = ch.isPassed ? 'text-emerald-300 font-bold' : ch.isFailed ? 'text-rose-300 font-bold' : 'text-white/40';
+                const statusCellClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
+                const ptsLabel = ch.isPassed ? `+${ch.points} PTS` : ch.isFailed ? `${ch.points} PTS` : '0 PTS';
+                const ptsCellClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
 
                 const obsHtml = ch.obstacles.map(obs => {
                     const icon = obs.done ? SVG_CHECK : obs.failed ? SVG_FAIL : SVG_WAIT;
@@ -718,16 +754,14 @@
 
                 return `
                     <article class="challenge-card ${cardClass}">
-                        <div class="px-4 py-3.5 bg-black/25 border-b border-white/10 flex flex-col gap-1.5">
-                            <div class="flex items-baseline justify-between gap-2">
-                                <span class="display text-sm sm:text-base font-extrabold text-white">
-                                    ${ch.label} <span class="text-[#ffbe76]">· ${ch.theme}</span>
-                                </span>
-                                <span class="mono text-xs ${ptsClass} shrink-0 tabular-nums">${ptsText}</span>
+                        <div class="px-4 py-3.5 bg-black/25 border-b border-white/10 flex flex-col gap-2.5">
+                            <div class="display text-sm sm:text-base font-extrabold text-white">
+                                ${ch.label} <span class="text-[#ffbe76]">· ${ch.theme}</span>
                             </div>
-                            <div class="flex items-center justify-between text-xs mono">
-                                <span class="${statusColor} font-medium">${ch.statusLabel}</span>
-                                <span class="text-white/70 tabular-nums">${formatDuration(ch.durationSec)}</span>
+                            <div class="log-strip">
+                                <div class="log-cell ${statusCellClass}">${ch.statusLabel}</div>
+                                <div class="log-cell tabular-nums">${formatDuration(ch.durationSec)}</div>
+                                <div class="log-cell ${ptsCellClass} tabular-nums">${ptsLabel}</div>
                             </div>
                         </div>
                         <div class="p-3 flex flex-col gap-2">
@@ -746,9 +780,8 @@
             if (!cleanPid && !cleanRfid) return;
 
             scanBusy = true;
-            currentQuery = { playerId: cleanPid, rfidId: cleanRfid };
             $('lookupBtn').disabled = true;
-            $('scanStatus').textContent = 'LOADING LOGS...';
+            $('scanStatus').textContent = 'VERIFYING';
 
             try {
                 let data = null;
@@ -756,10 +789,7 @@
                     data = await api('getPlayerLogs', { playerId: cleanPid, rfidId: cleanRfid });
                 } catch (logErr) {
                     if (!cleanRfid) {
-                        throw new Error(
-                            (logErr && logErr.message) ||
-                            'Pencarian Player ID membutuhkan update endpoint getPlayerLogs di Apps Script.'
-                        );
+                        throw new Error((logErr && logErr.message) || 'Player ID not found.');
                     }
                     const p = await api('lookupParticipant', { rfidId: cleanRfid });
                     data = { player: p, logs: [] };
@@ -767,9 +797,9 @@
                 renderPlayerStats(data || {});
             } catch (err) {
                 $('scanStatus').textContent = 'NOT FOUND';
-                toast(err.message || 'Data peserta tidak ditemukan.');
+                toast(err.message || 'Warrior not found.');
                 setTimeout(() => {
-                    if ($('lookupScreen').classList.contains('active')) $('scanStatus').textContent = 'READY TO SCAN';
+                    if ($('lookupScreen').classList.contains('active')) $('scanStatus').textContent = 'READY';
                 }, 2200);
             } finally {
                 scanBusy = false;
@@ -779,7 +809,6 @@
             }
         }
 
-        // 3D tilt on player card (sama seperti portal.html)
         const playerCard = $('playerCard');
         const cardStage = document.querySelector('.card-stage');
         cardStage.addEventListener('pointermove', e => {
@@ -795,7 +824,7 @@
         $('lookupForm').addEventListener('submit', e => {
             e.preventDefault();
             const val = String($('queryInput').value || '').trim();
-            if (!val) return toast('Masukkan Player ID atau RFID.');
+            if (!val) return toast('Enter an ID.');
             if (/^\d{8,}$/.test(val.replace(/\s+/g, ''))) {
                 loadPlayerStats({ rfidId: val });
             } else {
@@ -812,27 +841,12 @@
             }, 350);
         });
 
-        $('backBtn').addEventListener('click', () => {
-            $('queryInput').value = '';
-            $('scanStatus').textContent = 'READY TO SCAN';
-            showScreen('lookupScreen');
-        });
-
-        $('refreshBtn').addEventListener('click', () => {
-            if (currentQuery) loadPlayerStats(currentQuery);
-        });
-
-        $('demoBtn').addEventListener('click', () => {
-            renderPlayerStats({
-                session: 'S1',
-                totalPoints: 50,
-                player: { playerId: '57', playerName: 'Ekky Patria', team: 'tiger' },
-                logs: [
-                    { checkpoint: 'CP1', status: 'PASSED', durationSec: 225, points: 50 },
-                    { checkpoint: 'CP2', status: 'PENDING', durationSec: null, points: 0 },
-                    { checkpoint: 'CP3', status: 'PENDING', durationSec: null, points: 0 }
-                ]
-            });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && $('statsScreen').classList.contains('active')) {
+                $('queryInput').value = '';
+                $('scanStatus').textContent = 'READY';
+                showScreen('lookupScreen');
+            }
         });
 
         document.addEventListener('pointerdown', e => {
