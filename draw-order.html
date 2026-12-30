@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f4f6fb">
+    <title>NITI Warrior · Turn Order Roulette</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            color-scheme: light;
+            --bg-base: #f4f6fb;
+            --ink: #0f172a;
+            --copper: #8f2d0e;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg-base);
+            color: var(--ink);
+            font-family: "Plus Jakarta Sans", sans-serif;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255, 244, 236, 0.8), transparent 52%),
+                radial-gradient(ellipse at 85% 95%, rgba(143, 45, 14, 0.16), transparent 58%),
+                linear-gradient(155deg, #fcf4ef 0%, #f4f6fb 48%, #e9eef6 100%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+        }
+
+        .surface-panel {
+            position: relative;
+            z-index: 2;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.18);
+        }
+
+        .team-chip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            cursor: pointer;
+            transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+        }
+
+        .team-chip:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: var(--accent);
+        }
+
+        .team-chip.selected {
+            border-color: var(--accent);
+            background: color-mix(in srgb, var(--accent) 8%, #ffffff);
+            box-shadow: 0 10px 22px -16px var(--accent);
+        }
+
+        .team-chip:disabled {
+            opacity: 0.72;
+            cursor: default;
+        }
+
+        /* Roulette Wheel */
+        .wheel-wrap {
+            position: relative;
+            width: min(76vw, 310px);
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: 0;
+            height: 0;
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 26px solid #0f172a;
+            filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.25));
+        }
+
+        .wheel-disc {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            border: 8px solid #ffffff;
+            box-shadow:
+                0 20px 44px -18px rgba(15, 23, 42, 0.32),
+                0 0 0 2px rgba(143, 45, 14, 0.22);
+            transition: transform 3.8s cubic-bezier(0.14, 0.88, 0.22, 1);
+            overflow: hidden;
+        }
+
+        .wheel-label {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            padding-top: 24px;
+            font-family: "Orbitron", sans-serif;
+            font-weight: 900;
+            font-size: 24px;
+            color: #0f172a;
+            pointer-events: none;
+        }
+
+        .wheel-label.is-disabled {
+            color: rgba(15, 23, 42, 0.28);
+            text-decoration: line-through;
+        }
+
+        .wheel-hub {
+            position: relative;
+            z-index: 5;
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            border: 2px solid rgba(143, 45, 14, 0.22);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-spin {
+            background: linear-gradient(135deg, #8f2d0e 0%, #b84a1e 55%, #d97706 100%);
+            color: #ffffff;
+            box-shadow: 0 12px 26px -10px rgba(143, 45, 14, 0.55);
+            transition: transform .14s ease, opacity .14s ease;
+        }
+
+        .btn-spin:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .btn-spin:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .order-slot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            z-index: 50;
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="toast" role="status"></div>
+
+    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-5">
+        <!-- HEADER -->
+        <header class="surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-[#8f2d0e] to-amber-500 shrink-0"></span>
+                <div>
+                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Power of The Warrior</div>
+                    <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Turn Order Roulette</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span id="drawProgress"
+                    class="mono text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                    0 / 4 Drawn
+                </span>
+                <button id="refreshBtn" type="button"
+                    class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
+                    Sync
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- LEFT: TEAM SELECTOR + WHEEL -->
+            <section class="lg:col-span-7 surface-panel p-5 sm:p-6 flex flex-col gap-5">
+                <div>
+                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Step 1 · Representative</div>
+                    <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Select Team to Spin</h2>
+                    <div id="teamChips" class="grid grid-cols-2 gap-2.5 mt-3"></div>
+                </div>
+
+                <div class="flex flex-col items-center justify-center py-2 gap-4">
+                    <div class="wheel-wrap">
+                        <div class="wheel-pointer" aria-hidden="true"></div>
+                        <div id="wheelDisc" class="wheel-disc">
+                            <div class="wheel-label" data-seg="1" style="transform: rotate(45deg);">1</div>
+                            <div class="wheel-label" data-seg="2" style="transform: rotate(135deg);">2</div>
+                            <div class="wheel-label" data-seg="3" style="transform: rotate(225deg);">3</div>
+                            <div class="wheel-label" data-seg="4" style="transform: rotate(315deg);">4</div>
+                        </div>
+                        <div class="wheel-hub">
+                            <span class="mono text-[9px] uppercase tracking-[.2em] text-slate-400">Order</span>
+                            <span id="hubValue" class="display text-2xl font-black text-slate-900">—</span>
+                        </div>
+                    </div>
+
+                    <div id="statusNote" class="text-xs sm:text-sm font-medium text-slate-600 text-center min-h-[20px]">
+                        Choose a team representative to spin 1–4.
+                    </div>
+
+                    <button id="spinBtn" type="button"
+                        class="btn-spin display text-xs sm:text-sm font-black tracking-[.18em] px-8 py-3.5 rounded-2xl cursor-pointer">
+                        Spin Order
+                    </button>
+                </div>
+            </section>
+
+            <!-- RIGHT: OFFICIAL DRAW ORDER 1-4 -->
+            <section class="lg:col-span-5 surface-panel p-5 sm:p-6 flex flex-col gap-4">
+                <div>
+                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Official Sequence</div>
+                    <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Turn Order (1–4)</h2>
+                </div>
+
+                <div id="orderSlots" class="flex flex-col gap-2.5"></div>
+
+                <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-600 leading-relaxed">
+                    Numbers already drawn are disabled on the wheel. After 3 teams spin, the 4th team is automatically assigned the remaining slot.
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = window.RFID_API_URL || '';
+        const STORAGE_KEY = 'POTW_V2_DRAW_ORDER_V1';
+
+        const TEAMS = [
+            { key: 'macan',   label: 'Macan',   accent: '#dc2626' },
+            { key: 'buaya',   label: 'Buaya',   accent: '#059669' },
+            { key: 'ular',    label: 'Ular',    accent: '#2563eb' },
+            { key: 'harimau', label: 'Harimau', accent: '#d97706' }
+        ];
+
+        // Segment centers for 4 equal 90-deg slices starting at 0deg top:
+        // seg 1: 0-90 (center 45), seg 2: 90-180 (135), seg 3: 180-270 (225), seg 4: 270-360 (315)
+        const SEGMENT_CENTER = { 1: 45, 2: 135, 3: 225, 4: 315 };
+
+        let drawMap = {}; // { [teamKey]: turnOrder }
+        let selectedTeam = 'macan';
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(showToast.t);
+            showToast.t = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+
+        function readLocalDraw() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                return raw && typeof raw === 'object' ? raw : {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function writeLocalDraw(map) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+            } catch (_) { }
+        }
+
+        async function api(action, payload = {}) {
+            if (!API_URL) return null;
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(Object.assign({ action }, payload))
+            });
+            const json = await res.json();
+            if (!res.ok || !json || json.success !== true) {
+                throw new Error((json && json.error) || `Failed: ${action}`);
+            }
+            return json.data;
+        }
+
+        function getUsedNumbers() {
+            return new Set(Object.values(drawMap).map(n => Number(n)).filter(Boolean));
+        }
+
+        function updateWheelDisabledSegments() {
+            const used = getUsedNumbers();
+            const stops = [];
+            for (let n = 1; n <= 4; n++) {
+                const start = (n - 1) * 90;
+                const end = n * 90;
+                const color = used.has(n) ? '#e2e8f0' : (n % 2 === 1 ? '#fff7ed' : '#fef3c7');
+                stops.push(`${color} ${start}deg ${end}deg`);
+
+                const lbl = document.querySelector(`.wheel-label[data-seg="${n}"]`);
+                if (lbl) lbl.classList.toggle('is-disabled', used.has(n));
+            }
+            document.getElementById('wheelDisc').style.background = `conic-gradient(${stops.join(', ')})`;
+        }
+
+        function renderChips() {
+            const el = document.getElementById('teamChips');
+            const undrawn = TEAMS.filter(t => !drawMap[t.key]);
+            if (!drawMap[selectedTeam] && undrawn.length) {
+                selectedTeam = undrawn[0].key;
+            }
+
+            el.innerHTML = TEAMS.map(t => {
+                const assigned = drawMap[t.key];
+                const isSelected = !assigned && t.key === selectedTeam;
+                return `
+                    <button type="button"
+                        class="team-chip ${isSelected ? 'selected' : ''}"
+                        style="--accent:${t.accent}"
+                        data-team="${t.key}"
+                        ${assigned ? 'disabled' : ''}>
+                        <span class="display text-xs sm:text-sm font-extrabold text-slate-900">${t.label}</span>
+                        <span class="mono text-xs font-bold px-2 py-0.5 rounded-lg ${assigned ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500'}">
+                            ${assigned ? `#${assigned}` : 'READY'}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            el.querySelectorAll('.team-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (isSpinning || drawMap[btn.dataset.team]) return;
+                    selectedTeam = btn.dataset.team;
+                    renderChips();
+                });
+            });
+        }
+
+        function renderSlots() {
+            const el = document.getElementById('orderSlots');
+            const byOrder = {};
+            Object.entries(drawMap).forEach(([teamKey, order]) => {
+                byOrder[Number(order)] = teamKey;
+            });
+
+            const count = Object.keys(drawMap).length;
+            document.getElementById('drawProgress').textContent = `${count} / 4 Drawn`;
+
+            el.innerHTML = [1, 2, 3, 4].map(slot => {
+                const teamKey = byOrder[slot];
+                const meta = TEAMS.find(t => t.key === teamKey);
+                return `
+                    <div class="order-slot" style="${meta ? `border-left: 4px solid ${meta.accent}` : ''}">
+                        <div class="flex items-center gap-3">
+                            <span class="display text-sm font-black w-8 text-slate-400">#${slot}</span>
+                            <span class="display text-sm sm:text-base font-extrabold ${meta ? 'text-slate-900' : 'text-slate-400'}">
+                                ${meta ? meta.label : 'Waiting Draw'}
+                            </span>
+                        </div>
+                        <span class="mono text-[10px] uppercase tracking-[.16em] ${meta ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">
+                            ${meta ? 'Assigned' : 'Pending'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            const remaining = TEAMS.filter(t => !drawMap[t.key]);
+            const spinBtn = document.getElementById('spinBtn');
+            const note = document.getElementById('statusNote');
+
+            if (remaining.length === 0) {
+                spinBtn.disabled = true;
+                spinBtn.textContent = 'Draw Complete';
+                note.textContent = 'All 4 teams have their official turn order.';
+            } else if (remaining.length === 1) {
+                spinBtn.disabled = true;
+                spinBtn.textContent = 'Auto-Assigned';
+                note.textContent = `${remaining[0].label} received the final remaining slot automatically.`;
+            } else {
+                spinBtn.disabled = isSpinning;
+                spinBtn.textContent = isSpinning ? 'Spinning...' : 'Spin Order';
+                const activeMeta = TEAMS.find(t => t.key === selectedTeam);
+                note.textContent = activeMeta ? `Ready to spin for Tim ${activeMeta.label}.` : 'Select a team.';
+            }
+        }
+
+        function animateWheelTo(targetNumber) {
+            return new Promise(resolve => {
+                const disc = document.getElementById('wheelDisc');
+                const center = SEGMENT_CENTER[targetNumber] || 45;
+                const desiredMod = (360 - center) % 360;
+                const currentMod = ((currentRotation % 360) + 360) % 360;
+                const delta = (desiredMod - currentMod + 360) % 360;
+                currentRotation += 360 * 5 + delta;
+                disc.style.transform = `rotate(${currentRotation}deg)`;
+                setTimeout(resolve, 3850);
+            });
+        }
+
+        async function handleSpin() {
+            if (isSpinning || drawMap[selectedTeam]) return;
+            const remainingTeams = TEAMS.filter(t => !drawMap[t.key]);
+            if (remainingTeams.length <= 1) return;
+
+            const used = getUsedNumbers();
+            const availableNums = [1, 2, 3, 4].filter(n => !used.has(n));
+            if (!availableNums.length) return;
+
+            isSpinning = true;
+            renderSlots();
+
+            let pickedNumber = availableNums[Math.floor(Math.random() * availableNums.length)];
+            let autoAssignedTeam = null;
+
+            try {
+                if (API_URL) {
+                    const res = await api('drawTurnOrder', { team: selectedTeam });
+                    if (res && res.turnOrder) pickedNumber = Number(res.turnOrder);
+                    if (res && res.autoAssignedTeam) autoAssignedTeam = String(res.autoAssignedTeam).toLowerCase();
+                }
+            } catch (err) {
+                showToast(err.message || 'Using local draw fallback');
+            }
+
+            await animateWheelTo(pickedNumber);
+            document.getElementById('hubValue').textContent = `#${pickedNumber}`;
+
+            drawMap[selectedTeam] = pickedNumber;
+
+            // Auto-assign 4th team if only 1 team and 1 number remain
+            const leftTeams = TEAMS.filter(t => !drawMap[t.key]);
+            const leftNums = [1, 2, 3, 4].filter(n => !getUsedNumbers().has(n));
+            if (leftTeams.length === 1 && leftNums.length === 1) {
+                const lastKey = autoAssignedTeam || leftTeams[0].key;
+                drawMap[lastKey] = leftNums[0];
+                const lastMeta = TEAMS.find(t => t.key === lastKey);
+                if (lastMeta) showToast(`${lastMeta.label} auto-assigned #${leftNums[0]}`);
+            }
+
+            writeLocalDraw(drawMap);
+            isSpinning = false;
+            updateWheelDisabledSegments();
+            renderChips();
+            renderSlots();
+        }
+
+        async function syncSnapshot() {
+            drawMap = readLocalDraw();
+            if (API_URL) {
+                try {
+                    const snap = await api('getSnapshot');
+                    if (snap && Array.isArray(snap.drawOrder)) {
+                        const next = {};
+                        snap.drawOrder.forEach(row => {
+                            const teamKey = String(row.team || '').toLowerCase();
+                            const order = Number(row.turn_order ?? row.turnOrder);
+                            if (teamKey && order) next[teamKey] = order;
+                        });
+                        if (Object.keys(next).length) {
+                            drawMap = next;
+                            writeLocalDraw(drawMap);
+                        }
+                    }
+                } catch (_) { }
+            }
+
+            const vals = Object.values(drawMap);
+            if (vals.length) {
+                document.getElementById('hubValue').textContent = `#${vals[vals.length - 1]}`;
+            }
+            updateWheelDisabledSegments();
+            renderChips();
+            renderSlots();
+        }
+
+        document.getElementById('spinBtn').addEventListener('click', handleSpin);
+        document.getElementById('refreshBtn').addEventListener('click', syncSnapshot);
+
+        syncSnapshot();
+    </script>
+</body>
+
+</html>
