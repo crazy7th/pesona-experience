@@ -1,23 +1,25 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0b0607">
-    <title>Spirit of The Warrior · Command Center</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f4f6fb">
+    <title>Power of The Warrior · Admin Dashboard</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
         rel="stylesheet">
 
     <style>
         :root {
-            color-scheme: dark;
-            --core-red: #ef4444;
-            --metal-light: #e2e8f0;
+            color-scheme: light;
+            --bg-base: #f4f6fb;
+            --ink: #0f172a;
+            --accent: #d97706;
         }
 
         * {
@@ -28,9 +30,9 @@
         body {
             margin: 0;
             min-height: 100%;
-            background: #0c0708;
-            color: #f8fafc;
-            font-family: "DM Sans", sans-serif;
+            background: var(--bg-base);
+            color: var(--ink);
+            font-family: "Plus Jakarta Sans", sans-serif;
             overflow-x: hidden;
         }
 
@@ -39,204 +41,123 @@
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(ellipse at 50% 0%, rgba(185, 28, 28, 0.24), transparent 55%),
-                radial-gradient(ellipse at 85% 90%, rgba(100, 116, 139, 0.16), transparent 55%),
-                linear-gradient(160deg, #12090b 0%, #090607 52%, #110b0e 100%);
+                radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.07), transparent 40%),
+                radial-gradient(circle at 88% 12%, rgba(217, 119, 6, 0.09), transparent 42%),
+                linear-gradient(180deg, #ffffff 0%, #f4f6fb 65%, #e9eef6 100%);
             z-index: 0;
-            pointer-events: none;
-        }
-
-        #bgParticles {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
             pointer-events: none;
         }
 
         .display {
             font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
         }
 
         .mono {
             font-family: "DM Mono", monospace;
         }
 
-        /* Metallic Command Header */
-        .metal-shell {
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(44, 30, 34, 0.88) 42%, rgba(22, 16, 19, 0.94) 100%);
-            border: 1px solid rgba(226, 232, 240, 0.24);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.24),
-                0 16px 36px rgba(0, 0, 0, 0.48);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }
-
-        /* Primary Action Cards */
-        .action-red {
-            background: linear-gradient(135deg, rgba(220, 38, 38, 0.32) 0%, rgba(64, 18, 24, 0.92) 52%, rgba(30, 11, 15, 0.96) 100%);
-            border: 1px solid rgba(248, 113, 113, 0.45);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.24),
-                0 14px 32px rgba(127, 29, 29, 0.32);
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .action-red:hover {
-            transform: translateY(-3px);
-            border-color: rgba(252, 165, 165, 0.8);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.3),
-                0 18px 38px rgba(220, 38, 38, 0.32);
-        }
-
-        .action-steel {
-            background: linear-gradient(135deg, rgba(203, 213, 225, 0.24) 0%, rgba(38, 47, 62, 0.92) 52%, rgba(20, 25, 34, 0.96) 100%);
-            border: 1px solid rgba(203, 213, 225, 0.4);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.28),
-                0 14px 32px rgba(15, 23, 42, 0.42);
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .action-steel:hover {
-            transform: translateY(-3px);
-            border-color: rgba(241, 245, 249, 0.78);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.34),
-                0 18px 38px rgba(148, 163, 184, 0.28);
-        }
-
-        /* Digital LED Clock */
-        .digital-clock {
-            font-family: "Orbitron", sans-serif;
-            background: linear-gradient(180deg, rgba(26, 12, 15, 0.96), rgba(46, 16, 20, 0.92));
-            border: 1px solid rgba(239, 68, 68, 0.55);
-            box-shadow:
-                inset 0 0 16px rgba(239, 68, 68, 0.24),
-                0 0 18px rgba(239, 68, 68, 0.2);
-            text-shadow: 0 0 12px rgba(248, 113, 113, 0.7);
-            letter-spacing: 0.14em;
-        }
-
-        .clock-colon {
-            animation: blinkColon 1s steps(1, end) infinite;
-        }
-
-        @keyframes blinkColon {
-
-            0%,
-            49% {
-                opacity: 1;
-            }
-
-            50%,
-            100% {
-                opacity: 0.22;
-            }
-        }
-
-        /* Filter Pills */
-        .filter-pill {
-            transition: all 0.18s ease;
-        }
-
-        .filter-pill.active {
-            background: linear-gradient(135deg, #dc2626, #991b1b);
-            border-color: rgba(252, 165, 165, 0.7);
-            color: #ffffff;
-            box-shadow: 0 0 16px rgba(220, 38, 38, 0.38);
-        }
-
-        /* Metallic Challenge Cards */
-        .ch-card {
+        .surface-panel {
             position: relative;
-            overflow: hidden;
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.2),
-                inset 0 -1px 0 rgba(0, 0, 0, 0.32),
-                0 12px 26px rgba(0, 0, 0, 0.42);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            z-index: 2;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 14px 36px -24px rgba(15, 23, 42, 0.16);
         }
 
-        .ch-power {
-            background: linear-gradient(150deg, rgba(185, 28, 28, 0.34) 0%, rgba(56, 20, 25, 0.92) 55%, rgba(30, 13, 16, 0.96) 100%);
-            border: 1px solid rgba(248, 113, 113, 0.38);
+        .shortcut-tile {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            text-decoration: none;
+            color: inherit;
+            transition: transform .14s ease, border-color .14s ease, background .14s ease, box-shadow .14s ease;
         }
 
-        .ch-trust {
-            background: linear-gradient(150deg, rgba(148, 163, 184, 0.28) 0%, rgba(36, 46, 60, 0.92) 55%, rgba(20, 26, 35, 0.96) 100%);
-            border: 1px solid rgba(203, 213, 225, 0.36);
+        .shortcut-tile:hover {
+            transform: translateY(-2px);
+            background: #ffffff;
+            border-color: var(--tile-accent, #0f172a);
+            box-shadow: 0 12px 24px -18px rgba(15, 23, 42, 0.25);
         }
 
-        .ch-respect {
-            background: linear-gradient(150deg, rgba(245, 158, 11, 0.28) 0%, rgba(58, 37, 16, 0.92) 55%, rgba(28, 19, 10, 0.96) 100%);
-            border: 1px solid rgba(251, 191, 36, 0.38);
+        .scanner-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 11px 12px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            transition: border-color .14s ease, background .14s ease;
         }
 
-        .ch-card::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, transparent, var(--ch-accent, #ef4444), transparent);
-            opacity: 0.9;
+        .scanner-card:hover {
+            background: #ffffff;
+            border-color: #d97706;
         }
 
-        .ch-card:hover {
-            transform: translateY(-3px);
-            filter: brightness(1.08);
-            border-color: var(--ch-accent, #f87171);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.3),
-                0 16px 32px rgba(0, 0, 0, 0.54),
-                0 0 22px rgba(239, 68, 68, 0.18);
+        .copy-btn {
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 5px 8px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all .14s ease;
         }
 
-        .live-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #ef4444;
-            box-shadow: 0 0 10px #ef4444;
-            animation: pulseDot 1.7s ease-in-out infinite;
+        .copy-btn:hover,
+        .copy-btn.copied {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: #ffffff;
         }
 
-        @keyframes pulseDot {
+        .session-tab {
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
+            cursor: pointer;
+        }
 
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.35;
-            }
+        .session-tab.active {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: #ffffff;
         }
 
         #toast {
             position: fixed;
-            bottom: 24px;
+            bottom: 20px;
             left: 50%;
-            transform: translateX(-50%) translateY(10px);
+            transform: translateX(-50%) translateY(12px);
             z-index: 50;
-            padding: 10px 22px;
-            border-radius: 999px;
-            background: rgba(16, 11, 13, 0.96);
-            border: 1px solid rgba(239, 68, 68, 0.6);
-            color: #f8fafc;
-            font-family: "DM Mono", monospace;
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: #0f172a;
+            color: #ffffff;
             font-size: 12px;
-            letter-spacing: 0.1em;
             opacity: 0;
             pointer-events: none;
-            transition: all 0.2s ease;
+            transition: opacity .2s ease, transform .2s ease;
         }
 
         #toast.show {
@@ -246,324 +167,284 @@
     </style>
 </head>
 
-<body class="relative">
-    <canvas id="bgParticles"></canvas>
+<body>
     <div id="toast" role="status"></div>
 
-    <!-- Centered Full-Height Command Layout -->
-    <div
-        class="relative z-10 min-h-screen w-full flex flex-col justify-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 gap-5">
-
-        <!-- TOP COMMAND BAR -->
-        <header
-            class="metal-shell rounded-2xl px-5 sm:px-7 py-4 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
-            <div class="flex items-center gap-4">
-                <div
-                    class="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-500 via-red-700 to-zinc-900 border border-red-300/45 flex items-center justify-center text-white font-black display text-xl shadow-lg shadow-red-900/50 shrink-0">
-                    S
-                </div>
+    <!-- ACCESS GATE -->
+    <section id="authGate" class="relative z-10 min-h-screen w-full px-4 py-10 flex items-center justify-center">
+        <form id="authForm" class="surface-panel w-full max-w-sm p-6 sm:p-7 flex flex-col gap-4">
+            <div class="flex items-center gap-3">
+                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 shrink-0"></span>
                 <div>
-                    <div class="mono text-xs tracking-[.26em] text-slate-300 uppercase">Spirit of The Warrior</div>
-                    <h1
-                        class="display text-xl sm:text-2xl font-extrabold tracking-wider bg-gradient-to-r from-white via-slate-100 to-red-300 bg-clip-text text-transparent">
-                        COMMAND CENTER
-                    </h1>
+                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Restricted Area</div>
+                    <h1 class="display text-lg font-black text-slate-900">Admin Access</h1>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-                <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-red-500/15 border border-red-400/35">
-                    <span class="live-dot"></span>
-                    <span class="mono text-xs font-semibold tracking-[.14em] text-red-200">
-                        <span id="activeCount">7</span>/12 ACTIVE
-                    </span>
-                </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+                Enter the admin access code to open operations shortcuts and checkpoint scanners.
+            </p>
 
-                <!-- Larger Digital LED Clock -->
-                <div class="digital-clock rounded-xl px-5 py-2 flex items-baseline gap-1.5 text-red-400">
-                    <span class="text-xl sm:text-2xl font-bold" id="clockH">00</span>
-                    <span class="clock-colon text-xl sm:text-2xl font-bold">:</span>
-                    <span class="text-xl sm:text-2xl font-bold" id="clockM">00</span>
-                    <span class="clock-colon text-xl sm:text-2xl font-bold">:</span>
-                    <span class="text-xl sm:text-2xl font-bold text-red-300" id="clockS">00</span>
+            <div class="flex flex-col gap-1.5">
+                <label for="accessKeyInput" class="mono text-[10px] uppercase tracking-[.2em] text-slate-500">
+                    Access Key
+                </label>
+                <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
+                    placeholder="••••" maxlength="16" required
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-center text-lg mono tracking-[.45em] text-slate-900 focus:outline-none focus:border-amber-500">
+                <div id="authError" class="hidden text-xs font-medium text-rose-600">Invalid access key.</div>
+            </div>
+
+            <button type="submit"
+                class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white py-3 text-xs display font-extrabold tracking-[.18em] cursor-pointer transition">
+                Unlock
+            </button>
+        </form>
+    </section>
+
+    <!-- DASHBOARD -->
+    <main id="dashboardMain" class="hidden relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex-col gap-5">
+        <!-- HEADER -->
+        <header class="surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 shrink-0"></span>
+                <div>
+                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Power of The Warrior</div>
+                    <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Admin Dashboard</h1>
                 </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="https://pesona-experience.netlify.app/dash/wristband.html" target="_blank" rel="noopener"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 text-xs font-bold tracking-wider uppercase no-underline shrink-0">
+                    <span>Wristband Registry</span>
+                    <span aria-hidden="true">↗</span>
+                </a>
+                <button id="lockBtn" type="button"
+                    class="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-2.5 text-xs font-bold tracking-wider uppercase cursor-pointer">
+                    Lock
+                </button>
             </div>
         </header>
 
-        <!-- PRIMARY CONTROL MODULES -->
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <a href="register.html"
-                class="action-red rounded-2xl px-6 py-5 flex items-center justify-between gap-4 group">
-                <div class="flex items-center gap-4">
-                    <div
-                        class="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500/45 to-red-950 border border-red-300/50 text-red-100 flex items-center justify-center shrink-0">
-                        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="6" width="18" height="12" rx="2" />
-                            <path d="M7 12h.01M12 12h5" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div
-                            class="display text-base sm:text-lg font-bold tracking-wider text-white group-hover:text-red-200 transition-colors">
-                            WRISTBAND ASSIGNMENT
-                        </div>
-                        <div class="text-sm text-red-100/80 mt-0.5">Pendaftaran &amp; pairing gelang RFID peserta</div>
-                    </div>
-                </div>
-                <span class="display text-lg text-red-200 group-hover:translate-x-1.5 transition-transform">→</span>
-            </a>
-
-            <a href="showdown.html"
-                class="action-steel rounded-2xl px-6 py-5 flex items-center justify-between gap-4 group">
-                <div class="flex items-center gap-4">
-                    <div
-                        class="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-200/35 to-slate-900 border border-slate-200/50 text-slate-100 flex items-center justify-center shrink-0">
-                        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2">
-                            <path
-                                d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <div
-                            class="display text-base sm:text-lg font-bold tracking-wider text-white group-hover:text-slate-200 transition-colors">
-                            FINAL LEADERBOARD
-                        </div>
-                        <div class="text-sm text-slate-200/80 mt-0.5">Buka layar besar puzzle &amp; pemenang</div>
-                    </div>
-                </div>
-                <span class="display text-lg text-slate-200 group-hover:translate-x-1.5 transition-transform">→</span>
-            </a>
-        </section>
-
-        <!-- FILTER BAR (UX ENHANCEMENT) -->
-        <section class="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 mt-1">
-            <div class="flex items-center gap-3">
-                <span class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_#ef4444]"></span>
-                <h2 class="display text-sm sm:text-base font-bold tracking-[.16em] text-slate-100 uppercase">
-                    12 Challenge Monitor
-                </h2>
+        <!-- CORE & SHOWDOWN SHORTCUTS -->
+        <section class="surface-panel p-5 flex flex-col gap-3.5">
+            <div>
+                <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Operations</div>
+                <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Core &amp; Arena Shortcuts</h2>
             </div>
 
-            <div class="flex flex-wrap items-center justify-center gap-2" id="filterBar">
-                <button type="button" data-filter="ALL"
-                    class="filter-pill active mono text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-400/30 bg-white/5 text-slate-200 cursor-pointer">
-                    ALL · 12
-                </button>
-                <button type="button" data-filter="POWER"
-                    class="filter-pill mono text-xs font-semibold px-3.5 py-1.5 rounded-full border border-red-400/35 bg-red-500/10 text-red-200 cursor-pointer">
-                    POWER · 4
-                </button>
-                <button type="button" data-filter="TRUST"
-                    class="filter-pill mono text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-300/35 bg-slate-400/10 text-slate-200 cursor-pointer">
-                    TRUST · 5
-                </button>
-                <button type="button" data-filter="RESPECT"
-                    class="filter-pill mono text-xs font-semibold px-3.5 py-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 text-amber-200 cursor-pointer">
-                    RESPECT · 3
-                </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <a href="https://pesona-experience.netlify.app/dash/wristband.html" target="_blank" rel="noopener"
+                    class="shortcut-tile" style="--tile-accent:#d97706">
+                    <div class="min-w-0">
+                        <div class="mono text-[10px] uppercase tracking-[.2em] text-amber-700">Registry</div>
+                        <div class="display text-sm font-extrabold text-slate-900 mt-0.5">Wristband Data</div>
+                        <div class="mono text-[11px] text-slate-400 truncate mt-0.5">/dash/wristband.html</div>
+                    </div>
+                    <span class="mono text-xs font-semibold text-slate-400">↗</span>
+                </a>
+
+                <a href="https://pesona-experience.netlify.app/display.html" target="_blank" rel="noopener"
+                    class="shortcut-tile" style="--tile-accent:#dc2626">
+                    <div class="min-w-0">
+                        <div class="mono text-[10px] uppercase tracking-[.2em] text-red-600">Main Screen</div>
+                        <div class="display text-sm font-extrabold text-slate-900 mt-0.5">Display Main Game</div>
+                        <div class="mono text-[11px] text-slate-400 truncate mt-0.5">/display.html</div>
+                    </div>
+                    <span class="mono text-xs font-semibold text-slate-400">↗</span>
+                </a>
+
+                <a href="https://pesona-experience.netlify.app/team/draw.html" target="_blank" rel="noopener"
+                    class="shortcut-tile" style="--tile-accent:#2563eb">
+                    <div class="min-w-0">
+                        <div class="mono text-[10px] uppercase tracking-[.2em] text-blue-600">Draft</div>
+                        <div class="display text-sm font-extrabold text-slate-900 mt-0.5">Player Drawing</div>
+                        <div class="mono text-[11px] text-slate-400 truncate mt-0.5">/team/draw.html</div>
+                    </div>
+                    <span class="mono text-xs font-semibold text-slate-400">↗</span>
+                </a>
+
+                <a href="https://pesona-experience.netlify.app/player.html" target="_blank" rel="noopener"
+                    class="shortcut-tile" style="--tile-accent:#059669">
+                    <div class="min-w-0">
+                        <div class="mono text-[10px] uppercase tracking-[.2em] text-emerald-700">Lookup</div>
+                        <div class="display text-sm font-extrabold text-slate-900 mt-0.5">Player Check</div>
+                        <div class="mono text-[11px] text-slate-400 truncate mt-0.5">/player.html</div>
+                    </div>
+                    <span class="mono text-xs font-semibold text-slate-400">↗</span>
+                </a>
+
+                <a href="https://pesona-experience.netlify.app/team/" target="_blank" rel="noopener"
+                    class="shortcut-tile" style="--tile-accent:#d97706">
+                    <div class="min-w-0">
+                        <div class="mono text-[10px] uppercase tracking-[.2em] text-amber-700">Hub</div>
+                        <div class="display text-sm font-extrabold text-slate-900 mt-0.5">Team Check</div>
+                        <div class="mono text-[11px] text-slate-400 truncate mt-0.5">/team/</div>
+                    </div>
+                    <span class="mono text-xs font-semibold text-slate-400">↗</span>
+                </a>
+
+                <a href="https://pesona-experience.netlify.app/team/showdown.html" target="_blank" rel="noopener"
+                    class="shortcut-tile" style="--tile-accent:#0f172a">
+                    <div class="min-w-0">
+                        <div class="mono text-[10px] uppercase tracking-[.2em] text-slate-500">Standings &amp; Finale</div>
+                        <div class="display text-sm font-extrabold text-slate-900 mt-0.5">Leaderboard &amp; Showdown</div>
+                        <div class="mono text-[11px] text-slate-400 truncate mt-0.5">/team/showdown.html</div>
+                    </div>
+                    <span class="mono text-xs font-semibold text-slate-400">↗</span>
+                </a>
             </div>
         </section>
 
-        <!-- 12 CHALLENGE CARDS GRID -->
-        <main id="challengeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></main>
-    </div>
+        <!-- SCANNER ON CHECKPOINT -->
+        <section class="surface-panel p-5 flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">RFID Readers</div>
+                    <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Scanner on Checkpoint</h2>
+                </div>
+
+                <div class="flex items-center gap-1.5" role="tablist" aria-label="Filter scanner session">
+                    <button type="button" class="session-tab active" data-session="ALL">All (12)</button>
+                    <button type="button" class="session-tab" data-session="S1">Game Sesi-1</button>
+                    <button type="button" class="session-tab" data-session="S2">Game Sesi-2</button>
+                </div>
+            </div>
+
+            <div id="scannerGroups" class="flex flex-col gap-4"></div>
+        </section>
+    </main>
 
     <script>
-        /**
-         * 12 Challenges (Spirit of The Warrior)
-         * Disusun dari kategori Power (4), Trust (5), Respect (2), dan Final Puzzle Gate (1)
-         */
-        const CHALLENGES = [
-            { id: '01', name: 'Zigzag Jump', cat: 'POWER', spec: '5m · 7 Steps', accent: '#ef4444', badge: 'bg-red-500/20 text-red-200 border-red-400/40', active: true },
-            { id: '02', name: 'Monkey Bar', cat: 'POWER', spec: '2.7m Height', accent: '#ef4444', badge: 'bg-red-500/20 text-red-200 border-red-400/40', active: true },
-            { id: '03', name: 'Agility Jump', cat: 'POWER', spec: '5 Leaps', accent: '#ef4444', badge: 'bg-red-500/20 text-red-200 border-red-400/40', active: true },
-            { id: '04', name: 'Slide the Barrel', cat: 'POWER', spec: '3m Steel Bench', accent: '#ef4444', badge: 'bg-red-500/20 text-red-200 border-red-400/40', active: false },
-            { id: '05', name: 'Balancing Speed Walk', cat: 'TRUST', spec: 'Pairs', accent: '#cbd5e1', badge: 'bg-slate-400/20 text-slate-100 border-slate-300/40', active: true },
-            { id: '06', name: 'Silent Signals', cat: 'TRUST', spec: 'Blind Maze', accent: '#cbd5e1', badge: 'bg-slate-400/20 text-slate-100 border-slate-300/40', active: false },
-            { id: '07', name: 'Net Climbing', cat: 'TRUST', spec: '3m Rope Net', accent: '#cbd5e1', badge: 'bg-slate-400/20 text-slate-100 border-slate-300/40', active: true },
-            { id: '08', name: 'Cylinder Relay', cat: 'TRUST', spec: '5 Cylinders', accent: '#cbd5e1', badge: 'bg-slate-400/20 text-slate-100 border-slate-300/40', active: false },
-            { id: '09', name: 'Wall Climb', cat: 'TRUST', spec: 'Team Boost', accent: '#cbd5e1', badge: 'bg-slate-400/20 text-slate-100 border-slate-300/40', active: true },
-            { id: '10', name: 'Triangle Bar Walk', cat: 'RESPECT', spec: '4m Frame', accent: '#f59e0b', badge: 'bg-amber-500/20 text-amber-200 border-amber-400/40', active: true },
-            { id: '11', name: 'Bell & Podium Finish', cat: 'RESPECT', spec: '2m Ramp', accent: '#f59e0b', badge: 'bg-amber-500/20 text-amber-200 border-amber-400/40', active: false },
-            { id: '12', name: 'Final Puzzle Gate', cat: 'RESPECT', spec: '6x4 Showdown', accent: '#f59e0b', badge: 'bg-amber-500/20 text-amber-200 border-amber-400/40', active: false }
-        ];
+        const ADMIN_ACCESS_KEY = '2787';
+        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
 
-        let currentFilter = 'ALL';
+        const BASE_SCANNER_URL = 'https://pesona-experience.netlify.app/game/scanner.html';
+        const SESSIONS = [
+            { code: 'S1', title: 'Game Sesi-1' },
+            { code: 'S2', title: 'Game Sesi-2' }
+        ];
+        const CHECKPOINTS = ['CP1', 'CP2', 'CP3'];
+        const READERS = ['R1', 'R2'];
+
+        let activeSession = 'ALL';
 
         function showToast(msg) {
             const el = document.getElementById('toast');
             el.textContent = msg;
             el.classList.add('show');
-            clearTimeout(showToast._t);
-            showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+            clearTimeout(showToast.t);
+            showToast.t = setTimeout(() => el.classList.remove('show'), 1800);
         }
 
-        function updateActiveCounter() {
-            const totalActive = CHALLENGES.filter(c => c.active).length;
-            document.getElementById('activeCount').textContent = totalActive;
+        function setAuthenticated(authed) {
+            const gate = document.getElementById('authGate');
+            const main = document.getElementById('dashboardMain');
+            if (authed) {
+                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+                gate.classList.add('hidden');
+                main.classList.remove('hidden');
+                main.classList.add('flex');
+                renderScanners();
+            } else {
+                sessionStorage.removeItem(AUTH_SESSION_KEY);
+                main.classList.add('hidden');
+                main.classList.remove('flex');
+                gate.classList.remove('hidden');
+                const input = document.getElementById('accessKeyInput');
+                input.value = '';
+                document.getElementById('authError').classList.add('hidden');
+                setTimeout(() => input.focus(), 40);
+            }
         }
 
-        function renderChallenges() {
-            const grid = document.getElementById('challengeGrid');
-            const surfaceMap = {
-                POWER: 'ch-power',
-                TRUST: 'ch-trust',
-                RESPECT: 'ch-respect'
-            };
+        function buildScannerUrl(session, cp, reader) {
+            return `${BASE_SCANNER_URL}?session=${encodeURIComponent(session)}&cp=${encodeURIComponent(cp)}&reader=${encodeURIComponent(reader)}`;
+        }
 
-            const list = currentFilter === 'ALL'
-                ? CHALLENGES
-                : CHALLENGES.filter(ch => ch.cat === currentFilter);
+        function renderScanners() {
+            const container = document.getElementById('scannerGroups');
+            const visibleSessions = activeSession === 'ALL'
+                ? SESSIONS
+                : SESSIONS.filter(s => s.code === activeSession);
 
-            grid.innerHTML = list.map(ch => `
-                <article class="ch-card ${surfaceMap[ch.cat] || 'ch-power'} rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4"
-                    style="--ch-accent:${ch.accent}">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="mono text-xs font-semibold px-2.5 py-1 rounded-md border ${ch.badge}">${ch.cat}</span>
-                        <span class="display text-sm font-bold text-slate-200/85">#${ch.id}</span>
+            container.innerHTML = visibleSessions.map(sess => `
+                <div class="flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="display text-xs font-extrabold text-slate-700">${sess.title}</span>
+                        <span class="mono text-[10px] text-slate-400">${sess.code} · CP1–CP3 · R1–R2</span>
                     </div>
-
-                    <div>
-                        <h3 class="display text-sm sm:text-base font-bold tracking-wide text-white leading-snug">${ch.name}</h3>
-                        <p class="mono text-xs text-slate-200/80 mt-1.5">${ch.spec}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        ${CHECKPOINTS.flatMap(cp => READERS.map(reader => {
+                            const url = buildScannerUrl(sess.code, cp, reader);
+                            return `
+                                <div class="scanner-card">
+                                    <a href="${url}" target="_blank" rel="noopener"
+                                        class="flex items-center gap-2.5 min-w-0 flex-1 no-underline text-inherit">
+                                        <span class="mono text-[11px] font-semibold px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                                            ${sess.code}·${cp}
+                                        </span>
+                                        <span class="display text-xs font-extrabold text-slate-900 truncate">
+                                            Reader ${reader}
+                                        </span>
+                                    </a>
+                                    <button type="button" class="copy-btn" data-copy="${url}">Copy</button>
+                                </div>
+                            `;
+                        })).join('')}
                     </div>
-
-                    <div class="pt-3 border-t border-white/15 flex items-center justify-between gap-2">
-                        <button type="button" data-toggle="${ch.id}"
-                            class="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs mono font-semibold tracking-wider cursor-pointer transition-colors ${ch.active
-                    ? 'bg-red-500/20 border-red-400/50 text-red-100 hover:bg-red-500/30'
-                    : 'bg-white/5 border-white/20 text-slate-300 hover:bg-white/10'
-                }">
-                            <span class="w-2 h-2 rounded-full ${ch.active ? 'bg-red-400 shadow-[0_0_8px_#ef4444]' : 'bg-slate-400/70'}"></span>
-                            ${ch.active ? 'ACTIVE' : 'STANDBY'}
-                        </button>
-
-                        <button type="button" data-open="${ch.id}"
-                            class="mono text-xs font-semibold text-white/85 hover:text-white cursor-pointer">
-                            OPEN →
-                        </button>
-                    </div>
-                </article>
+                </div>
             `).join('');
 
-            grid.querySelectorAll('[data-toggle]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const ch = CHALLENGES.find(c => c.id === btn.dataset.toggle);
-                    ch.active = !ch.active;
-                    updateActiveCounter();
-                    renderChallenges();
-                    showToast(`#${ch.id} ${ch.name} → ${ch.active ? 'ACTIVE' : 'STANDBY'}`);
+            container.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const url = btn.dataset.copy;
+                    try {
+                        await navigator.clipboard.writeText(url);
+                    } catch (_) {
+                        const tmp = document.createElement('textarea');
+                        tmp.value = url;
+                        document.body.appendChild(tmp);
+                        tmp.select();
+                        document.execCommand('copy');
+                        tmp.remove();
+                    }
+                    btn.textContent = 'Copied';
+                    btn.classList.add('copied');
+                    showToast('Scanner URL copied');
+                    setTimeout(() => {
+                        btn.textContent = 'Copy';
+                        btn.classList.remove('copied');
+                    }, 1400);
                 });
             });
-
-            grid.querySelectorAll('[data-open]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const ch = CHALLENGES.find(c => c.id === btn.dataset.open);
-                    showToast(`Opening Challenge #${ch.id} · ${ch.name}`);
-                });
-            });
-
-            updateActiveCounter();
         }
 
-        // Filter Bar Controller
-        document.querySelectorAll('[data-filter]').forEach(btn => {
+        document.getElementById('authForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const val = String(document.getElementById('accessKeyInput').value || '').trim();
+            if (val === ADMIN_ACCESS_KEY) {
+                setAuthenticated(true);
+            } else {
+                document.getElementById('authError').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('lockBtn').addEventListener('click', () => {
+            setAuthenticated(false);
+            showToast('Dashboard locked');
+        });
+
+        document.querySelectorAll('.session-tab').forEach(btn => {
             btn.addEventListener('click', () => {
-                currentFilter = btn.dataset.filter;
-                document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                renderChallenges();
+                activeSession = btn.dataset.session;
+                document.querySelectorAll('.session-tab').forEach(b => b.classList.toggle('active', b === btn));
+                renderScanners();
             });
         });
 
-        renderChallenges();
-
-        // Digital LED Clock
-        function updateClock() {
-            const now = new Date();
-            document.getElementById('clockH').textContent = String(now.getHours()).padStart(2, '0');
-            document.getElementById('clockM').textContent = String(now.getMinutes()).padStart(2, '0');
-            document.getElementById('clockS').textContent = String(now.getSeconds()).padStart(2, '0');
-        }
-        updateClock();
-        setInterval(updateClock, 1000);
-
-        // Subtle Interactive High-Tech Particle Network
-        const canvas = document.getElementById('bgParticles');
-        const ctx = canvas.getContext('2d');
-        let pts = [];
-        const mouse = { x: -9999, y: -9999 };
-
-        function resizeParticles() {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-            canvas.width = w * dpr;
-            canvas.height = h * dpr;
-            canvas.style.width = w + 'px';
-            canvas.style.height = h + 'px';
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            const count = Math.min(50, Math.floor((w * h) / 26000));
-            pts = Array.from({ length: count }, () => ({
-                x: Math.random() * w,
-                y: Math.random() * h,
-                vx: (Math.random() - 0.5) * 0.28,
-                vy: (Math.random() - 0.5) * 0.28,
-                r: Math.random() * 1.5 + 0.6,
-                isRed: Math.random() < 0.45
-            }));
-        }
-
-        function animateParticles() {
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-            ctx.clearRect(0, 0, w, h);
-
-            for (let i = 0; i < pts.length; i++) {
-                const p = pts[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                if (p.x < 0 || p.x > w) p.vx *= -1;
-                if (p.y < 0 || p.y > h) p.vy *= -1;
-
-                for (let j = i + 1; j < pts.length; j++) {
-                    const q = pts[j];
-                    const d = Math.hypot(p.x - q.x, p.y - q.y);
-                    if (d < 125) {
-                        const alpha = (1 - d / 125) * 0.14;
-                        ctx.strokeStyle = p.isRed ? `rgba(239,68,68,${alpha})` : `rgba(148,163,184,${alpha})`;
-                        ctx.lineWidth = 0.8;
-                        ctx.beginPath();
-                        ctx.moveTo(p.x, p.y);
-                        ctx.lineTo(q.x, q.y);
-                        ctx.stroke();
-                    }
-                }
-
-                const dm = Math.hypot(p.x - mouse.x, p.y - mouse.y);
-                if (dm < 145) {
-                    ctx.strokeStyle = `rgba(248,113,113,${(1 - dm / 145) * 0.3})`;
-                    ctx.lineWidth = 0.9;
-                    ctx.beginPath();
-                    ctx.moveTo(p.x, p.y);
-                    ctx.lineTo(mouse.x, mouse.y);
-                    ctx.stroke();
-                }
-
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fillStyle = p.isRed ? 'rgba(239,68,68,0.68)' : 'rgba(203,213,225,0.52)';
-                ctx.fill();
-            }
-            requestAnimationFrame(animateParticles);
-        }
-
-        window.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-        window.addEventListener('pointerleave', () => { mouse.x = -9999; mouse.y = -9999; });
-        window.addEventListener('resize', resizeParticles);
-        resizeParticles();
-        animateParticles();
+        setAuthenticated(sessionStorage.getItem(AUTH_SESSION_KEY) === '1');
     </script>
 </body>
 
