@@ -334,10 +334,10 @@
         document.getElementById('heroTeamName').textContent = team.toUpperCase();
         document.title = `Spirit of The Warrior · ${team.toUpperCase()}`;
 
-        const qs = `?team=${encodeURIComponent(team)}`;
-        document.getElementById('linkList').href = `../list.html${qs}`;
-        document.getElementById('linkManage').href = `../manage.html${qs}`;
-        document.getElementById('linkStatistic').href = `../statistic.html${qs}`;
+        // const qs = `?team=${encodeURIComponent(team)}`;
+        document.getElementById('linkList').href = `list.html`;
+        document.getElementById('linkManage').href = `manage.html`;
+        document.getElementById('linkStatistic').href = `statistic.html`;
     </script>
 </body>
 
