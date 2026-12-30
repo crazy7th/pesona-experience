@@ -720,6 +720,7 @@
     const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
     const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
     const DRAW_STORAGE_KEY = 'sotw_great_draw_state_v1';
+    const ENABLE_DRAW_CACHE = false; // Ubah ke true untuk mengaktifkan cache localStorage
 
     // Alias mapping to normalize legacy/sheet labels to canonical team IDs
     const TEAM_ALIASES = {
@@ -969,13 +970,18 @@
         $('startBtn').disabled = sourceData.total === 0;
         $('startLabel').textContent = sourceData.total ? 'START THE DRAW' : 'NO PARTICIPANTS FOUND';
         $('dataStatus').textContent = sourceData.total + ' WARRIORS READY';
-        const saved = JSON.parse(localStorage.getItem(DRAW_STORAGE_KEY) || 'null');
-        if (saved && Array.isArray(saved.queue) && saved.queue.length > 0) {
-          showSavedResult(saved.queue);
-          return;
+
+        if (ENABLE_DRAW_CACHE) {
+          const saved = JSON.parse(localStorage.getItem(DRAW_STORAGE_KEY) || 'null');
+          if (saved && Array.isArray(saved.queue) && saved.queue.length > 0) {
+            showSavedResult(saved.queue);
+            return;
+          }
         }
       } catch (error) {
-        localStorage.removeItem(DRAW_STORAGE_KEY);
+        if (ENABLE_DRAW_CACHE) {
+          localStorage.removeItem(DRAW_STORAGE_KEY);
+        }
         console.error(error);
         $('startBtn').disabled = true;
         $('startLabel').textContent = 'CONNECTION ERROR';
@@ -1047,6 +1053,7 @@
     }
 
     function saveDrawState(queue) {
+      if (!ENABLE_DRAW_CACHE) return;
       try {
         localStorage.setItem(DRAW_STORAGE_KEY, JSON.stringify({
           savedAt: new Date().toISOString(),
@@ -1142,7 +1149,9 @@
       $('progressFill').style.width = '0%';
       $('progressCount').textContent = '0%';
 
-      localStorage.removeItem(DRAW_STORAGE_KEY);
+      if (ENABLE_DRAW_CACHE) {
+        localStorage.removeItem(DRAW_STORAGE_KEY);
+      }
     });
 
     fetchDrawData();
