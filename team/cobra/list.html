@@ -284,6 +284,10 @@
       document.getElementById('statNone').textContent = none;
     }
 
+    function getPlayerUrl(playerId) {
+      return `/player.html?id=${encodeURIComponent(playerId)}`;
+    }
+
     function renderList() {
       const container = document.getElementById('playerList');
 
@@ -321,7 +325,7 @@
         const isActiveSess = p.session === 'S1' || p.session === 'S2';
 
         return `
-          <a href="./player.html?id=${pid}"
+          <a href="${getPlayerUrl(pid)}"
              class="player-row px-3.5 py-2.5 flex items-center justify-between gap-3 text-inherit no-underline">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="slot-pill mono">${escapeHtml(slotText)}</span>
