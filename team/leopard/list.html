@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leopard · Team List</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --accent: #d97706;
+      --accent-dark: #92400e;
+      --accent-soft: #fffbeb;
+      --accent-border: #fde68a;
+      --accent-ring: rgba(217, 119, 6, 0.24);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background:
+        radial-gradient(820px 360px at 14% 0%, var(--accent-soft), transparent 65%),
+        #f4f6f9;
+      color: #0f172a;
+    }
+
+    .display {
+      font-family: "Space Grotesk", sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    .mono {
+      font-family: "DM Mono", monospace;
+    }
+
+    .team-header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 20%, #e2e8f0);
+    }
+
+    .header-accent-bar {
+      width: 4px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .surface-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 20px;
+      box-shadow: 0 10px 28px -20px rgba(15, 23, 42, 0.18);
+    }
+
+    .player-row {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      border-radius: 12px;
+      transition: transform 0.13s ease, box-shadow 0.13s ease, border-color 0.13s ease;
+    }
+
+    .player-row:hover {
+      border-color: color-mix(in srgb, var(--accent) 45%, #cbd5e1);
+      box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .slot-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 6px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid var(--accent-border);
+      flex-shrink: 0;
+    }
+
+    .session-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 7px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+    }
+
+    .session-badge.is-active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .filter-pill {
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .filter-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+  <header class="team-header sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="header-accent-bar" aria-hidden="true"></span>
+        <h1 id="pageTitle" class="display text-xl sm:text-2xl font-bold text-slate-900 truncate">Leopard</h1>
+        <span class="hidden sm:inline-block text-xs font-semibold text-slate-400 mono">TEAM LIST</span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="hubLink" href="./index.html"
+          class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold px-3.5 py-2 transition">
+          Hub
+        </a>
+        <a id="manageLink" href="./manage.html"
+          class="rounded-xl text-white text-xs sm:text-sm font-semibold px-3.5 py-2 transition"
+          style="background: var(--accent);">
+          Manage
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-4">
+    <div id="feedback" class="hidden rounded-xl border px-4 py-2.5 text-sm font-medium"></div>
+
+    <!-- Summary Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="surface-card px-4 py-3">
+        <div class="mono text-[10px] uppercase tracking-wider text-slate-400">Total Players</div>
+        <div id="statTotal" class="display text-2xl font-bold text-slate-900 mt-0.5">0</div>
+      </div>
+      <div class="surface-card px-4 py-3">
+        <div class="mono text-[10px] uppercase tracking-wider text-slate-400">Session 1</div>
+        <div id="statS1" class="display text-2xl font-bold text-slate-900 mt-0.5">0</div>
+      </div>
+      <div class="surface-card px-4 py-3">
+        <div class="mono text-[10px] uppercase tracking-wider text-slate-400">Session 2</div>
+        <div id="statS2" class="display text-2xl font-bold text-slate-900 mt-0.5">0</div>
+      </div>
+      <div class="surface-card px-4 py-3">
+        <div class="mono text-[10px] uppercase tracking-wider text-slate-400">Unassigned</div>
+        <div id="statNone" class="display text-2xl font-bold text-slate-900 mt-0.5">0</div>
+      </div>
+    </div>
+
+    <!-- Roster Card -->
+    <section class="surface-card p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter session">
+          <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+          <button type="button" class="filter-pill" data-filter="S1">S1</button>
+          <button type="button" class="filter-pill" data-filter="S2">S2</button>
+          <button type="button" class="filter-pill" data-filter="NONE">Unassigned</button>
+        </div>
+
+        <input id="searchInput" type="search" placeholder="Search name or ID..."
+          class="w-full sm:w-60 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-slate-400 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-800" />
+      </div>
+
+      <div id="playerList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div class="col-span-full py-10 text-center text-sm text-slate-400">Loading roster...</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TEAM_META = {
+      tiger:     { label: 'Tiger',     accent: '#dc2626', dark: '#991b1b', soft: '#fef2f2', border: '#fecaca', ring: 'rgba(220, 38, 38, 0.24)' },
+      cobra:     { label: 'Cobra',     accent: '#2563eb', dark: '#1e40af', soft: '#eff6ff', border: '#bfdbfe', ring: 'rgba(37, 99, 235, 0.24)' },
+      crocodile: { label: 'Crocodile', accent: '#059669', dark: '#065f46', soft: '#ecfdf5', border: '#a7f3d0', ring: 'rgba(5, 150, 105, 0.24)' },
+      leopard:   { label: 'Leopard',   accent: '#d97706', dark: '#92400e', soft: '#fffbeb', border: '#fde68a', ring: 'rgba(217, 119, 6, 0.24)' }
+    };
+
+    const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+
+    let currentTeam = 'leopard';
+    let players = [];
+    let activeFilter = 'ALL';
+    let searchQuery = '';
+
+    function resolveTeam() {
+      const params = new URLSearchParams(location.search);
+      const fromQuery = String(params.get('team') || '').trim().toLowerCase();
+      if (TEAM_META[fromQuery]) return fromQuery;
+
+      const parts = location.pathname.toLowerCase().split('/').filter(Boolean);
+      const teamIdx = parts.lastIndexOf('team');
+      if (teamIdx !== -1 && TEAM_META[parts[teamIdx + 1]]) {
+        return parts[teamIdx + 1];
+      }
+      return 'leopard';
+    }
+
+    function applyTheme(teamKey) {
+      const t = TEAM_META[teamKey] || TEAM_META.leopard;
+      const root = document.documentElement.style;
+      root.setProperty('--accent', t.accent);
+      root.setProperty('--accent-dark', t.dark);
+      root.setProperty('--accent-soft', t.soft);
+      root.setProperty('--accent-border', t.border);
+      root.setProperty('--accent-ring', t.ring);
+
+      document.title = `${t.label} · Team List`;
+      document.getElementById('pageTitle').textContent = t.label;
+
+      const qs = `?team=${encodeURIComponent(teamKey)}`;
+      document.getElementById('hubLink').href = `./index.html${qs}`;
+      document.getElementById('manageLink').href = `./manage.html${qs}`;
+    }
+
+    function showFeedback(type, msg) {
+      const box = document.getElementById('feedback');
+      const cls = type === 'error'
+        ? 'border-red-200 bg-red-50 text-red-700'
+        : 'border-emerald-200 bg-emerald-50 text-emerald-800';
+      box.className = `rounded-xl border px-4 py-2.5 text-sm font-medium ${cls}`;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function api(action, payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ action }, payload || {}))
+      });
+      const json = await res.json();
+      if (!res.ok || !json || json.success !== true) {
+        throw new Error((json && json.error) || `Failed: ${action}`);
+      }
+      return json.data;
+    }
+
+    function updateStats() {
+      const s1 = players.filter(p => p.session === 'S1').length;
+      const s2 = players.filter(p => p.session === 'S2').length;
+      const none = players.filter(p => !p.session).length;
+      document.getElementById('statTotal').textContent = players.length;
+      document.getElementById('statS1').textContent = s1;
+      document.getElementById('statS2').textContent = s2;
+      document.getElementById('statNone').textContent = none;
+    }
+
+    function renderList() {
+      const container = document.getElementById('playerList');
+
+      let filtered = players.slice();
+      if (activeFilter === 'S1' || activeFilter === 'S2') {
+        filtered = filtered.filter(p => p.session === activeFilter);
+      } else if (activeFilter === 'NONE') {
+        filtered = filtered.filter(p => !p.session);
+      }
+
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        filtered = filtered.filter(p =>
+          String(p.playerName || '').toLowerCase().includes(q) ||
+          String(p.playerId || '').toLowerCase().includes(q)
+        );
+      }
+
+      filtered.sort((a, b) => {
+        const aOrder = a.queueOrder ? Number(a.queueOrder) : 9999;
+        const bOrder = b.queueOrder ? Number(b.queueOrder) : 9999;
+        if (aOrder !== bOrder) return aOrder - bOrder;
+        return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-400">No players found.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const pid = encodeURIComponent(p.playerId);
+        const slotText = p.queueOrder ? `P${p.queueOrder}` : `#${p.playerId}`;
+        const sessLabel = p.session || 'NONE';
+        const isActiveSess = p.session === 'S1' || p.session === 'S2';
+
+        return `
+          <a href="./player.html?id=${pid}"
+             class="player-row px-3.5 py-2.5 flex items-center justify-between gap-3 text-inherit no-underline">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="slot-pill mono">${escapeHtml(slotText)}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(p.playerName || ('#' + p.playerId))}</div>
+                <div class="mono text-[11px] text-slate-400">ID ${escapeHtml(p.playerId)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="session-badge ${isActiveSess ? 'is-active' : ''}">${escapeHtml(sessLabel)}</span>
+              <span class="text-xs font-semibold text-slate-400">Stats</span>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    async function loadData() {
+      try {
+        const data = await api('getTeamManageData', { team: currentTeam });
+        players = (data && Array.isArray(data.players) ? data.players : []).map(p => ({
+          playerId: String(p.playerId || '').trim(),
+          playerName: String(p.playerName || '').trim(),
+          session: String(p.session || '').trim().toUpperCase(),
+          queueOrder: p.queueOrder || ''
+        })).filter(p => p.playerId);
+
+        updateStats();
+        renderList();
+      } catch (err) {
+        showFeedback('error', err.message || 'Failed to load team roster.');
+        document.getElementById('playerList').innerHTML = `<div class="col-span-full py-10 text-center text-sm text-red-500">Unable to load roster.</div>`;
+      }
+    }
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b === btn));
+        renderList();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      searchQuery = e.target.value.trim();
+      renderList();
+    });
+
+    currentTeam = resolveTeam();
+    applyTheme(currentTeam);
+    loadData();
+  </script>
+</body>
+
+</html>
