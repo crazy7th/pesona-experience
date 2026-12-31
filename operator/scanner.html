@@ -62,63 +62,18 @@
 
         .topbar {
             position: fixed;
-            top: 12px;
+            top: 14px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 20;
-            width: min(94vw, 520px);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 8px 14px;
-            border-radius: 18px;
-            background: rgba(20, 6, 3, .86);
-            border: 1px solid rgba(255, 190, 118, .28);
-            backdrop-filter: blur(10px);
-        }
-
-        .setup-btn {
-            border: 1px solid rgba(255, 190, 118, .4);
-            background: rgba(255, 190, 118, .14);
-            color: var(--cp-accent);
-            border-radius: 12px;
-            padding: 6px 12px;
-            font-family: "DM Mono", monospace;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .sheet-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 40;
-            display: none;
-            align-items: flex-end;
-            justify-content: center;
-            background: rgba(0, 0, 0, .62);
-            backdrop-filter: blur(4px);
-        }
-
-        .sheet-backdrop.open {
-            display: flex;
-        }
-
-        .sheet-card {
-            width: min(100vw, 520px);
-            border-radius: 24px 24px 0 0;
-            padding: 20px 18px 28px;
-            background: #1c0a05;
-            border-top: 1px solid rgba(255, 190, 118, .35);
-            display: grid;
-            gap: 14px;
-        }
-
-        .pill-row {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(20, 6, 3, .82);
+            border: 1px solid rgba(255, 190, 118, .28);
+            backdrop-filter: blur(10px);
         }
 
         .pill {
@@ -126,7 +81,7 @@
             background: transparent;
             color: #fff3e4;
             border-radius: 999px;
-            padding: 7px 12px;
+            padding: 5px 11px;
             font-family: "DM Mono", monospace;
             font-size: 11px;
             cursor: pointer;
@@ -145,7 +100,7 @@
             display: none;
             align-items: center;
             justify-content: center;
-            padding: 72px clamp(16px, 4vw, 40px) 24px;
+            padding: 64px clamp(16px, 4vw, 40px) 24px;
             z-index: 2;
         }
 
@@ -155,7 +110,7 @@
 
         .portal-wrap {
             position: relative;
-            width: min(68vmin, 420px);
+            width: min(68vmin, 430px);
             aspect-ratio: 1;
             display: grid;
             place-items: center;
@@ -207,6 +162,7 @@
             border: 1.5px solid color-mix(in srgb, var(--cp-accent) 68%, transparent);
             background: radial-gradient(circle, var(--cp-glow), rgba(20, 5, 3, .92) 74%);
             box-shadow: 0 0 65px var(--cp-glow), inset 0 0 34px rgba(255, 255, 255, .08);
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
         }
 
         .portal-wrap.is-locked {
@@ -251,7 +207,7 @@
         .card {
             width: min(92vw, 440px);
             border-radius: 26px;
-            padding: 32px;
+            padding: 36px;
             border: 1px solid rgba(255, 220, 175, .45);
             box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
         }
@@ -283,10 +239,10 @@
             bottom: 24px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 50;
+            z-index: 30;
             padding: 10px 18px;
             border-radius: 999px;
-            background: rgba(60, 14, 10, .96);
+            background: rgba(60, 14, 10, .95);
             border: 1px solid rgba(255, 190, 118, .5);
             font-size: 12px;
             opacity: 0;
@@ -301,49 +257,15 @@
 </head>
 
 <body>
-    <header class="topbar">
-        <div class="mono text-xs truncate">
-            <strong id="hudZone">POWER</strong> · <span id="hudBatch">BATCH A</span> · <span id="hudReader">R-A</span> ·
-            <span id="hudTeam">AUTO</span>
-        </div>
-        <button type="button" class="setup-btn" id="openSetupBtn">Atur Pos</button>
-    </header>
-
-    <div class="sheet-backdrop" id="setupSheet" role="dialog" aria-modal="true" aria-label="Pengaturan Pos Scan">
-        <div class="sheet-card">
-            <div class="flex items-center justify-between">
-                <span class="display text-sm font-bold text-[#ffbe76]">Pengaturan Reader</span>
-                <button type="button" class="setup-btn" id="closeSetupBtn">Selesai</button>
-            </div>
-            <div>
-                <div class="mono text-[10px] text-white/60 uppercase mb-1.5">Zona</div>
-                <div class="pill-row">
-                    <button type="button" class="pill" data-cp="CP1">POWER</button>
-                    <button type="button" class="pill" data-cp="CP2">TRUST</button>
-                    <button type="button" class="pill" data-cp="CP3">RESPECT</button>
-                </div>
-            </div>
-            <div>
-                <div class="mono text-[10px] text-white/60 uppercase mb-1.5">Batch & Reader</div>
-                <div class="pill-row">
-                    <button type="button" class="pill" data-batch="A">BATCH A</button>
-                    <button type="button" class="pill" data-batch="B">BATCH B</button>
-                    <button type="button" class="pill" data-reader="A">READER A</button>
-                    <button type="button" class="pill" data-reader="B">READER B</button>
-                </div>
-            </div>
-            <div>
-                <div class="mono text-[10px] text-white/60 uppercase mb-1.5">Override Tim (Opsional)</div>
-                <div class="pill-row">
-                    <button type="button" class="pill active" data-team="AUTO">AUTO</button>
-                    <button type="button" class="pill" data-team="tiger">MACAN</button>
-                    <button type="button" class="pill" data-team="leopard">HARIMAU</button>
-                    <button type="button" class="pill" data-team="cobra">ULAR</button>
-                    <button type="button" class="pill" data-team="crocodile">BUAYA</button>
-                </div>
-            </div>
-        </div>
-    </div>
+    <nav class="topbar" aria-label="Switch Zona & Batch">
+        <button type="button" class="pill" data-cp="CP1">POWER</button>
+        <button type="button" class="pill" data-cp="CP2">TRUST</button>
+        <button type="button" class="pill" data-cp="CP3">RESPECT</button>
+        <button type="button" class="pill" data-batch="A">BATCH A</button>
+        <button type="button" class="pill" data-batch="B">BATCH B</button>
+        <button type="button" class="pill" data-reader="A">READER A</button>
+        <button type="button" class="pill" data-reader="B">READER B</button>
+    </nav>
 
     <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID input">
     <div id="toast" role="status"></div>
@@ -385,25 +307,21 @@
             CP2: { zone: 'trust', value: 'TRUST', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
             CP3: { zone: 'respect', value: 'RESPECT', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
         };
-        const TEAM_LABELS = { AUTO: 'AUTO', tiger: 'MACAN', leopard: 'HARIMAU', cobra: 'ULAR', crocodile: 'BUAYA' };
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const params = new URLSearchParams(location.search);
 
         let cp = CHECKPOINT_META[(params.get('cp') || 'CP1').toUpperCase()] ? (params.get('cp') || 'CP1').toUpperCase() : 'CP1';
         let batch = ArenaStore.normalizeBatch(params.get('batch') || 'A');
         let readerSlot = ['A', 'B'].includes((params.get('reader') || 'A').toUpperCase()) ? (params.get('reader') || 'A').toUpperCase() : 'A';
-        let teamOverride = TEAM_LABELS[params.get('team') || 'AUTO'] ? (params.get('team') || 'AUTO') : 'AUTO';
         const session = () => (batch === 'B' ? 'S2' : 'S1');
 
         const rfidInput = document.getElementById('rfidInput');
         const portalWrap = document.getElementById('portalWrap');
-        const setupSheet = document.getElementById('setupSheet');
         let activeScreen = 'portalScreen';
         let scanBusy = false;
         let scanTimer = null;
         let returnTimer = null;
         let isRunningGate = false;
-        let serverRunningTeams = [];
 
         function applyThemeAndPills() {
             const meta = CHECKPOINT_META[cp];
@@ -414,27 +332,21 @@
             s.setProperty('--cp-sweep-a', meta.sweepA);
             s.setProperty('--cp-sweep-b', meta.sweepB);
 
-            document.getElementById('hudZone').textContent = meta.value;
-            document.getElementById('hudBatch').textContent = `BATCH ${batch}`;
-            document.getElementById('hudReader').textContent = `R-${readerSlot}`;
-            document.getElementById('hudTeam').textContent = TEAM_LABELS[teamOverride] || 'AUTO';
             document.getElementById('portalValue').textContent = meta.value;
             document.getElementById('portalSub').textContent = `${cp}_${readerSlot} · BATCH ${batch}`;
-
             document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', b.dataset.cp === cp));
             document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
             document.querySelectorAll('[data-reader]').forEach(b => b.classList.toggle('active', b.dataset.reader === readerSlot));
-            document.querySelectorAll('[data-team]').forEach(b => b.classList.toggle('active', b.dataset.team === teamOverride));
         }
 
         function toast(msg) {
             const el = document.getElementById('toast');
             el.textContent = msg; el.classList.add('show');
-            clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600);
+            clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
         }
 
         function focusInput() {
-            if (activeScreen !== 'portalScreen' || !isRunningGate || setupSheet.classList.contains('open')) return;
+            if (activeScreen !== 'portalScreen' || !isRunningGate) return;
             try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
         }
 
@@ -444,20 +356,10 @@
             if (id === 'portalScreen') focusInput();
         }
 
-        async function api(action, payload) {
-            const res = await fetch(API_URL, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(Object.assign({ action }, payload || {}))
-            });
-            const json = await res.json();
-            if (!res.ok || !json || json.success !== true) throw new Error((json && (json.error || json.message)) || `HTTP ${res.status}`);
-            return json.data;
-        }
-
         function checkGateRunning() {
             const zone = CHECKPOINT_META[cp].zone;
-            const localRunning = ArenaStore.TEAMS.some(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
-            isRunningGate = localRunning || serverRunningTeams.length > 0;
+            const anyRunning = ArenaStore.TEAMS.some(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
+            isRunningGate = anyRunning;
             portalWrap.classList.toggle('is-locked', !isRunningGate);
             if (!scanBusy) {
                 document.getElementById('portalText').textContent = isRunningGate ? 'TAP' : 'WAIT START';
@@ -465,15 +367,14 @@
             focusInput();
         }
 
-        async function syncGateFromServer() {
-            try {
-                const snap = await api('getSnapshot', {});
-                const runs = (snap && snap.gameRuns) || [];
-                serverRunningTeams = runs
-                    .filter(r => String(r.squad || '').toUpperCase() === batch && String(r.status || '').toUpperCase() === 'RUNNING')
-                    .map(r => String(r.team || '').toLowerCase());
-                checkGateRunning();
-            } catch (_) { }
+        async function api(action, payload) {
+            const res = await fetch(API_URL, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.assign({ action }, payload || {}))
+            });
+            const json = await res.json();
+            if (!res.ok || !json || json.success !== true) throw new Error((json && json.error) || 'Gagal');
+            return json.data;
         }
 
         function backToPortal() {
@@ -484,11 +385,11 @@
         }
 
         function showReveal(data) {
-            const team = ArenaStore.normalizeTeam(data.team || (teamOverride !== 'AUTO' ? teamOverride : 'tiger'));
+            const team = ArenaStore.normalizeTeam(data.team || 'tiger');
             const label = ArenaStore.resolveAnonLabel(team, batch, data.playerId || data.rfidId || '', data.playerName || '');
             document.getElementById('playerCard').className = `card ${team} text-left cursor-pointer`;
             document.getElementById('playerName').textContent = label;
-            document.getElementById('teamName').textContent = (TEAM_LABELS[team] || team).toUpperCase();
+            document.getElementById('teamName').textContent = team.toUpperCase();
             const sec = Math.floor((data.elapsedMs || 0) / 1000);
             document.getElementById('elapsedBadge').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
             showScreen('revealScreen');
@@ -505,7 +406,7 @@
             if (!isRunningGate) {
                 portalWrap.classList.add('is-error');
                 toast('Belum di-start operator');
-                setTimeout(backToPortal, 600);
+                setTimeout(backToPortal, 500);
                 return;
             }
 
@@ -516,26 +417,22 @@
 
             const zone = CHECKPOINT_META[cp].zone;
             try {
-                const body = { rfidId, session: session(), checkpoint: cp, readerId: `${cp}_${readerSlot}`, readerSlot };
-                if (teamOverride !== 'AUTO') body.team = teamOverride;
-                const payload = await api('processRfidTap', body);
-                showReveal(payload);
-            } catch (err) {
-                const msg = (err && err.message) || 'Ditolak';
-                const isNetwork = /failed to fetch|network|http 5\d\d/i.test(msg);
-                if (isNetwork) {
+                let payload = null;
+                try {
+                    payload = await api('processRfidTap', { rfidId, session: session(), checkpoint: cp, readerId: `${cp}_${readerSlot}`, readerSlot });
+                } catch (_) {
                     const runningTeam = ArenaStore.TEAMS.find(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
                     if (runningTeam) {
                         const rec = ArenaStore.recordFinish({ zone, team: runningTeam.id, batch, rfid: rfidId });
-                        if (rec.ok) {
-                            showReveal({ playerId: rec.entry.rfid, playerName: rec.entry.playerName, team: runningTeam.id, elapsedMs: rec.entry.elapsedMs });
-                            return;
-                        }
+                        if (rec.ok) payload = { playerId: rec.entry.rfid, playerName: rec.entry.playerName, team: runningTeam.id, elapsedMs: rec.entry.elapsedMs };
                     }
                 }
+                if (!payload) throw new Error('Scan ditolak');
+                showReveal(payload);
+            } catch (err) {
                 portalWrap.classList.add('is-error');
-                toast(msg);
-                setTimeout(backToPortal, 700);
+                toast(err.message || 'Ditolak');
+                setTimeout(backToPortal, 500);
             } finally {
                 scanBusy = false;
                 rfidInput.value = '';
@@ -543,25 +440,19 @@
             }
         }
 
-        document.getElementById('openSetupBtn').addEventListener('click', () => setupSheet.classList.add('open'));
-        document.getElementById('closeSetupBtn').addEventListener('click', () => { setupSheet.classList.remove('open'); focusInput(); });
-        setupSheet.addEventListener('click', e => { if (e.target === setupSheet) { setupSheet.classList.remove('open'); focusInput(); } });
-
         document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { cp = b.dataset.cp; applyThemeAndPills(); checkGateRunning(); }));
-        document.querySelectorAll('[data-batch]').forEach(b => b.addEventListener('click', () => { batch = b.dataset.batch; applyThemeAndPills(); syncGateFromServer(); }));
+        document.querySelectorAll('[data-batch]').forEach(b => b.addEventListener('click', () => { batch = b.dataset.batch; applyThemeAndPills(); checkGateRunning(); }));
         document.querySelectorAll('[data-reader]').forEach(b => b.addEventListener('click', () => { readerSlot = b.dataset.reader; applyThemeAndPills(); }));
-        document.querySelectorAll('[data-team]').forEach(b => b.addEventListener('click', () => { teamOverride = b.dataset.team; applyThemeAndPills(); }));
         document.getElementById('playerCard').addEventListener('click', backToPortal);
 
         rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); } });
         rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, 180); });
-        document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button, .sheet-card')) setTimeout(focusInput, 20); });
+        document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button')) setTimeout(focusInput, 20); });
         window.addEventListener('arena:updated', checkGateRunning);
-        setInterval(syncGateFromServer, 3000);
+        setInterval(checkGateRunning, 1500);
 
         applyThemeAndPills();
         checkGateRunning();
-        syncGateFromServer();
     </script>
 </body>
 
