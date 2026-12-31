@@ -410,12 +410,26 @@ function resolveSlotRfidForForce_(ss, logRows, currentRowIdx, payload) {
 
     const slotKey = String(currentRow[0] || '').trim();
     const runId = String(currentRow[1] || '').trim();
+    const currentZone = normalizeZone_(currentRow[4]) || String(currentRow[4] || '').trim().toUpperCase();
     const team = normalizeTeam_(currentRow[2]);
     const squad = normalizeSquad_(currentRow[3]);
     const match = slotKey.match(/_(P\d+)$/i);
     const slotSuffix = match ? match[1].toUpperCase() : 'P00';
     const slotNum = match ? Number(match[1].replace(/\D+/g, '')) : 0;
 
+    // Kumpulkan semua UID yang sudah dipakai di (runId, currentZone) agar tidak duplikat
+    const usedInZone = new Set();
+    for (let i = 1; i < logRows.length; i++) {
+        if (i === currentRowIdx) continue;
+        const rRunId = String(logRows[i][1] || '').trim();
+        const rZone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
+        if (rRunId === runId && rZone === currentZone) {
+            const uid = normalizeUid_(logRows[i][6]);
+            if (uid && !isPlaceholderManualUid_(uid)) usedInZone.add(uid);
+        }
+    }
+
+    // Prioritas 1: Pakai UID dari Z1_POWER (atau zona lain di slot yang sama) jika belum dipakai di zona ini
     const zonePriority = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
     const byZone = {};
     for (let i = 1; i < logRows.length; i++) {
@@ -431,13 +445,15 @@ function resolveSlotRfidForForce_(ss, logRows, currentRowIdx, payload) {
     }
 
     for (let i = 0; i < zonePriority.length; i++) {
-        const z = zonePriority[i];
-        if (byZone[z]) return byZone[z];
+        const uid = byZone[zonePriority[i]];
+        if (uid && !usedInZone.has(uid)) return uid;
     }
 
+    // Prioritas 2: Cari dari Participants jika belum dipakai di zona ini
     const participantUid = findParticipantRfidForSlot_(ss, team, squad, slotNum);
-    if (participantUid) return participantUid;
+    if (participantUid && !usedInZone.has(participantUid)) return participantUid;
 
+    // Prioritas 3: Fallback aman tanpa duplikat
     return buildForcedRfid_(runId, currentRow[4], slotSuffix);
 }
 
@@ -705,6 +721,21 @@ function parseTapTime_(payload, fallbackDate) {
     return d;
 }
 
+function findZ1SlotIndexForUid_(logRows, runId, rfidUid) {
+    const target = normalizeUid_(rfidUid);
+    const targetRun = String(runId || '').trim().toUpperCase();
+    if (!target || !targetRun) return '';
+    for (let i = 1; i < logRows.length; i++) {
+        const rRun = String(logRows[i][1] || '').trim().toUpperCase();
+        const rZone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
+        if (rRun === targetRun && rZone === 'Z1_POWER' && normalizeUid_(logRows[i][6]) === target) {
+            const m = String(logRows[i][0] || '').trim().match(/_(P\d+)$/i);
+            return m ? m[1].toUpperCase() : '';
+        }
+    }
+    return '';
+}
+
 function recordZoneTap_(payload) {
     const rfidUid = normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid);
     if (!rfidUid) throw new Error('RFID UID is required.');
@@ -738,6 +769,7 @@ function recordZoneTap_(payload) {
     const logSh = ss.getSheetByName('ZoneLogs');
     const data = logSh.getDataRange().getValues();
 
+    // Anti double-tap per (run_id, zone, rfid_uid)
     for (let i = 1; i < data.length; i++) {
         if (String(data[i][1]) === runId && String(data[i][4]) === zone && normalizeUid_(data[i][6]) === rfidUid) {
             const rowTeam = normalizeTeam_(data[i][2]) || team;
@@ -756,10 +788,33 @@ function recordZoneTap_(payload) {
     }
 
     let targetRow = -1;
-    for (let i = 1; i < data.length; i++) {
-        if (String(data[i][1]) === runId && String(data[i][4]) === zone && !normalizeUid_(data[i][6])) {
-            targetRow = i + 1;
-            break;
+    let tapSource = payload.source || 'RFID';
+
+    // Prioritas 1: Untuk Z2 & Z3, ikut indeks slot (P01..P20) milik UID ini di Z1_POWER
+    if (zone !== 'Z1_POWER') {
+        const z1SlotSuffix = findZ1SlotIndexForUid_(data, runId, rfidUid);
+        if (z1SlotSuffix) {
+            for (let i = 1; i < data.length; i++) {
+                const rRun = String(data[i][1] || '').trim().toUpperCase();
+                const rZone = normalizeZone_(data[i][4]) || String(data[i][4] || '').trim().toUpperCase();
+                const matchesSlot = String(data[i][0] || '').trim().toUpperCase().endsWith(`_${z1SlotSuffix}`);
+                if (rRun === String(runId).trim().toUpperCase() && rZone === zone && matchesSlot && !normalizeUid_(data[i][6])) {
+                    targetRow = i + 1;
+                    break;
+                }
+            }
+        } else {
+            tapSource = 'RFID_UNANCHORED';
+        }
+    }
+
+    // Prioritas 2 (Z1_POWER atau fallback): isi baris kosong pertama di zona ini
+    if (targetRow === -1) {
+        for (let i = 1; i < data.length; i++) {
+            if (String(data[i][1]) === runId && String(data[i][4]) === zone && !normalizeUid_(data[i][6])) {
+                targetRow = i + 1;
+                break;
+            }
         }
     }
     if (targetRow === -1) throw new Error(`All slots filled for ${runId} ${zone}.`);
@@ -773,7 +828,7 @@ function recordZoneTap_(payload) {
     cell.setNumberFormat('@');
     logSh.getRange(targetRow, 7, 1, 8).setValues([[
         rfidUid, tapTime.toISOString(), finalElapsed, isTimeout ? 'TIMEOUT' : 'CLEAR',
-        scored.basePts, scored.bonusPts, payload.source || 'RFID', serverNow.toISOString()
+        scored.basePts, scored.bonusPts, tapSource, serverNow.toISOString()
     ]]);
 
     checkAutoStopRun_(ss, runId, cfg);
@@ -797,7 +852,15 @@ function manualFinishSlot_(payload) {
     const logSh = ss.getSheetByName('ZoneLogs');
     const data = logSh.getDataRange().getValues();
     const cfg = getConfig_();
-    const nowIso = new Date().toISOString();
+
+    const serverNow = new Date();
+    const rawTime = payload && (payload.scannedAtIso || payload.scannedAt);
+    let eventTime = serverNow;
+    if (rawTime !== undefined && rawTime !== null && rawTime !== '') {
+        const parsed = typeof rawTime === 'number' ? new Date(rawTime) : new Date(String(rawTime));
+        if (!isNaN(parsed.getTime())) eventTime = parsed;
+    }
+    const eventIso = eventTime.toISOString();
 
     let slotKey = String(payload.slotKey || '').trim();
     if (!slotKey) {
@@ -817,7 +880,7 @@ function manualFinishSlot_(payload) {
             const timeoutSec = getZoneTimeoutSec_(cfg, zone);
 
             const globalElapsedSec = (runMeta && runMeta.startTime)
-                ? Math.max(0, Math.round((Date.now() - runMeta.startTime.getTime()) / 1000))
+                ? Math.max(0, Math.round((eventTime.getTime() - runMeta.startTime.getTime()) / 1000))
                 : (payload.elapsedSec !== undefined ? Math.max(0, Number(payload.elapsedSec) || 0) : 240);
 
             const rawStatus = String(payload.status || 'CLEAR').toUpperCase();
@@ -831,8 +894,8 @@ function manualFinishSlot_(payload) {
             const cell = logSh.getRange(i + 1, 7, 1, 1);
             cell.setNumberFormat('@');
             logSh.getRange(i + 1, 7, 1, 8).setValues([[
-                rfidVal, nowIso, elapsedSec, isTimeout ? 'TIMEOUT' : 'CLEAR',
-                scored.basePts, scored.bonusPts, 'MANUAL', nowIso
+                rfidVal, eventIso, elapsedSec, isTimeout ? 'TIMEOUT' : 'CLEAR',
+                scored.basePts, scored.bonusPts, 'MANUAL', eventIso
             ]]);
 
             checkAutoStopRun_(ss, runId, cfg);

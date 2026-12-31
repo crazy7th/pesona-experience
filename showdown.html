@@ -356,6 +356,12 @@
             ular: { id: 'ular', name: 'ULAR', accent: '#2563eb' },
             buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669' }
         };
+        const VOICE_TEAM_NAMES = {
+            macan: 'RED TEAM',
+            harimau: 'YELLOW TEAM',
+            ular: 'BLUE TEAM',
+            buaya: 'GREEN TEAM'
+        };
         const STATIC_TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
 
         // Samakan dengan TEAM_SLOT_BASE di Code.gs jika memakai offset label (misal ular: 40 -> ULAR A-41)
@@ -544,12 +550,16 @@
                             return;
                         }
                         firedAlerts.add(alertKey);
-                        const teamName = TEAM_META[teamKey].name;
+                        // const teamName = TEAM_META[teamKey].name;
+                        // const zoneLabel = ZONE_SHORT[zone] || zone;
+                        // const msg = teamKey === 'macan'
+                        //     ? `Macan ${squad}, 1 minute left to finish ${zoneLabel}, semangat`
+                        //     : `${teamName} ${squad}, 1 minute left to finish ${zoneLabel}, keep going!`;
+                        // speakAndToast(msg, teamKey === 'macan' ? 'id-ID' : 'en-US');
+                        const voiceTeam = VOICE_TEAM_NAMES[teamKey] || TEAM_META[teamKey].name;
                         const zoneLabel = ZONE_SHORT[zone] || zone;
-                        const msg = teamKey === 'macan'
-                            ? `Macan ${squad}, 1 minute left to finish ${zoneLabel}, semangat`
-                            : `${teamName} ${squad}, 1 minute left to finish ${zoneLabel}, keep going!`;
-                        speakAndToast(msg, teamKey === 'macan' ? 'id-ID' : 'en-US');
+                        const msg = `${voiceTeam} ${squad}, 1 minute left to finish ${zoneLabel}, keep going!`;
+                        speakAndToast(msg, 'en-US');
                     }
                 });
             });
