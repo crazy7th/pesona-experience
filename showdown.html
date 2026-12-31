@@ -79,22 +79,9 @@
             gap: 5px;
         }
 
-        .pill .order-tag {
-            font-family: "DM Mono", monospace;
-            font-size: 9px;
-            padding: 1px 5px;
-            border-radius: 999px;
-            background: rgba(15, 23, 42, 0.08);
-            color: inherit;
-        }
-
         .pill.active {
             background: #0f172a;
             color: #ffffff;
-        }
-
-        .pill.active .order-tag {
-            background: rgba(255, 255, 255, 0.22);
         }
 
         .team-pill.active {
@@ -130,14 +117,14 @@
 
         .matrix-grid {
             display: grid;
-            grid-template-columns: 74px 1fr repeat(3, minmax(92px, 128px)) 74px;
+            grid-template-columns: 64px 1.2fr repeat(3, minmax(92px, 128px)) 74px;
             align-items: center;
             gap: 8px;
         }
 
         @media (max-width: 768px) {
             .matrix-grid {
-                grid-template-columns: 56px 1fr repeat(3, minmax(64px, 1fr)) 54px;
+                grid-template-columns: 50px 1fr repeat(3, minmax(64px, 1fr)) 54px;
                 gap: 5px;
             }
         }
@@ -252,7 +239,7 @@
             <div
                 class="px-4 sm:px-6 py-2 bg-slate-50/90 border-b border-slate-200/70 matrix-grid mono text-[10px] font-bold text-slate-500 uppercase">
                 <span>SLOT</span>
-                <span>PESERTA</span>
+                <span>LABEL</span>
                 <span class="text-center">Z1 POWER</span>
                 <span class="text-center">Z2 RESPECT</span>
                 <span class="text-center">Z3 TRUST</span>
@@ -280,6 +267,14 @@
             buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669' }
         };
         const STATIC_TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
+
+        // Samakan dengan TEAM_SLOT_BASE di Code.gs jika memakai offset label (misal ular: 40 -> ULAR A-41)
+        const TEAM_SLOT_BASE = {
+            macan: 0,
+            buaya: 0,
+            ular: 0,
+            harimau: 0
+        };
 
         const q = new URLSearchParams(location.search);
         let selectedMode = (q.get('team') || 'AUTO').toLowerCase();
@@ -312,13 +307,21 @@
             return 0;
         }
 
+        function formatSlotLabel(teamKey, squad, slotNum, rawLabel) {
+            const label = String(rawLabel || '').trim();
+            if (label && !/^player-\d+$/i.test(label)) return label;
+            const meta = TEAM_META[teamKey] || { name: String(teamKey || '').toUpperCase() };
+            const base = Number(TEAM_SLOT_BASE[teamKey] || 0);
+            return `${meta.name} ${squad}-${base + Number(slotNum)}`;
+        }
+
         function getTeamOrder() {
             return STATIC_TEAM_ORDER.slice();
         }
 
         function renderTeamTabs(teamOrder) {
             const container = document.getElementById('teamTabs');
-            container.innerHTML = teamOrder.map((id, idx) => {
+            container.innerHTML = teamOrder.map(id => {
                 const meta = TEAM_META[id];
                 const isActive = selectedMode === id;
                 return `<button type="button" class="pill team-pill ${isActive ? 'active' : ''}" data-team="${id}"><span>${meta.name}</span></button>`;
@@ -431,26 +434,29 @@
                 `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
 
             const offset = viewSquad === 'A' ? 0 : 10;
+            let liveSlotAssigned = false;
+
             const rowsHtml = Array.from({ length: 10 }, (_, idx) => {
                 const slotNum = offset + idx + 1;
-                const slotLabel = `Player-${slotNum}`;
                 const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
                 let playerPts = 0;
                 let anyTimeout = false;
                 let allClear = true;
-                let activeZoneAssigned = false;
+                let rawLabel = '';
 
                 const zoneRecords = ZONES.map(zone => {
                     const rec = logs.find(
                         r => String(r.zone || '').toUpperCase() === zone &&
-                            (String(r.slot_label || '').trim().toLowerCase() === slotLabel.toLowerCase() ||
-                                String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix))
+                            String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix)
                     );
+                    if (rec && rec.slot_label && !rawLabel) rawLabel = rec.slot_label;
                     const st = normalizeStatus(rec && rec.status);
                     return { zone, rec, st };
                 });
 
-                const cells = zoneRecords.map(({ rec, st }) => {
+                const slotLabel = formatSlotLabel(activeTeam, viewSquad, slotNum, rawLabel);
+
+                const cells = zoneRecords.map(({ rec, st }, zIdx) => {
                     const elapsedVal = getElapsedFromRec(rec);
                     if (st === 'CLEAR') {
                         const pts = (Number(rec && rec.base_pts) || 0) + (Number(rec && rec.bonus_pts) || 0);
@@ -464,8 +470,9 @@
                         const toLabel = elapsedVal > 0 ? `TO ${fmtClock(elapsedVal)}` : 'TIMEOUT';
                         return `<div class="zone-cell timeout">${toLabel}</div>`;
                     }
-                    if (runStatus === 'RUNNING' && !activeZoneAssigned) {
-                        activeZoneAssigned = true;
+                    const prevCleared = zIdx === 0 || zoneRecords[zIdx - 1].st === 'CLEAR' || zoneRecords[zIdx - 1].st === 'TIMEOUT';
+                    if (runStatus === 'RUNNING' && prevCleared && !liveSlotAssigned && zIdx === 0) {
+                        liveSlotAssigned = true;
                         return `<div class="zone-cell live" data-live-zone="1">${fmtClock(runElapsed)}</div>`;
                     }
                     return `<div class="zone-cell">--:--</div>`;
@@ -507,7 +514,7 @@
 
         async function fetchSnapshot() {
             try {
-                const res = await fetch(API_URL, {
+                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     cache: 'no-store',

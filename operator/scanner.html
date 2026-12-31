@@ -371,8 +371,8 @@
     <script>
         const CHECKPOINT_META = {
             CP1: { zone: 'power', value: 'POWER', glow: 'rgba(217,83,30,.30)', accent: '#ffbe76', ring: 'rgba(255,190,118,.88)', sweepA: 'rgba(255,170,82,.36)', sweepB: 'rgba(255,120,48,.08)' },
-            CP2: { zone: 'trust', value: 'TRUST', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
-            CP3: { zone: 'respect', value: 'RESPECT', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
+            CP2: { zone: 'respect', value: 'RESPECT', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
+            CP3: { zone: 'trust', value: 'TRUST', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
         };
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const params = new URLSearchParams(location.search);
@@ -475,21 +475,35 @@
             return 'unknown';
         }
 
+        function formatSlotLabel(data, fallbackTeam, fallbackSquad, fallbackRfid) {
+            const direct = String((data && data.slotLabel) || '').trim();
+            if (direct && !/^player-\d+$/i.test(direct)) return direct;
+
+            const team = String((data && data.team) || fallbackTeam || '').trim().toUpperCase();
+            const squad = String((data && data.squad) || fallbackSquad || batch || '').trim().toUpperCase();
+            const match = direct.match(/(\d+)$/) || String((data && data.slotKey) || '').match(/_P0?(\d+)$/i);
+            if (team && match) return `${team} ${squad}-${Number(match[1])}`;
+            if (team && squad) return `${team} ${squad}`;
+            return fallbackRfid || '-';
+        }
+
         function showReveal(data) {
-            const cached = tagCache.get(String(data.playerId || data.rfidId || '').toUpperCase());
-            const rawTeam = data.team || (cached && cached.team) || '';
+            const rfid = String((data && (data.playerId || data.rfidId)) || '').toUpperCase();
+            const cached = tagCache.get(rfid);
+            const rawTeam = (data && data.team) || (cached && cached.team) || '';
             const cardTeam = normalizeCardTeam(rawTeam);
-            const label = data.playerName || (cached && cached.playerName) ||
-                ArenaStore.resolveAnonLabel(cardTeam === 'unknown' ? 'cobra' : cardTeam, batch, data.playerId || data.rfidId || '', '');
+            const label = formatSlotLabel(data, rawTeam, (data && data.squad) || batch, rfid);
 
             document.getElementById('playerCard').className = `card ${cardTeam} text-left cursor-pointer`;
             document.getElementById('playerName').textContent = label;
             document.getElementById('teamName').textContent = (rawTeam || 'UNKNOWN').toUpperCase();
-            const sec = Math.floor((data.elapsedMs || 0) / 1000);
+            const sec = Math.floor(((data && data.elapsedMs) || 0) / 1000);
             document.getElementById('elapsedBadge').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
-            if (data.duplicate) {
+            if (data && data.duplicate) {
                 toast('Gelang sudah tercatat (duplicate)');
+            } else if (data && String(data.status || '').toUpperCase() === 'TIMEOUT') {
+                toast('Tercatat TIMEOUT');
             }
 
             showScreen('revealScreen');
@@ -553,8 +567,9 @@
                 if (payload && payload.team) {
                     tagCache.set(rfidId, {
                         playerId: payload.playerId || rfidId,
-                        playerName: payload.playerName || payload.slotLabel || rfidId,
+                        slotLabel: formatSlotLabel(payload, payload.team, payload.squad || batch, rfidId),
                         team: payload.team,
+                        squad: payload.squad || batch,
                         elapsedMs: payload.elapsedMs || 0
                     });
                 }

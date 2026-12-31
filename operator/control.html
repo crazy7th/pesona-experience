@@ -242,6 +242,12 @@
             border: 1px solid #10b981;
         }
 
+        .btn-fin.is-fail {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -369,10 +375,10 @@
         const POLL_MS = 4000;
 
         const STATIC_TEAMS = [
-            { id: 'macan', name: 'MACAN', accent: '#ef4444', offsetA: 0, offsetB: 10 },
-            { id: 'harimau', name: 'HARIMAU', accent: '#d97706', offsetA: 20, offsetB: 30 },
-            { id: 'ular', name: 'ULAR', accent: '#2563eb', offsetA: 40, offsetB: 50 },
-            { id: 'buaya', name: 'BUAYA', accent: '#059669', offsetA: 60, offsetB: 70 }
+            { id: 'macan', name: 'MACAN', accent: '#ef4444', baseOffset: 0 },
+            { id: 'harimau', name: 'HARIMAU', accent: '#d97706', baseOffset: 0 },
+            { id: 'ular', name: 'ULAR', accent: '#2563eb', baseOffset: 0 },
+            { id: 'buaya', name: 'BUAYA', accent: '#059669', baseOffset: 0 }
         ];
         const CP_TO_ZONE = { 1: 'Z1_POWER', 2: 'Z2_RESPECT', 3: 'Z3_TRUST' };
 
@@ -413,7 +419,7 @@
         }
 
         async function apiCall(payload) {
-            const res = await fetch(API_URL, {
+            const res = await fetch(`${API_URL}?_=${Date.now()}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 cache: 'no-store',
@@ -436,6 +442,12 @@
             ) || { run_id: runId, team: teamId, squad, status: 'IDLE', start_time: '', end_time: '' };
         }
 
+        function formatSlotLabel(meta, squad, slotNum, rawLabel) {
+            const lbl = String(rawLabel || '').trim();
+            if (lbl && !/^player-\d+$/i.test(lbl)) return lbl;
+            return `${meta.name} ${squad}-${meta.baseOffset + slotNum}`;
+        }
+
         function clearLocalRunCache(teamId, squad) {
             const teamLower = String(teamId || '').toLowerCase();
             const squadUpper = String(squad || '').toUpperCase();
@@ -450,12 +462,6 @@
             snapshot.penalties = (snapshot.penalties || []).filter(
                 r => !(String(r.team || '').toLowerCase() === teamLower && String(r.squad || '').toUpperCase() === squadUpper)
             );
-
-            if (window.ArenaStore && typeof window.ArenaStore.resetRun === 'function') {
-                ['power', 'trust', 'respect'].forEach(zone => {
-                    try { window.ArenaStore.resetRun(zone, teamLower, squadUpper); } catch (_) { }
-                });
-            }
 
             [window.localStorage, window.sessionStorage].forEach(storage => {
                 if (!storage) return;
@@ -530,36 +536,39 @@
             chip.textContent = runStatus;
             chip.className = `chip ${isRunning ? 'running' : (isFinished ? 'done' : '')}`;
 
-            const offset = batch === 'A' ? meta.offsetA : meta.offsetB;
+            const offset = batch === 'A' ? 0 : 10;
             const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
-                r => String(r.team || '').toLowerCase() === team &&
-                    String(r.squad || '').toUpperCase() === batch &&
-                    String(r.zone || '').toUpperCase() === zone
+                r => String(r.team || '').trim().toLowerCase() === team &&
+                    String(r.squad || '').trim().toUpperCase() === batch &&
+                    String(r.zone || '').trim().toUpperCase() === zone
             );
 
             let doneCount = 0;
             $('playerRows').innerHTML = Array.from({ length: 10 }, (_, idx) => {
                 const slotNum = offset + idx + 1;
-                const slotLabel = `Player-${slotNum}`;
-                const slotKey = `${runId}_${zone}_P${String(slotNum).padStart(2, '0')}`;
+                const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
+                const slotKey = `${runId}_${zone}${slotSuffix}`;
                 const rec = logs.find(
-                    r => String(r.slot_key || '').trim() === slotKey || String(r.slot_label || '').trim() === slotLabel
+                    r => String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix)
                 );
-                const st = String((rec && rec.status) || 'PENDING').toUpperCase();
+                const st = String((rec && rec.status) || 'PENDING').trim().toUpperCase();
                 const isFail = st === 'TIMEOUT';
                 const isDone = st === 'CLEAR';
                 if (isDone || isFail) doneCount++;
 
+                const slotLabel = formatSlotLabel(meta, batch, slotNum, rec && rec.slot_label);
                 const rowCls = isFail ? 'fail' : (isDone ? 'done' : (isIdle ? 'locked' : ''));
                 const timeText = isDone ? fmtSec(rec && rec.elapsed_sec) : (isFail ? `TO ${fmtSec(rec && rec.elapsed_sec)}` : '--:--');
+                const btnCls = isDone ? 'is-done' : (isFail ? 'is-fail' : '');
+                const btnText = isDone ? 'CLEAR' : (isFail ? 'TIMEOUT' : 'FINISH');
 
                 return `
                     <div class="row ${rowCls}">
                         <span class="mono pid">#${slotNum}</span>
                         <span class="pname">${slotLabel}</span>
                         <span class="mono time">${timeText}</span>
-                        <button type="button" class="btn-fin ${isDone ? 'is-done' : ''}" data-slot="${slotKey}" data-label="${slotLabel}" ${isIdle ? 'disabled' : ''}>
-                            ${isDone ? 'CLEAR' : 'FINISH'}
+                        <button type="button" class="btn-fin ${btnCls}" data-slot="${slotKey}" data-label="${slotLabel}" ${isIdle ? 'disabled' : ''}>
+                            ${btnText}
                         </button>
                     </div>
                 `;
@@ -571,7 +580,7 @@
 
         async function fetchSnapshot() {
             try {
-                const res = await fetch(API_URL, {
+                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     cache: 'no-store',
