@@ -265,7 +265,7 @@
             bottom: clamp(16px, 2.4vh, 28px);
             transform: translateX(-50%);
             z-index: 20;
-            display: inline-flex;
+            display: none;
             align-items: center;
             gap: 12px;
             padding: 14px 28px;
@@ -278,6 +278,10 @@
             font: 900 clamp(12px, 1.25vw, 15px) "Orbitron";
             letter-spacing: .16em;
             transition: transform .2s ease, filter .2s ease;
+        }
+
+        .next-fab.visible {
+            display: inline-flex;
         }
 
         .next-fab:hover {
@@ -379,7 +383,7 @@
         </div>
     </main>
 
-    <a class="next-fab" href="showdown.html">
+    <a id="nextFab" class="next-fab" href="showdown.html">
         <span>GAME START</span>
         <span>→</span>
     </a>
@@ -510,6 +514,20 @@
             }
         }
 
+        function resetWheelVisual() {
+            clearTimeout(hubTicker);
+            currentRotation = 0;
+            const svg = document.getElementById('wheelSvg');
+            if (svg) {
+                svg.style.transition = 'none';
+                svg.style.transform = 'rotate(0deg)';
+                requestAnimationFrame(() => {
+                    svg.style.transition = 'transform 3.4s cubic-bezier(0.14, 0.88, 0.22, 1)';
+                });
+            }
+            document.getElementById('hubValue').textContent = '—';
+        }
+
         function renderChips() {
             const el = document.getElementById('teamChips');
             if (selectedTeam && drawMap[selectedTeam]) selectedTeam = null;
@@ -558,6 +576,11 @@
 
             const count = Object.keys(drawMap).length;
             document.getElementById('drawProgress').textContent = `${count} / 4 Drawn`;
+
+            const nextFab = document.getElementById('nextFab');
+            if (nextFab) {
+                nextFab.classList.toggle('visible', count === 4);
+            }
 
             el.innerHTML = [1, 2, 3, 4].map(slot => {
                 const teamKey = byOrder[slot];
@@ -616,7 +639,7 @@
                 const duration = 3400;
                 let idx = 0;
 
-                clearInterval(hubTicker);
+                clearTimeout(hubTicker);
                 const stepTick = () => {
                     const p = Math.min(1, (performance.now() - started) / duration);
                     hub.textContent = `#${availableNums[idx % availableNums.length]}`;
@@ -652,22 +675,20 @@
             isSpinning = true;
             renderSlots();
 
-            let pickedNumber = availableNums[Math.floor(Math.random() * availableNums.length)];
-            const spinPromise = animateWheelTo(pickedNumber, availableNums);
-
-            const apiPromise = API_URL
-                ? api('drawTurnOrder', { team: spinningTeam }).catch(err => {
+            let serverResult = null;
+            if (API_URL) {
+                try {
+                    serverResult = await api('drawTurnOrder', { team: spinningTeam });
+                } catch (err) {
                     showToast(err.message || 'Saved locally; sync pending');
-                    return null;
-                })
-                : Promise.resolve(null);
-
-            const [, serverResult] = await Promise.all([spinPromise, apiPromise]);
-
-            if (serverResult && serverResult.turnOrder) {
-                pickedNumber = Number(serverResult.turnOrder);
-                document.getElementById('hubValue').textContent = `#${pickedNumber}`;
+                }
             }
+
+            const pickedNumber = (serverResult && Number(serverResult.turnOrder))
+                ? Number(serverResult.turnOrder)
+                : availableNums[Math.floor(Math.random() * availableNums.length)];
+
+            await animateWheelTo(pickedNumber, availableNums);
 
             drawMap[spinningTeam] = pickedNumber;
             selectedTeam = null;
@@ -716,11 +737,13 @@
                         const order = Number(row.turn_order ?? row.turnOrder);
                         if (teamKey && order) next[teamKey] = order;
                     });
-                    if (Object.keys(next).length) {
-                        drawMap = next;
-                        writeLocalDraw(drawMap);
-                        renderCurrentState();
+                    drawMap = next;
+                    if (!Object.keys(next).length) {
+                        selectedTeam = null;
+                        resetWheelVisual();
                     }
+                    writeLocalDraw(drawMap);
+                    renderCurrentState();
                 }
             } catch (_) { }
         }
@@ -736,13 +759,30 @@
 
         document.getElementById('spinBtn').addEventListener('click', handleSpin);
         document.getElementById('refreshBtn').addEventListener('click', syncSnapshot);
-        document.getElementById('resetLocalBtn').addEventListener('click', () => {
+        document.getElementById('resetLocalBtn').addEventListener('click', async (e) => {
             if (isSpinning) return;
-            drawMap = {};
-            selectedTeam = null;
-            writeLocalDraw(drawMap);
-            renderCurrentState();
-            showToast('Local draw reset');
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            const prevText = btn.textContent;
+            btn.textContent = 'Resetting...';
+
+            try {
+                if (API_URL) {
+                    await api('resetDrawOrder');
+                }
+                drawMap = {};
+                selectedTeam = null;
+                writeLocalDraw(drawMap);
+                resetWheelVisual();
+                renderCurrentState();
+                await syncSnapshot();
+                showToast(API_URL ? 'Draw order reset (Sheet & local)' : 'Local draw reset');
+            } catch (err) {
+                showToast(err.message || 'Gagal reset di Google Sheets');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = prevText;
+            }
         });
 
         syncSnapshot();
