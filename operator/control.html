@@ -479,14 +479,27 @@
             const squadUpper = String(squad || '').toUpperCase();
             const runId = `${teamLower.toUpperCase()}-${squadUpper}`;
 
-            snapshot.gameRuns = (snapshot.gameRuns || []).filter(
+            const existingRuns = (snapshot.gameRuns || []).filter(
                 r => String(r.run_id || '').trim().toUpperCase() !== runId
             );
+            existingRuns.push({
+                run_id: runId,
+                team: teamLower,
+                squad: squadUpper,
+                status: 'IDLE',
+                start_time: '',
+                end_time: '',
+                force_stop: false
+            });
+            snapshot.gameRuns = existingRuns;
+
             snapshot.zoneLogs = (snapshot.zoneLogs || []).filter(
-                r => !(String(r.team || '').toLowerCase() === teamLower && String(r.squad || '').toUpperCase() === squadUpper)
+                r => !(String(r.team || '').trim().toLowerCase() === teamLower &&
+                    String(r.squad || '').trim().toUpperCase() === squadUpper)
             );
             snapshot.penalties = (snapshot.penalties || []).filter(
-                r => !(String(r.team || '').toLowerCase() === teamLower && String(r.squad || '').toUpperCase() === squadUpper)
+                r => !(String(r.team || '').trim().toLowerCase() === teamLower &&
+                    String(r.squad || '').trim().toUpperCase() === squadUpper)
             );
 
             [window.localStorage, window.sessionStorage].forEach(storage => {
@@ -660,13 +673,13 @@
             const runId = `${team.toUpperCase()}-${batch}`;
             openConfirm(
                 `Reset ${runId}?`,
-                `Hapus start time, log zona, dan penalti untuk ${runId}.`,
+                `Reset SEMUA zona (Z1, Z2, Z3), start time, log, dan penalti untuk ${runId}.`,
                 async () => {
                     try {
-                        await apiCall({ action: 'resetRun', team, squad: batch });
+                        await apiCall({ action: 'resetRun', team, squad: batch, resetAllZones: true });
                         clearLocalRunCache(team, batch);
                         render();
-                        showToast(`${runId} di-reset`, false);
+                        showToast(`${runId} (Z1–Z3) di-reset`, false);
                         await fetchSnapshot();
                     } catch (err) {
                         showToast(`Gagal reset: ${err.message}`, true);
