@@ -3,8 +3,13 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin Control · NITI Warrior</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Control · NITI Warrior</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"
+        rel="stylesheet">
     <style>
         *,
         *::before,
@@ -14,229 +19,312 @@
 
         body {
             margin: 0;
-            background: #140603;
-            color: #fff3e4;
-            font-family: system-ui, sans-serif;
-            padding: 24px;
+            min-height: 100vh;
+            background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 60%, #e8eef7 100%);
+            color: #0f172a;
+            font-family: "Plus Jakarta Sans", sans-serif;
+            padding: 12px;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
         }
 
         .wrap {
-            max-width: 940px;
+            max-width: 680px;
             margin: 0 auto;
             display: grid;
-            gap: 16px;
+            gap: 10px;
         }
 
-        .card {
-            padding: 18px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 190, 118, .3);
-            background: #1f0904;
-            display: grid;
-            gap: 12px;
-        }
-
-        .row {
+        .bar {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 6px;
             align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, .94);
+            border: 1px solid rgba(15, 23, 42, .1);
+            border-radius: 16px;
+            padding: 8px 10px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
         }
 
-        input,
-        select,
-        button {
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 190, 118, .4);
-            background: #120402;
-            color: #fff;
+        .group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
         }
 
-        button {
-            background: #ffbe76;
-            color: #1b0803;
-            font-weight: 700;
+        .pill {
+            border: 1px solid rgba(15, 23, 42, .15);
+            background: #fff;
+            color: #334155;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
             cursor: pointer;
         }
 
-        button.danger {
-            background: #ef4444;
+        .pill.active {
+            background: #0f172a;
             color: #fff;
+            border-color: #0f172a;
         }
 
-        button.ghost {
-            background: transparent;
-            color: #ffbe76;
+        .card {
+            background: #fff;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1.5px solid color-mix(in srgb, var(--accent) 45%, rgba(15, 23, 42, .1));
+            box-shadow: 0 16px 36px rgba(15, 23, 42, .08);
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-family: ui-monospace, monospace;
-            font-size: 12px;
+        .card-head {
+            background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 20%, #fff), color-mix(in srgb, var(--accent) 8%, #f8fafc));
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(15, 23, 42, .08));
         }
 
-        th,
-        td {
-            padding: 8px;
-            border-bottom: 1px solid rgba(255, 190, 118, .15);
-            text-align: left;
+        .card-title {
+            font-size: 18px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .list {
+            padding: 10px;
+            display: grid;
+            gap: 6px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 44px 1fr auto auto;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, .08);
+        }
+
+        .row.done {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+        }
+
+        .row.fail {
+            background: #0f172a;
+            color: #f8fafc;
+            border-color: #dc2626;
+        }
+
+        .pid {
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .row.fail .pid {
+            color: #fca5a5;
+        }
+
+        .pname {
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .time {
+            font-size: 11px;
+            font-weight: 700;
+            min-width: 44px;
+            text-align: right;
+        }
+
+        .btn-fin {
+            border: none;
+            border-radius: 9px;
+            padding: 7px 11px;
+            background: #059669;
+            color: #fff;
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .btn-fin:active {
+            transform: scale(.97);
+        }
+
+        .btn-fin.is-done {
+            background: #0f172a;
+            color: #6ee7b7;
+            border: 1px solid #10b981;
+        }
+
+        .btn-mini {
+            border: 1px solid rgba(15, 23, 42, .18);
+            background: #fff;
+            color: #475569;
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
         }
     </style>
 </head>
 
 <body>
     <div class="wrap">
-        <div class="row" style="justify-content: space-between;">
-            <h1 style="margin:0;">#4 Admin Control &amp; Force Finish</h1>
-            <a id="openShowdown" href="../showdown.html" target="_blank" style="color:#ffbe76;">Buka Showdown →</a>
-        </div>
-
-        <div class="card">
-            <strong>Kontrol Kompetisi</strong>
-            <div class="row">
-                <select id="zone"></select>
-                <select id="team"></select>
-                <select id="batch">
-                    <option value="A">Batch A (S1)</option>
-                    <option value="B">Batch B (S2)</option>
-                </select>
-                <button type="button" id="startCompBtn">▶ Start</button>
-                <button type="button" id="stopCompBtn" class="ghost">■ Stop</button>
-                <button type="button" id="resetRunBtn" class="danger">Reset Run</button>
+        <div class="bar">
+            <div class="group" id="teamPills"></div>
+            <div class="group" id="batchPills">
+                <button type="button" class="pill" data-batch="A">TIM A</button>
+                <button type="button" class="pill" data-batch="B">TIM B</button>
+            </div>
+            <div class="group" id="cpPills">
+                <button type="button" class="pill" data-cp="1">CP1</button>
+                <button type="button" class="pill" data-cp="2">CP2</button>
+                <button type="button" class="pill" data-cp="3">CP3</button>
             </div>
         </div>
 
-        <form class="card" id="forceForm">
-            <strong>Force Finish Player (Label Anonim Otomatis)</strong>
-            <div class="row">
-                <select id="slotSelect" title="Pilih nomor slot 1-10"></select>
-                <input id="rfid" placeholder="No / RFID (opsional jika pakai slot)" style="min-width:210px;">
-                <select id="status">
-                    <option value="DONE">FORCE DONE (CLEAR)</option>
-                    <option value="FAILED">MARK FAILED</option>
-                </select>
-                <button type="submit">Force Finish</button>
+        <article class="card" id="groupCard" style="--accent:#ef4444">
+            <div class="card-head">
+                <div>
+                    <div class="display card-title" id="cardHeading">HARIMAU · TIM A · CP1</div>
+                    <div class="mono" style="font-size:11px;color:#475569;" id="cardMeta">0/10 SELESAI</div>
+                </div>
+                <div class="group">
+                    <a id="linkShowdown" href="../showdown.html" class="btn-mini"
+                        style="text-decoration:none;">Showdown</a>
+                    <button type="button" class="btn-mini" id="resetBtn">Reset</button>
+                </div>
             </div>
-        </form>
-
-        <div class="card">
-            <strong>Log Finish / Override</strong>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Zona</th>
-                        <th>Tim</th>
-                        <th>Batch</th>
-                        <th>RFID</th>
-                        <th>Label</th>
-                        <th>Elapsed</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody id="logBody"></tbody>
-            </table>
-        </div>
+            <div class="list" id="playerRows"></div>
+        </article>
     </div>
 
     <script src="../shared/arena-store.js"></script>
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-        const ADMIN_PASSCODE = '2787';
-        const $ = id => document.getElementById(id);
-        const ZONE_TO_CP = { power: 'CP1', trust: 'CP2', respect: 'CP3' };
+        const CP_TO_ZONE = { 1: 'power', 2: 'trust', 3: 'respect' };
+        const TEAM_ACCENT = { tiger: '#ef4444', leopard: '#d97706', cobra: '#2563eb', crocodile: '#059669' };
 
-        function guardPasscode() {
-            const k = 'POTW_ADMIN_PASSCODE';
-            if (localStorage.getItem(k) === ADMIN_PASSCODE) return true;
-            const input = prompt('Masukkan Admin Passcode:');
-            if (input === ADMIN_PASSCODE) { localStorage.setItem(k, input); return true; }
-            alert('Passcode salah.');
-            return false;
+        const q = new URLSearchParams(location.search);
+        let team = ArenaStore.TEAMS.some(t => t.id === q.get('team')) ? q.get('team') : 'leopard';
+        let batch = ArenaStore.normalizeBatch(q.get('batch') || 'A');
+        let cp = [1, 2, 3].includes(Number(q.get('cp'))) ? Number(q.get('cp')) : 1;
+
+        const $ = id => document.getElementById(id);
+
+        function fmtSec(ms) {
+            const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
         }
 
-        async function callApi(action, payload) {
+        async function pushForceApi(playerId, anonName, status) {
             try {
                 await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(Object.assign({ action }, payload))
+                    body: JSON.stringify({
+                        action: 'forceFinishPlayer',
+                        session: batch === 'B' ? 'S2' : 'S1',
+                        checkpoint: `CP${cp}`,
+                        team, rfidId: playerId, playerName: anonName, status
+                    })
                 });
             } catch (_) { }
         }
 
-        function populateSlots() {
-            const team = $('team').value || 'tiger';
-            const batch = $('batch').value || 'A';
+        function renderPills() {
+            $('teamPills').innerHTML = ArenaStore.TEAMS.map(t =>
+                `<button type="button" class="pill ${t.id === team ? 'active' : ''}" data-team="${t.id}">${t.prefix.toUpperCase()}</button>`
+            ).join('');
+            document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
+            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', Number(b.dataset.cp) === cp));
+        }
+
+        function render() {
+            renderPills();
+            const zone = CP_TO_ZONE[cp];
+            const meta = ArenaStore.TEAMS.find(t => t.id === team);
+            $('groupCard').style.setProperty('--accent', TEAM_ACCENT[team] || '#ef4444');
+            $('cardHeading').textContent = `${meta.prefix.toUpperCase()} · TIM ${batch} · CP${cp}`;
+            $('linkShowdown').href = `../showdown.html?batch=${batch === 'B' ? 2 : 1}&cp=${cp}`;
+
             const roster = ArenaStore.buildAnonRoster(team, batch, 10);
-            $('slotSelect').innerHTML = roster.map(r =>
-                `<option value="${r.playerId}">${r.playerName} (#${r.playerId})</option>`
-            ).join('');
-            const batchNum = batch === 'B' ? 2 : 1;
-            const cpNum = $('zone').value === 'trust' ? 2 : $('zone').value === 'respect' ? 3 : 1;
-            $('openShowdown').href = `../showdown.html?batch=${batchNum}&cp=${cpNum}`;
+            const finishes = ArenaStore.load().finishes.filter(f => (f.zone === zone || f.zone === 'global') && f.team === team && f.batch === batch);
+            const byId = Object.fromEntries(finishes.map(f => [String(f.rfid), f]));
+
+            const doneCount = roster.filter(p => byId[p.playerId]).length;
+            $('cardMeta').textContent = `${doneCount}/10 SELESAI`;
+
+            $('playerRows').innerHTML = roster.map(p => {
+                const f = byId[p.playerId];
+                const isFail = f && f.status === 'FAILED';
+                const isDone = f && f.status !== 'FAILED';
+                const rowCls = isFail ? 'fail' : (isDone ? 'done' : '');
+                const timeText = f ? (isFail ? 'FAIL' : fmtSec(f.elapsedMs)) : '--:--';
+                return `
+                    <div class="row ${rowCls}">
+                        <span class="mono pid">#${p.playerId}</span>
+                        <span class="pname">${p.playerName}</span>
+                        <span class="mono time">${timeText}</span>
+                        <button type="button" class="btn-fin ${isDone ? 'is-done' : ''}" data-fin="${p.playerId}" data-name="${p.playerName}">
+                            ${isDone ? 'DONE' : 'FINISHED'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
         }
 
-        function renderLog() {
-            const items = ArenaStore.load().finishes.slice().reverse().slice(0, 40);
-            $('logBody').innerHTML = items.map(f =>
-                `<tr><td>${f.zone}</td><td>${f.team}</td><td>${f.batch}</td><td>${f.rfid}</td><td>${f.playerName}</td><td>${(f.elapsedMs / 1000).toFixed(1)}s</td><td>${f.status}${f.forcedByAdmin ? ' [ADMIN]' : ''}</td></tr>`
-            ).join('');
-        }
+        document.addEventListener('click', async e => {
+            const tBtn = e.target.closest('[data-team]');
+            if (tBtn) { team = tBtn.dataset.team; render(); return; }
+            const bBtn = e.target.closest('[data-batch]');
+            if (bBtn) { batch = bBtn.dataset.batch; render(); return; }
+            const cBtn = e.target.closest('[data-cp]');
+            if (cBtn) { cp = Number(cBtn.dataset.cp); render(); return; }
 
-        $('zone').innerHTML = ArenaStore.ZONES.map(z => `<option value="${z.id}">${z.label}</option>`).join('');
-        $('team').innerHTML = ArenaStore.TEAMS.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
-        $('zone').addEventListener('change', populateSlots);
-        $('team').addEventListener('change', populateSlots);
-        $('batch').addEventListener('change', populateSlots);
-
-        $('startCompBtn').addEventListener('click', async () => {
-            if (!guardPasscode()) return;
-            const zone = $('zone').value, team = $('team').value, batch = $('batch').value;
-            ArenaStore.startRun(zone, team, batch);
-            await callApi('startCompetition', { session: batch === 'B' ? 'S2' : 'S1', checkpoint: ZONE_TO_CP[zone] });
-            alert('Run dimulai.');
+            const finBtn = e.target.closest('[data-fin]');
+            if (finBtn) {
+                const zone = CP_TO_ZONE[cp];
+                const pid = finBtn.dataset.fin;
+                const pname = finBtn.dataset.name;
+                ArenaStore.recordFinish({ zone, team, batch, rfid: pid, playerName: pname, status: 'DONE', forcedByAdmin: true });
+                await pushForceApi(pid, pname, 'DONE');
+                render();
+            }
         });
 
-        $('stopCompBtn').addEventListener('click', async () => {
-            if (!guardPasscode()) return;
-            const zone = $('zone').value, team = $('team').value, batch = $('batch').value;
-            ArenaStore.finishRun(zone, team, batch);
-            await callApi('stopCompetition', { session: batch === 'B' ? 'S2' : 'S1', checkpoint: ZONE_TO_CP[zone] });
-            alert('Run dihentikan.');
+        $('resetBtn').addEventListener('click', () => {
+            if (!confirm(`Reset data ${team.toUpperCase()} Tim ${batch} di CP${cp}?`)) return;
+            ArenaStore.resetRun(CP_TO_ZONE[cp], team, batch);
+            render();
         });
 
-        $('resetRunBtn').addEventListener('click', () => {
-            if (!guardPasscode()) return;
-            if (!confirm('Reset run & finish kombinasi ini?')) return;
-            ArenaStore.resetRun($('zone').value, $('team').value, $('batch').value);
-            renderLog();
-        });
-
-        $('forceForm').addEventListener('submit', async e => {
-            e.preventDefault();
-            if (!guardPasscode()) return;
-            const zone = $('zone').value, team = $('team').value, batch = $('batch').value;
-            const slotId = $('slotSelect').value;
-            const rfid = ($('rfid').value.trim() || slotId).toUpperCase();
-            const anonName = ArenaStore.resolveAnonLabel(team, batch, rfid, '');
-            const status = $('status').value;
-
-            const res = ArenaStore.recordFinish({ zone, team, batch, rfid, playerName: anonName, status, forcedByAdmin: true });
-            await callApi('forceFinishPlayer', {
-                session: batch === 'B' ? 'S2' : 'S1',
-                checkpoint: ZONE_TO_CP[zone],
-                team, rfidId: rfid, playerName: anonName, status
-            });
-            $('rfid').value = '';
-            renderLog();
-            if (res.ok) alert(`Force finish tersimpan: ${anonName}`);
-        });
-
-        window.addEventListener('arena:updated', renderLog);
-        populateSlots();
-        renderLog();
+        window.addEventListener('arena:updated', render);
+        render();
     </script>
 </body>
 

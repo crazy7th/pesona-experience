@@ -4,7 +4,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Operator Start · NITI Warrior</title>
+    <title>Game Start · NITI Warrior</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"
+        rel="stylesheet">
     <style>
         *,
         *::before,
@@ -14,132 +19,254 @@
 
         body {
             margin: 0;
-            background: #140603;
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 0%, #2b0f08 0%, #140603 68%);
             color: #fff3e4;
-            font-family: system-ui, sans-serif;
-            padding: 24px
+            font-family: "Plus Jakarta Sans", sans-serif;
+            padding: 18px;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
         }
 
         .wrap {
-            max-width: 780px;
+            max-width: 1220px;
             margin: 0 auto;
             display: grid;
-            gap: 16px
+            gap: 16px;
         }
 
-        .row {
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 18px;
+            border-radius: 18px;
+            background: rgba(31, 9, 4, .88);
+            border: 1px solid rgba(255, 190, 118, .25);
+        }
+
+        .nav-links {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            align-items: center
         }
 
-        button {
-            padding: 10px 14px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 190, 118, .35);
-            background: #260c05;
-            color: #fff3e4;
-            cursor: pointer;
-            font-weight: 700
+        .nav-links a {
+            text-decoration: none;
+            color: #ffbe76;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 190, 118, .3);
         }
 
-        button.active {
-            background: #ffbe76;
-            color: #1b0803;
-            border-color: #fff1df
-        }
-
-        .card {
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 190, 118, .28);
-            background: #1f0904;
+        .grid-teams {
             display: grid;
-            gap: 12px
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-teams {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 560px) {
+            .grid-teams {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .team-card {
+            border-radius: 22px;
+            padding: 18px;
+            background: linear-gradient(165deg, rgba(38, 12, 5, .96), rgba(18, 5, 2, .98));
+            border: 1.5px solid color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, .12));
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+            display: grid;
+            gap: 14px;
+        }
+
+        .team-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .team-title {
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--accent);
+            letter-spacing: .06em;
+        }
+
+        .slot-meta {
+            font-size: 11px;
+            color: rgba(255, 243, 228, .65);
         }
 
         .start-btn {
-            padding: 18px;
-            font-size: 18px;
-            background: linear-gradient(110deg, #d97838, #ffe4c2);
-            color: #1b0803
-        }
-
-        .status {
-            font-family: ui-monospace, monospace;
+            width: 100%;
+            padding: 14px 14px;
+            border-radius: 14px;
+            border: 1px solid color-mix(in srgb, var(--accent) 65%, #fff);
+            background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 85%, #111), color-mix(in srgb, var(--accent) 42%, #1b0703));
+            color: #ffffff;
+            font-family: "Orbitron", sans-serif;
             font-size: 13px;
-            color: #ffbe76
+            font-weight: 800;
+            letter-spacing: .08em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform .12s ease, filter .15s ease;
         }
 
-        .slots {
-            font-family: ui-monospace, monospace;
-            font-size: 12px;
-            color: #d6c3ae
+        .start-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .start-btn:active {
+            transform: scale(.98);
+        }
+
+        .start-btn.is-running {
+            background: linear-gradient(135deg, #059669, #064e3b);
+            border-color: #6ee7b7;
+        }
+
+        .start-btn.is-finished {
+            background: rgba(255, 255, 255, .08);
+            border-color: rgba(255, 255, 255, .22);
+            color: #cbd5e1;
+        }
+
+        .btn-sub {
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            opacity: .92;
+        }
+
+        .foot-note {
+            font-size: 11px;
+            color: rgba(255, 243, 228, .58);
+            text-align: center;
         }
     </style>
 </head>
 
 <body>
     <div class="wrap">
-        <h1>#1 Operator Start Time</h1>
-        <div class="card">
-            <div><strong>Zona</strong>
-                <div class="row" id="zoneSwitch"></div>
+        <header class="topbar">
+            <div>
+                <div class="mono text-[11px]" style="color:#ffbe76;font-size:11px;">GLOBAL START · BERLAKU SEMUA ZONA
+                </div>
+                <h1 class="display" style="margin:2px 0 0;font-size:20px;font-weight:900;">OPERATOR START KELOMPOK</h1>
             </div>
-            <div><strong>Tim</strong>
-                <div class="row" id="teamSwitch"></div>
+            <div class="nav-links">
+                <a href="scanner.html">Scanner Zona</a>
+                <a href="control.html">Control Kelompok</a>
+                <a href="../showdown.html">Showdown TV</a>
             </div>
-            <div><strong>Batch</strong>
-                <div class="row" id="batchSwitch"></div>
-            </div>
-            <div class="slots" id="slotRangeInfo"></div>
-        </div>
-        <div class="card">
-            <div class="status" id="runInfo">IDLE</div>
-            <div class="row">
-                <button class="start-btn" id="startBtn">▶ START RUN</button>
-                <button id="finishBtn">⏹ END RUN</button>
-                <a href="scanner.html" id="toScanLink" style="margin-left:auto;color:#ffbe76;">Buka Scanner Zona →</a>
-                <a href="../showdown.html" id="toShowdownLink" style="color:#ffbe76;">Showdown →</a>
-            </div>
-        </div>
+        </header>
+
+        <main class="grid-teams" id="teamCards"></main>
+
+        <p class="foot-note">
+            Klik <strong>Start Tim A</strong> atau <strong>Start Tim B</strong> untuk memulai waktu global kelompok
+            (otomatis aktif di Zona Power, Trust, dan Respect).
+        </p>
     </div>
+
     <script src="../shared/arena-store.js"></script>
     <script>
-        const $ = id => document.getElementById(id);
-        let ctx = ArenaStore.getContextFromQuery();
+        const GLOBAL_ZONE = 'global';
+        const ZONES_ALL = ['power', 'trust', 'respect'];
 
-        function renderSwitchers() {
-            ArenaStore.setContextQuery(ctx);
-            $('zoneSwitch').innerHTML = ArenaStore.ZONES.map(z =>
-                `<button class="${ctx.zone === z.id ? 'active' : ''}" data-z="${z.id}">${z.label}</button>`).join('');
-            $('teamSwitch').innerHTML = ArenaStore.TEAMS.map(t =>
-                `<button class="${ctx.team === t.id ? 'active' : ''}" data-t="${t.id}">${t.label}</button>`).join('');
-            $('batchSwitch').innerHTML = ['A', 'B'].map(b =>
-                `<button class="${ctx.batch === b ? 'active' : ''}" data-b="${b}">Batch ${b} (${b === 'A' ? 'S1' : 'S2'})</button>`).join('');
+        const CARDS = [
+            { id: 'tiger', label: 'MACAN', accent: '#ef4444' },
+            { id: 'leopard', label: 'HARIMAU', accent: '#f59e0b' },
+            { id: 'cobra', label: 'ULAR', accent: '#3b82f6' },
+            { id: 'crocodile', label: 'BUAYA', accent: '#10b981' }
+        ];
 
-            const first = ArenaStore.slotNumber(ctx.team, ctx.batch, 1);
-            const last = ArenaStore.slotNumber(ctx.team, ctx.batch, 10);
-            const teamMeta = ArenaStore.TEAMS.find(t => t.id === ctx.team);
-            $('slotRangeInfo').textContent = `Slot Anonim: ${teamMeta.prefix}-${ctx.batch} ${first}–${last}`;
-
-            const run = ArenaStore.getRun(ctx.zone, ctx.team, ctx.batch);
-            $('runInfo').textContent = `STATUS: ${run.status} | RUN_ID: ${run.runId || '-'} | STARTED: ${run.startedAt ? new Date(run.startedAt).toLocaleTimeString() : '-'}`;
-
-            const cp = ctx.zone === 'trust' ? 'CP2' : ctx.zone === 'respect' ? 'CP3' : 'CP1';
-            $('toScanLink').href = `scanner.html?cp=${cp}&batch=${ctx.batch}&team=${ctx.team}`;
-            $('toShowdownLink').href = `../showdown.html?batch=${ctx.batch === 'B' ? 2 : 1}&cp=${cp.slice(2)}`;
+        function formatClock(startedAt) {
+            if (!startedAt) return 'READY';
+            const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
         }
 
-        document.addEventListener('click', e => {
-            if (e.target.dataset.z) { ctx.zone = e.target.dataset.z; renderSwitchers(); }
-            if (e.target.dataset.t) { ctx.team = e.target.dataset.t; renderSwitchers(); }
-            if (e.target.dataset.b) { ctx.batch = e.target.dataset.b; renderSwitchers(); }
+        function startGlobalBatch(teamId, batch) {
+            ArenaStore.startRun(GLOBAL_ZONE, teamId, batch);
+            ZONES_ALL.forEach(z => ArenaStore.startRun(z, teamId, batch));
+            renderCards();
+        }
+
+        function getBatchState(teamId, batch) {
+            const g = ArenaStore.getRun(GLOBAL_ZONE, teamId, batch);
+            if (g.status === 'RUNNING' || g.status === 'FINISHED') return g;
+            for (const z of ZONES_ALL) {
+                const zr = ArenaStore.getRun(z, teamId, batch);
+                if (zr.status === 'RUNNING' || zr.status === 'FINISHED') return zr;
+            }
+            return g;
+        }
+
+        function renderCards() {
+            const host = document.getElementById('teamCards');
+            host.innerHTML = CARDS.map(c => {
+                const runA = getBatchState(c.id, 'A');
+                const runB = getBatchState(c.id, 'B');
+                const aRange = `${ArenaStore.slotNumber(c.id, 'A', 1)}–${ArenaStore.slotNumber(c.id, 'A', 10)}`;
+                const bRange = `${ArenaStore.slotNumber(c.id, 'B', 1)}–${ArenaStore.slotNumber(c.id, 'B', 10)}`;
+
+                const clsA = runA.status === 'RUNNING' ? 'is-running' : (runA.status === 'FINISHED' ? 'is-finished' : '');
+                const clsB = runB.status === 'RUNNING' ? 'is-running' : (runB.status === 'FINISHED' ? 'is-finished' : '');
+                const subA = runA.status === 'RUNNING' ? `LIVE ${formatClock(runA.startedAt)}` : (runA.status === 'FINISHED' ? 'SELESAI' : 'START'); const subB = runB.status === 'RUNNING' ? `LIVE ${formatClock(runB.startedAt)}` : (runB.status === 'FINISHED' ? 'SELESAI' : 'START');
+
+                return `
+          <article class="team-card" style="--accent:${c.accent}">
+            <div class="team-head">
+              <span class="display team-title">${c.label}</span>
+              <span class="mono slot-meta">A:${aRange} · B:${bRange}</span>
+            </div>
+            <button type="button" class="start-btn ${clsA}" data-start="${c.id}:A">
+              <span>START TIM A</span>
+              <span class="btn-sub">${subA}</span>
+            </button>
+            <button type="button" class="start-btn ${clsB}" data-start="${c.id}:B">
+              <span>START TIM B</span>
+              <span class="btn-sub">${subB}</span>
+            </button>
+          </article>
+        `;
+            }).join('');
+        }
+
+        document.getElementById('teamCards').addEventListener('click', e => {
+            const btn = e.target.closest('[data-start]');
+            if (!btn) return;
+            const [teamId, batch] = btn.dataset.start.split(':');
+            startGlobalBatch(teamId, batch);
         });
-        $('startBtn').onclick = () => { ArenaStore.startRun(ctx.zone, ctx.team, ctx.batch); renderSwitchers(); };
-        $('finishBtn').onclick = () => { ArenaStore.finishRun(ctx.zone, ctx.team, ctx.batch); renderSwitchers(); };
-        renderSwitchers();
+
+        window.addEventListener('arena:updated', renderCards);
+        setInterval(renderCards, 1000);
+        renderCards();
     </script>
 </body>
 
