@@ -21,7 +21,9 @@
             --ink: #0f172a;
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
         }
 
@@ -33,6 +35,15 @@
             color: var(--ink);
             font-family: "Plus Jakarta Sans", sans-serif;
             overflow-x: hidden;
+        }
+
+        html,
+        body,
+        * {
+            cursor: none !important;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
         }
 
         body::before {
@@ -134,7 +145,13 @@
             border-radius: 18px;
             background: #f8fafc;
             border: 1px solid rgba(15, 23, 42, 0.08);
-            transition: transform .22s ease, box-shadow .22s ease;
+            transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+        }
+
+        .order-slot.called {
+            border-color: var(--accent, #0f172a);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #0f172a) 28%, transparent);
+            transform: translateX(4px);
         }
 
         .order-slot.filled {
@@ -239,10 +256,13 @@
         const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
         const SPIN_DURATION_MS = 5000;
 
-        // Konfigurasi statis urutan tim untuk setiap tekanan ENTER
-        // ENTER ke-1: Macan, ENTER ke-2: Buaya, ENTER ke-3: Ular
-        // Tim terakhir (Harimau) otomatis mendapat nomor yang tersisa
-        const SPIN_ORDER = ['macan', 'buaya', 'ular'];
+        // Mapping tombol 1-4 ke tim (bisa diganti sesuai kebutuhan)
+        const KEY_TO_TEAM = {
+            '1': 'macan',
+            '2': 'buaya',
+            '3': 'ular',
+            '4': 'harimau'
+        };
 
         const TEAMS = [
             { key: 'macan', label: 'Macan', tag: 'MERAH', code: 'M', accent: '#dc2626' },
@@ -254,6 +274,7 @@
         const SEGMENT_CENTER = { 1: 45, 2: 135, 3: 225, 4: 315 };
 
         let drawMap = {};
+        let calledTeam = 'macan'; // default panggilan awal saat buka halaman
         let currentRotation = 0;
         let isSpinning = false;
         let hubTicker = null;
@@ -310,16 +331,7 @@
             el.textContent = msg;
             el.classList.add('show');
             clearTimeout(showToast.t);
-            showToast.t = setTimeout(() => el.classList.remove('show'), 2400);
-        }
-
-        function readLocalDraw() {
-            try {
-                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-                return raw && typeof raw === 'object' ? raw : {};
-            } catch (_) {
-                return {};
-            }
+            showToast.t = setTimeout(() => el.classList.remove('show'), 2200);
         }
 
         function writeLocalDraw(map) {
@@ -346,10 +358,6 @@
             return new Set(Object.values(drawMap).map(n => Number(n)).filter(Boolean));
         }
 
-        function getNextTeamKey() {
-            return SPIN_ORDER.find(key => !drawMap[key]) || null;
-        }
-
         function updateWheelDisabledSegments() {
             const used = getUsedNumbers();
             for (let n = 1; n <= 4; n++) {
@@ -365,20 +373,6 @@
             }
         }
 
-        function resetWheelVisual() {
-            clearTimeout(hubTicker);
-            currentRotation = 0;
-            const svg = document.getElementById('wheelSvg');
-            if (svg) {
-                svg.style.transition = 'none';
-                svg.style.transform = 'rotate(0deg)';
-                requestAnimationFrame(() => {
-                    svg.style.transition = `transform ${SPIN_DURATION_MS / 1000}s cubic-bezier(0.12, 0.85, 0.18, 1)`;
-                });
-            }
-            document.getElementById('hubValue').textContent = '—';
-        }
-
         function renderSlots() {
             const el = document.getElementById('orderSlots');
             const byOrder = {};
@@ -389,16 +383,20 @@
             el.innerHTML = [1, 2, 3, 4].map(slot => {
                 const teamKey = byOrder[slot];
                 const meta = TEAMS.find(t => t.key === teamKey);
+                const isCalled = !meta && calledTeam && !drawMap[calledTeam] && slot === (Object.keys(drawMap).length + 1);
+                const calledMeta = TEAMS.find(t => t.key === calledTeam);
+
                 return `
-                    <div class="order-slot ${meta ? 'filled' : ''}" style="${meta ? `--accent:${meta.accent}` : ''}">
+                    <div class="order-slot ${meta ? 'filled' : ''} ${isCalled ? 'called' : ''}"
+                         style="--accent:${meta ? meta.accent : (isCalled && calledMeta ? calledMeta.accent : '#0f172a')}">
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="slot-rank">#${slot}</span>
                             <div class="min-w-0">
-                                <div class="display text-sm sm:text-base font-extrabold ${meta ? 'text-slate-900' : 'text-slate-400'} truncate">
-                                    ${meta ? meta.label : 'Open Slot'}
+                                <div class="display text-sm sm:text-base font-extrabold ${meta ? 'text-slate-900' : (isCalled ? 'text-slate-800' : 'text-slate-400')} truncate">
+                                    ${meta ? meta.label : (isCalled ? `${calledMeta.label} (READY)` : 'Open Slot')}
                                 </div>
                                 <div class="mono text-[10px] tracking-[.14em] ${meta ? 'text-slate-500' : 'text-slate-300'}">
-                                    ${meta ? meta.tag : 'PENDING'}
+                                    ${meta ? meta.tag : (isCalled ? 'ENTER TO SPIN' : 'PENDING')}
                                 </div>
                             </div>
                         </div>
@@ -446,13 +444,22 @@
             });
         }
 
+        function callTeam(teamKey) {
+            if (isSpinning) return;
+            if (drawMap[teamKey]) return;
+            const remaining = TEAMS.filter(t => !drawMap[t.key]);
+            if (remaining.length <= 1) return;
+            calledTeam = teamKey;
+            renderSlots();
+        }
+
         async function handleSpin() {
             if (isSpinning) return;
 
             const remainingTeams = TEAMS.filter(t => !drawMap[t.key]);
             if (remainingTeams.length <= 1) return;
 
-            const spinningTeam = getNextTeamKey();
+            const spinningTeam = calledTeam && !drawMap[calledTeam] ? calledTeam : null;
             if (!spinningTeam) return;
 
             const used = getUsedNumbers();
@@ -479,7 +486,7 @@
 
             drawMap[spinningTeam] = pickedNumber;
 
-            // Jika tersisa 1 tim (Harimau) dan 1 nomor, otomatis assign
+            // Jika tersisa 1 tim (mis. Harimau) dan 1 nomor, otomatis assign
             const leftTeams = TEAMS.filter(t => !drawMap[t.key]);
             const leftNums = [1, 2, 3, 4].filter(n => !getUsedNumbers().has(n));
             if (leftTeams.length === 1 && leftNums.length === 1) {
@@ -488,6 +495,10 @@
                     : leftTeams[0].key;
                 drawMap[autoKey] = leftNums[0];
             }
+
+            // Pilih otomatis tim berikutnya yang belum dapat nomor
+            const nextOpen = TEAMS.find(t => !drawMap[t.key]);
+            calledTeam = nextOpen ? nextOpen.key : null;
 
             writeLocalDraw(drawMap);
             isSpinning = false;
@@ -499,46 +510,31 @@
             }
         }
 
-        function renderCurrentState() {
-            const vals = Object.values(drawMap);
-            document.getElementById('hubValue').textContent = vals.length ? `#${vals[vals.length - 1]}` : '—';
-            updateWheelDisabledSegments();
-            renderSlots();
-        }
-
-        async function syncSnapshot() {
-            drawMap = readLocalDraw();
-            renderCurrentState();
-
-            if (!API_URL) return;
-            try {
-                const snap = await api('getSnapshot');
-                if (snap && Array.isArray(snap.drawOrder)) {
-                    const next = {};
-                    snap.drawOrder.forEach(row => {
-                        const teamKey = String(row.team || '').toLowerCase();
-                        const order = Number(row.turn_order ?? row.turnOrder);
-                        if (teamKey && order) next[teamKey] = order;
-                    });
-                    drawMap = next;
-                    if (!Object.keys(next).length) {
-                        resetWheelVisual();
-                    }
-                    writeLocalDraw(drawMap);
-                    renderCurrentState();
-                }
-            } catch (_) { }
-        }
-
-        // Jalankan roulette dengan tombol ENTER
+        // Kontrol keyboard: 1-4 panggil tim, Enter/Space spin
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.repeat) {
+            if (e.repeat) return;
+
+            if (KEY_TO_TEAM[e.key]) {
+                e.preventDefault();
+                callTeam(KEY_TO_TEAM[e.key]);
+                return;
+            }
+
+            if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 handleSpin();
             }
         });
 
-        syncSnapshot();
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        }, { capture: true });
+        document.addEventListener('dragstart', (e) => e.preventDefault());
+
+        // Mulai dari state kosong (absolute source)
+        drawMap = {};
+        updateWheelDisabledSegments();
+        renderSlots();
     </script>
 </body>
 
