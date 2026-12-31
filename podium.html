@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f4f6fb">
+    <title>NITI Warrior · Final Podium</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            color-scheme: light;
+            --bg-base: #f4f6fb;
+            --bg-grad:
+                radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.08), transparent 40%),
+                radial-gradient(circle at 88% 12%, rgba(239, 68, 68, 0.08), transparent 42%),
+                radial-gradient(circle at 18% 92%, rgba(5, 150, 105, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 90%, rgba(217, 119, 6, 0.09), transparent 42%),
+                linear-gradient(160deg, #ffffff 0%, #f1f5f9 58%, #e8eef7 100%);
+            --ink: #0f172a;
+            --muted: #64748b;
+            --panel-bg: rgba(255, 255, 255, 0.95);
+            --panel-border: rgba(15, 23, 42, 0.08);
+            --panel-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.18);
+            --podium-bg: linear-gradient(180deg, #f8fafc 0%, #edf2f7 78%, #e2e8f0 100%);
+            --podium-shadow: rgba(15, 23, 42, 0.22);
+            --block-top: #ffffff;
+            --block-edge: #cbd5e1;
+            --row-bg: #f8fafc;
+            --row-border: rgba(15, 23, 42, 0.07);
+            --pill-bg: #ffffff;
+            --pill-border: #e2e8f0;
+            --pill-ink: #475569;
+            --pill-active-bg: #0f172a;
+            --pill-active-ink: #ffffff;
+            --input-bg: #f8fafc;
+            --input-focus: #ffffff;
+            --banner-bg: #fffbeb;
+            --banner-border: #fde68a;
+            --banner-ink: #92400e;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --bg-base: #070b14;
+            --bg-grad:
+                radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 42%),
+                radial-gradient(circle at 88% 12%, rgba(239, 68, 68, 0.15), transparent 44%),
+                radial-gradient(circle at 18% 92%, rgba(16, 185, 129, 0.13), transparent 42%),
+                radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.14), transparent 44%),
+                linear-gradient(165deg, #0b1020 0%, #070b14 60%, #050811 100%);
+            --ink: #f1f5f9;
+            --muted: #94a3b8;
+            --panel-bg: rgba(15, 23, 42, 0.88);
+            --panel-border: rgba(148, 163, 184, 0.16);
+            --panel-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.72);
+            --podium-bg: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.92) 82%, rgba(2, 6, 23, 0.98) 100%);
+            --podium-shadow: rgba(0, 0, 0, 0.65);
+            --block-top: #1e293b;
+            --block-edge: #0f172a;
+            --row-bg: rgba(30, 41, 59, 0.62);
+            --row-border: rgba(148, 163, 184, 0.14);
+            --pill-bg: rgba(30, 41, 59, 0.75);
+            --pill-border: rgba(148, 163, 184, 0.24);
+            --pill-ink: #cbd5e1;
+            --pill-active-bg: #f8fafc;
+            --pill-active-ink: #0f172a;
+            --input-bg: rgba(30, 41, 59, 0.75);
+            --input-focus: rgba(15, 23, 42, 0.95);
+            --banner-bg: rgba(245, 158, 11, 0.14);
+            --banner-border: rgba(251, 191, 36, 0.35);
+            --banner-ink: #fcd34d;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg-base);
+            color: var(--ink);
+            font-family: "Plus Jakarta Sans", sans-serif;
+            overflow-x: hidden;
+            transition: background-color .2s ease, color .2s ease;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: var(--bg-grad);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .surface-panel {
+            position: relative;
+            z-index: 2;
+            border-radius: 24px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            box-shadow: var(--panel-shadow);
+            backdrop-filter: blur(10px);
+        }
+
+        .podium-arena {
+            position: relative;
+            perspective: 1100px;
+            border-radius: 22px;
+            padding: 36px 20px 26px;
+            background: var(--podium-bg);
+            overflow: hidden;
+        }
+
+        .podium-arena::after {
+            content: "";
+            position: absolute;
+            left: 20px;
+            right: 20px;
+            bottom: 22px;
+            height: 14px;
+            border-radius: 999px;
+            background: radial-gradient(ellipse at center, var(--podium-shadow) 0%, transparent 75%);
+            pointer-events: none;
+        }
+
+        .podium-stage {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            align-items: end;
+            gap: 14px;
+            min-height: 300px;
+        }
+
+        .podium-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        .podium-block {
+            position: relative;
+            width: 100%;
+            min-height: 116px;
+            border-radius: 18px 18px 4px 4px;
+            padding: 16px 12px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            overflow: hidden;
+            background: linear-gradient(180deg, var(--block-top) 0%, color-mix(in srgb, var(--accent) 13%, var(--block-top)) 100%);
+            border-top: 4px solid var(--accent);
+            border-left: 1px solid rgba(255, 255, 255, 0.25);
+            border-right: 7px solid color-mix(in srgb, var(--accent) 36%, var(--block-edge));
+            transition: height .7s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        .podium-block::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 34%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent);
+            pointer-events: none;
+        }
+
+        .podium-col.is-leader .podium-block {
+            background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--block-top)) 0%, color-mix(in srgb, var(--accent) 10%, var(--block-top)) 100%);
+            border-right-color: color-mix(in srgb, var(--accent) 55%, #b45309);
+        }
+
+        .podium-col.is-overtake .podium-block {
+            animation: overtakeLift 1.1s ease;
+        }
+
+        @keyframes overtakeLift {
+            0% {
+                transform: translateY(0) scale(1);
+            }
+
+            45% {
+                transform: translateY(-10px) scale(1.025);
+            }
+
+            100% {
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .overtake-banner {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--banner-bg);
+            border: 1px solid var(--banner-border);
+            color: var(--banner-ink);
+        }
+
+        .overtake-banner.show {
+            display: inline-flex;
+        }
+
+        .filter-pill {
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--pill-border);
+            background: var(--pill-bg);
+            color: var(--pill-ink);
+            cursor: pointer;
+            transition: all .14s ease;
+        }
+
+        .filter-pill.active {
+            background: var(--pill-active-bg);
+            border-color: var(--pill-active-bg);
+            color: var(--pill-active-ink);
+        }
+
+        .log-row {
+            display: grid;
+            grid-template-columns: 88px 104px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 14px;
+            background: var(--row-bg);
+            border: 1px solid var(--row-border);
+        }
+
+        .btn-action {
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            padding: 8px 13px;
+            border-radius: 12px;
+            border: 1px solid var(--pill-border);
+            background: var(--pill-bg);
+            color: var(--ink);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-action.primary {
+            background: var(--pill-active-bg);
+            border-color: var(--pill-active-bg);
+            color: var(--pill-active-ink);
+        }
+
+        .btn-action.is-loading svg {
+            animation: spinSync .7s linear infinite;
+        }
+
+        @keyframes spinSync {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .podium-arena {
+                padding: 24px 10px 22px;
+            }
+
+            .podium-stage {
+                gap: 8px;
+                min-height: 260px;
+            }
+
+            .podium-block {
+                padding: 12px 6px 10px;
+                border-right-width: 5px;
+            }
+
+            .log-row {
+                grid-template-columns: 1fr auto;
+                gap: 6px 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 flex flex-col gap-5">
+
+        <!-- TOP: 3D PODIUM STANDINGS -->
+        <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:var(--muted)">Standings</div>
+                    <h2 class="display text-base sm:text-lg font-extrabold mt-0.5">Leaderboard</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div id="overtakeBanner" class="overtake-banner">
+                        <span class="display text-[10px] font-black tracking-[.12em]">OVERTAKE</span>
+                        <span id="overtakeText" class="mono text-xs font-medium"></span>
+                    </div>
+                    <button id="themeBtn" type="button" class="btn-action" aria-label="Toggle Light or Dark Mode">
+                        <span id="themeLabel">DARK</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="podium-arena">
+                <div id="podiumStage" class="podium-stage" aria-label="3D podium standings"></div>
+            </div>
+        </section>
+
+        <!-- BOTTOM: POINT LOGS + SYNC -->
+        <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                    <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:var(--muted)">Audit Trail
+                    </div>
+                    <h2 class="display text-base sm:text-lg font-extrabold mt-0.5">Point Logs</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Log type filter">
+                        <button type="button" class="filter-pill active" data-type="ALL">All</button>
+                        <button type="button" class="filter-pill" data-type="ZONE">Zone</button>
+                        <button type="button" class="filter-pill" data-type="BONUS">Bonus</button>
+                        <button type="button" class="filter-pill" data-type="PENALTY">Penalty</button>
+                    </div>
+                    <input id="logSearch" type="search" placeholder="Filter tim, zona, slot..."
+                        class="w-full sm:w-52 rounded-xl px-3.5 py-1.5 text-xs mono focus:outline-none"
+                        style="background:var(--input-bg);border:1px solid var(--pill-border);color:var(--ink)">
+                    <button id="syncBtn" type="button" class="btn-action primary">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                            <path d="M3 3v5h5" />
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                            <path d="M16 16h5v5" />
+                        </svg>
+                        <span>SYNC</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="pointLogsList" class="flex flex-col gap-2">
+                <div class="py-8 text-center text-xs mono" style="color:var(--muted)">Loading logs...</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = window.GAS_API_URL || window.RFID_API_URL || '/.netlify/functions/api';
+        const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
+        const POLL_MS = 10000;
+
+        const TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
+        const TEAM_META = {
+            macan: { name: 'MACAN', accent: '#ef4444' },
+            harimau: { name: 'HARIMAU', accent: '#d97706' },
+            ular: { name: 'ULAR', accent: '#2563eb' },
+            buaya: { name: 'BUAYA', accent: '#059669' }
+        };
+
+        let standings = [];
+        let logs = [];
+        let previousRanks = {};
+        let overtakes = [];
+        let activeType = 'ALL';
+        let searchQuery = '';
+        let isSyncing = false;
+
+        function applyTheme(mode) {
+            const next = mode === 'dark' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', next === 'dark' ? '#070b14' : '#f4f6fb');
+            document.getElementById('themeLabel').textContent = next === 'dark' ? 'LIGHT' : 'DARK';
+            try { localStorage.setItem(THEME_KEY, next); } catch (_) { }
+        }
+
+        function normalizeTeam(raw) {
+            const k = String(raw || '').trim().toLowerCase();
+            if (['macan', 'tiger', 'merah'].includes(k)) return 'macan';
+            if (['harimau', 'leopard', 'kuning'].includes(k)) return 'harimau';
+            if (['ular', 'cobra', 'biru'].includes(k)) return 'ular';
+            if (['buaya', 'crocodile', 'hijau'].includes(k)) return 'buaya';
+            return '';
+        }
+
+        function formatSlotLabel(entry) {
+            const lbl = String(entry.slot_label || '').trim();
+            if (lbl && !/^player-\d+$/i.test(lbl)) return lbl;
+            const t = normalizeTeam(entry.team);
+            const sq = String(entry.squad || '').trim().toUpperCase();
+            const m = String(entry.slot_key || '').match(/_P0?(\d+)$/i);
+            return [t ? TEAM_META[t].name : '', sq && m ? `${sq}-${Number(m[1])}` : sq].filter(Boolean).join(' ') || 'Slot';
+        }
+
+        function buildLogsFromSnapshot(snap) {
+            const out = [];
+            const zoneLogs = Array.isArray(snap && snap.zoneLogs) ? snap.zoneLogs : [];
+            const penalties = Array.isArray(snap && snap.penalties) ? snap.penalties : [];
+            const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
+
+            zoneLogs.forEach((row, idx) => {
+                const team = normalizeTeam(row.team);
+                const uid = String(row.rfid_uid || '').trim();
+                const status = String(row.status || '').trim().toUpperCase();
+                if (!team || (!uid && status === 'PENDING')) return;
+
+                const basePts = Number(row.base_pts) || 0;
+                const bonusPts = Number(row.bonus_pts) || 0;
+                const zone = String(row.zone || '').trim().toUpperCase();
+                const squad = String(row.squad || '').trim().toUpperCase();
+                const label = formatSlotLabel(row);
+
+                if (basePts !== 0 || status === 'TIMEOUT') {
+                    out.push({
+                        id: row.slot_key || `z-${idx}`,
+                        type: 'ZONE',
+                        meta: `${squad || '-'} · ${zone || '-'}`,
+                        team,
+                        title: label,
+                        note: status || 'CLEAR',
+                        points: basePts
+                    });
+                }
+                if (bonusPts !== 0) {
+                    out.push({
+                        id: `${row.slot_key || `z-${idx}`}-bonus`,
+                        type: 'BONUS',
+                        meta: `${squad || '-'} · ${zone || '-'}`,
+                        team,
+                        title: `${label} Cutoff Bonus`,
+                        note: 'Speed Cutoff',
+                        points: bonusPts
+                    });
+                }
+            });
+
+            penalties.forEach((p, idx) => {
+                const team = normalizeTeam(p.team);
+                if (!team) return;
+                out.push({
+                    id: p.unique_key || `pen-${idx}`,
+                    type: 'PENALTY',
+                    meta: `${String(p.squad || '-').toUpperCase()} · ${String(p.zone || '-').toUpperCase()}`,
+                    team,
+                    title: String(p.reason || 'Zone timeout penalty'),
+                    note: String(p.run_id || ''),
+                    points: Number(p.penalty_pts) || -100
+                });
+            });
+
+            summary.forEach((s, idx) => {
+                const team = normalizeTeam(s.team);
+                const winBonus = Number(s.avg_winner_bonus) || 0;
+                if (team && winBonus > 0) {
+                    out.push({
+                        id: `avg-win-${team}-${idx}`,
+                        type: 'BONUS',
+                        meta: 'AVG 20P',
+                        team,
+                        title: `${TEAM_META[team].name} Fastest Avg Bonus`,
+                        note: `Avg ${Number(s.avg_time_sec) || 0}s`,
+                        points: winBonus
+                    });
+                }
+            });
+
+            return out;
+        }
+
+        function computeStandings(snap, derivedLogs) {
+            const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
+            const map = {};
+            TEAM_ORDER.forEach(t => {
+                map[t] = { team: t, totalPoints: 0, zonePoints: 0, bonusPoints: 0, penaltyPoints: 0 };
+            });
+
+            summary.forEach(row => {
+                const t = normalizeTeam(row.team);
+                if (!map[t]) return;
+                const aPts = Number(row.squad_a_pts) || 0;
+                const bPts = Number(row.squad_b_pts) || 0;
+                const winBonus = Number(row.avg_winner_bonus) || 0;
+                map[t].penaltyPoints = Number(row.penalty_pts) || 0;
+                map[t].bonusPoints += winBonus;
+                map[t].totalPoints = Number(row.final_total) || (aPts + bPts + map[t].penaltyPoints);
+                map[t].zonePoints = Math.max(0, aPts + bPts);
+            });
+
+            derivedLogs.forEach(l => {
+                if (!map[l.team]) return;
+                if (l.type === 'BONUS' && !String(l.id).startsWith('avg-win-')) {
+                    map[l.team].bonusPoints += l.points;
+                }
+            });
+
+            return Object.values(map)
+                .sort((a, b) => b.totalPoints - a.totalPoints)
+                .map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
+        }
+
+        function detectOvertakes(nextStandings) {
+            const nextRanks = {};
+            const detected = [];
+            nextStandings.forEach(row => {
+                nextRanks[row.team] = row.rank;
+                const prev = previousRanks[row.team];
+                if (prev && row.rank < prev) {
+                    detected.push({ team: row.team, from: prev, to: row.rank });
+                }
+            });
+            previousRanks = nextRanks;
+            overtakes = detected;
+        }
+
+        function renderPodium() {
+            const stage = document.getElementById('podiumStage');
+            const banner = document.getElementById('overtakeBanner');
+            const bannerText = document.getElementById('overtakeText');
+
+            if (overtakes.length) {
+                bannerText.textContent = overtakes.map(o => `${TEAM_META[o.team].name} #${o.from}->#${o.to}`).join(' · ');
+                banner.classList.add('show');
+            } else {
+                banner.classList.remove('show');
+            }
+
+            const visualSlots = [1, 0, 2, 3].map(i => standings[i]).filter(Boolean);
+            const scores = standings.map(s => s.totalPoints);
+            const minScore = Math.min(0, ...scores);
+            const maxScore = Math.max(1, ...scores);
+            const span = Math.max(1, maxScore - minScore);
+            const rankMaxHeight = { 1: 245, 2: 198, 3: 162, 4: 138 };
+            const overtakenTeams = new Set(overtakes.map(o => o.team));
+
+            stage.innerHTML = visualSlots.map(row => {
+                const meta = TEAM_META[row.team];
+                const norm = (row.totalPoints - minScore) / span;
+                const heightPx = Math.max(116, Math.round((0.42 + 0.58 * norm) * (rankMaxHeight[row.rank] || 150)));
+                const isLeader = row.rank === 1;
+                const isOvertake = overtakenTeams.has(row.team);
+
+                return `
+                    <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
+                        <div class="display text-[11px] font-black tracking-widest" style="color:var(--muted)">
+                            ${isLeader ? '#1 LEADER' : `#${row.rank}`}
+                        </div>
+                        <div class="podium-block" style="height:${heightPx}px">
+                            <div class="text-center min-w-0 w-full">
+                                <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
+                                <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints} · P ${row.penaltyPoints}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
+                                <div class="mono text-[9px] tracking-[.16em] mt-1" style="color:var(--muted)">PTS</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderLogs() {
+            const listEl = document.getElementById('pointLogsList');
+            const q = searchQuery.toLowerCase();
+
+            const filtered = logs.filter(l => {
+                if (activeType !== 'ALL' && l.type !== activeType) return false;
+                if (!q) return true;
+                return (
+                    TEAM_META[l.team].name.toLowerCase().includes(q) ||
+                    l.meta.toLowerCase().includes(q) ||
+                    l.title.toLowerCase().includes(q) ||
+                    l.note.toLowerCase().includes(q)
+                );
+            });
+
+            if (!filtered.length) {
+                listEl.innerHTML = `<div class="py-8 text-center text-xs mono" style="color:var(--muted)">Belum ada log yang cocok.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(l => {
+                const meta = TEAM_META[l.team];
+                const sign = l.points > 0 ? '+' : '';
+                const badgeStyle = l.type === 'BONUS'
+                    ? 'background:rgba(245,158,11,.16);color:#d97706;border:1px solid rgba(245,158,11,.35)'
+                    : (l.type === 'PENALTY'
+                        ? 'background:rgba(239,68,68,.16);color:#ef4444;border:1px solid rgba(239,68,68,.35)'
+                        : 'background:var(--pill-bg);color:var(--pill-ink);border:1px solid var(--pill-border)');
+
+                return `
+                    <div class="log-row">
+                        <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center" style="${badgeStyle}">
+                            ${l.type}
+                        </span>
+                        <span class="mono text-xs truncate" style="color:var(--muted)">${l.meta}</span>
+                        <div class="min-w-0">
+                            <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
+                            <span class="text-sm font-semibold truncate">${l.title}</span>
+                        </div>
+                        <span class="display text-sm font-black tabular-nums ${l.points >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
+                            ${sign}${l.points} PTS
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function syncFromBackend(manual = false) {
+            if (isSyncing) return;
+            isSyncing = true;
+            const btn = document.getElementById('syncBtn');
+            if (btn) { btn.classList.add('is-loading'); btn.disabled = true; }
+
+            try {
+                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({ action: 'getSnapshot' })
+                });
+                const json = await res.json();
+                if (!res.ok || !json || !json.success || !json.data) throw new Error('Snapshot gagal');
+
+                logs = buildLogsFromSnapshot(json.data);
+                standings = computeStandings(json.data, logs);
+                detectOvertakes(standings);
+                renderPodium();
+                renderLogs();
+            } catch (_) {
+                if (!standings.length) {
+                    standings = TEAM_ORDER.map((team, idx) => ({
+                        team, totalPoints: 0, zonePoints: 0, bonusPoints: 0, penaltyPoints: 0, rank: idx + 1
+                    }));
+                    renderPodium();
+                }
+                if (manual) renderLogs();
+            } finally {
+                isSyncing = false;
+                if (btn) { btn.classList.remove('is-loading'); btn.disabled = false; }
+            }
+        }
+
+        document.getElementById('themeBtn').addEventListener('click', () => {
+            const cur = document.documentElement.getAttribute('data-theme');
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+
+        document.querySelectorAll('[data-type]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeType = btn.dataset.type;
+                document.querySelectorAll('[data-type]').forEach(b => b.classList.toggle('active', b === btn));
+                renderLogs();
+            });
+        });
+
+        document.getElementById('logSearch').addEventListener('input', e => {
+            searchQuery = e.target.value.trim();
+            renderLogs();
+        });
+
+        document.getElementById('syncBtn').addEventListener('click', () => syncFromBackend(true));
+
+        let savedTheme = 'light';
+        try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (_) { }
+        applyTheme(savedTheme);
+
+        syncFromBackend(false);
+        setInterval(() => { if (!document.hidden) syncFromBackend(false); }, POLL_MS);
+    </script>
+</body>
+
+</html>
