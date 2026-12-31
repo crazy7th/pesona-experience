@@ -132,7 +132,7 @@
             cursor: pointer;
             text-align: left;
             overflow: hidden;
-            transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+            transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .16s ease;
         }
 
         .team-chip::before {
@@ -161,10 +161,23 @@
             box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent), 0 14px 28px -16px var(--accent);
         }
 
+        /* Tim yang sudah dapat urutan tampil abu-abu seperti disabled */
         .team-chip.assigned {
-            opacity: 0.92;
-            cursor: default;
-            background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, #f8fafc), #f8fafc);
+            opacity: 0.6;
+            filter: grayscale(1);
+            cursor: not-allowed;
+            border-color: #cbd5e1;
+            background: #e2e8f0;
+            box-shadow: none;
+        }
+
+        .team-chip.assigned::before {
+            background: #94a3b8;
+        }
+
+        .team-chip.assigned .team-badge {
+            background: #64748b;
+            box-shadow: none;
         }
 
         .team-badge {
@@ -304,7 +317,7 @@
 
         #toast {
             position: fixed;
-            bottom: 20px;
+            bottom: 84px;
             left: 50%;
             transform: translateX(-50%) translateY(10px);
             z-index: 50;
@@ -324,12 +337,18 @@
             transform: translateX(-50%) translateY(0);
         }
 
-        .next-fab {
+        .bottom-fab-bar {
             position: fixed;
             left: 50%;
             bottom: clamp(16px, 2.4vh, 28px);
             transform: translateX(-50%);
             z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .next-fab {
             display: none;
             align-items: center;
             gap: 12px;
@@ -338,11 +357,12 @@
             border-radius: 999px;
             color: #1b0803;
             background: linear-gradient(110deg, #f2a65e, #ffe4c2 48%, #d97838);
-            box-shadow: 0 14px 42px rgba(0, 0, 0, .58), 0 0 32px rgba(217, 83, 30, .4);
+            box-shadow: 0 14px 42px rgba(0, 0, 0, .42), 0 0 32px rgba(217, 83, 30, .35);
             text-decoration: none;
             font: 900 clamp(12px, 1.25vw, 15px) "Orbitron";
             letter-spacing: .16em;
             transition: transform .2s ease, filter .2s ease;
+            white-space: nowrap;
         }
 
         .next-fab.visible {
@@ -350,8 +370,36 @@
         }
 
         .next-fab:hover {
-            transform: translateX(-50%) translateY(-2px);
+            transform: translateY(-2px);
             filter: brightness(1.07);
+        }
+
+        .reset-fab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 24px;
+            border: 1px solid rgba(225, 29, 72, 0.3);
+            border-radius: 999px;
+            color: #be123c;
+            background: rgba(255, 241, 242, 0.96);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, .18);
+            font: 900 clamp(12px, 1.2vw, 14px) "Orbitron";
+            letter-spacing: .14em;
+            cursor: pointer;
+            transition: transform .2s ease, background .2s ease, opacity .2s ease;
+            white-space: nowrap;
+        }
+
+        .reset-fab:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: #ffe4e6;
+        }
+
+        .reset-fab:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
     </style>
 </head>
@@ -359,36 +407,7 @@
 <body>
     <div id="toast" role="status"></div>
 
-    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-5">
-        <header class="hidden surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-[#8f2d0e] to-amber-500 shrink-0"></span>
-                <div>
-                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">NITI Warrior</div>
-                    <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Turn Order Roulette</h1>
-                </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <span id="drawProgress"
-                    class="mono text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                    0 / 4 Drawn
-                </span>
-                <button id="soundBtn" type="button"
-                    class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
-                    Sound: ON
-                </button>
-                <button id="refreshBtn" type="button"
-                    class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
-                    Sync
-                </button>
-                <button id="resetLocalBtn" type="button"
-                    class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">
-                    Reset
-                </button>
-            </div>
-        </header>
-
+    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-24 flex flex-col gap-5">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <section class="lg:col-span-7 surface-panel p-5 sm:p-6 flex flex-col gap-5">
                 <!-- STEP 1: PILIH TIM -->
@@ -477,10 +496,15 @@
         </div>
     </main>
 
-    <a id="nextFab" class="next-fab" href="showdown.html">
-        <span>GAME START</span>
-        <span>→</span>
-    </a>
+    <div class="bottom-fab-bar">
+        <a id="nextFab" class="next-fab" href="showdown.html">
+            <span>GAME START</span>
+            <span>→</span>
+        </a>
+        <button id="resetBtn" type="button" class="reset-fab">
+            <span>RESET</span>
+        </button>
+    </div>
 
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
@@ -572,7 +596,6 @@
             box.classList.remove('shake-nudge');
             void box.offsetWidth;
             box.classList.add('shake-nudge');
-            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
             setTimeout(() => box.classList.remove('shake-nudge'), 550);
             showToast('Pilih tim terlebih dahulu (Step 1)!');
         }
@@ -658,11 +681,11 @@
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="team-badge">${t.code}</span>
                             <div class="min-w-0">
-                                <div class="display text-xs sm:text-sm font-extrabold text-slate-900 truncate">${t.label}</div>
-                                <div class="mono text-[10px] tracking-[.14em] text-slate-500">${t.tag}</div>
+                                <div class="display text-xs sm:text-sm font-extrabold ${assigned ? 'text-slate-500' : 'text-slate-900'} truncate">${t.label}</div>
+                                <div class="mono text-[10px] tracking-[.14em] ${assigned ? 'text-slate-400' : 'text-slate-500'}">${t.tag}</div>
                             </div>
                         </div>
-                        <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg ${assigned ? 'bg-slate-900 text-white' : (isSelected ? 'bg-amber-600 text-white' : 'bg-white/90 text-slate-600 border border-slate-200')}">
+                        <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg ${assigned ? 'bg-slate-400 text-white' : (isSelected ? 'bg-amber-600 text-white' : 'bg-white/90 text-slate-600 border border-slate-200')}">
                             ${assigned ? `#${assigned}` : (isSelected ? 'DIPILIH' : 'PILIH')}
                         </span>
                     </button>
@@ -689,8 +712,6 @@
             });
 
             const count = Object.keys(drawMap).length;
-            document.getElementById('drawProgress').textContent = `${count} / 4 Drawn`;
-
             const nextFab = document.getElementById('nextFab');
             if (nextFab) {
                 nextFab.classList.toggle('visible', count === 4);
@@ -761,7 +782,6 @@
                     step2Pill.className = 'mono text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-600 text-white uppercase tracking-[.14em]';
                     step2Label.textContent = `Siap putar untuk ${activeMeta.label}`;
                 } else {
-                    // Tetap bisa diklik agar jika operator refleks klik Spin, muncul panduan shake ke Step 1
                     spinBtn.disabled = false;
                     spinBtn.classList.add('is-waiting');
                     spinBtn.textContent = '↑ Pilih Tim Dulu';
@@ -782,7 +802,6 @@
                 const desiredMod = (360 - center) % 360;
                 const currentMod = ((currentRotation % 360) + 360) % 360;
                 const delta = (desiredMod - currentMod + 360) % 360;
-                // 8 putaran penuh agar terasa lebih panjang dan dramatis
                 currentRotation += 360 * 8 + delta;
 
                 const started = performance.now();
@@ -906,23 +925,13 @@
             } catch (_) { }
         }
 
-        document.getElementById('soundBtn').addEventListener('click', async () => {
-            soundEnabled = !soundEnabled;
-            document.getElementById('soundBtn').textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
-            if (soundEnabled) {
-                await unlockAudio();
-                playPickSound();
-            }
-        });
-
         document.getElementById('spinBtn').addEventListener('click', handleSpin);
-        document.getElementById('refreshBtn').addEventListener('click', syncSnapshot);
-        document.getElementById('resetLocalBtn').addEventListener('click', async (e) => {
+        document.getElementById('resetBtn').addEventListener('click', async (e) => {
             if (isSpinning) return;
             const btn = e.currentTarget;
             btn.disabled = true;
             const prevText = btn.textContent;
-            btn.textContent = 'Resetting...';
+            btn.textContent = 'RESETTING...';
 
             try {
                 if (API_URL) {
