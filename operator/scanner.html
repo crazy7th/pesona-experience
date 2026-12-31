@@ -466,8 +466,7 @@
                             style="color: var(--cp-accent)">
                             WAIT START</div>
                         <div id="portalSub" class="mono text-[11px] tracking-[.22em] text-[#fff3e4]/75 mt-1.5">CP1_A ·
-                            BATCH
-                            A</div>
+                            BATCH A</div>
                     </div>
                 </div>
             </div>
@@ -500,7 +499,7 @@
             Z2_RESPECT: 'CP2', RESPECT: 'CP2', CP2: 'CP2',
             Z3_TRUST: 'CP3', TRUST: 'CP3', CP3: 'CP3'
         };
-        const GATE_STATUS_ACTIONS = ['getRunState', 'getZoneStatus', 'getArenaState', 'getAuditState'];
+        const GATE_STATUS_ACTIONS = ['getSnapshot', 'getRunState', 'getZoneStatus', 'getArenaState', 'getAuditState'];
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
 
         const params = new URLSearchParams(location.search);
@@ -509,7 +508,9 @@
         const rawReader = String(params.get('reader') || 'A').trim().toUpperCase();
 
         let cp = ZONE_TO_CP[rawZoneOrCp] || 'CP1';
-        let batch = ArenaStore.normalizeBatch(rawBatchOrSquad === 'B' ? 'B' : 'A');
+        let batch = (window.ArenaStore && typeof ArenaStore.normalizeBatch === 'function')
+            ? ArenaStore.normalizeBatch(rawBatchOrSquad === 'B' ? 'B' : 'A')
+            : (rawBatchOrSquad === 'B' ? 'B' : 'A');
         let readerSlot = rawReader === 'R2' || rawReader === 'B' ? 'B' : 'A';
         const session = () => (batch === 'B' ? 'S2' : 'S1');
 
@@ -598,6 +599,7 @@
             if (String(data.status || '').toUpperCase() === 'RUNNING') return true;
 
             const listCandidates = [
+                data.gameRuns,
                 data.runs,
                 data.activeRuns,
                 data.sessions,
@@ -688,7 +690,7 @@
         }
 
         async function checkGateRunning() {
-            if (!isAuthenticated()) return;
+            if (!isAuthenticated() || scanBusy) return;
             const meta = CHECKPOINT_META[cp];
             const payload = {
                 zone: meta.apiZone,
@@ -705,7 +707,7 @@
 
             for (const actionName of actionsToTry) {
                 try {
-                    const data = await api(actionName, payload, 4000);
+                    const data = await api(actionName, payload, 4500);
                     preferredStatusAction = actionName;
                     const serverRunning = extractRunningFromServerData(data, meta.zone, meta.apiZone, batch);
                     const localRunning = getLocalArenaRunning(meta.zone);
@@ -726,7 +728,7 @@
             stopGatePolling();
             checkGateRunning();
             gatePollTimer = setInterval(() => {
-                if (!document.hidden) checkGateRunning();
+                if (!document.hidden && !scanBusy) checkGateRunning();
             }, 2500);
         }
 
