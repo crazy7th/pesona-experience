@@ -62,29 +62,57 @@
 
         .topbar {
             position: fixed;
-            top: 14px;
+            top: 10px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 20;
+            width: min(95vw, 760px);
             display: flex;
-            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
             gap: 6px;
-            padding: 6px 10px;
-            border-radius: 999px;
-            background: rgba(20, 6, 3, .82);
+            padding: 6px 8px;
+            border-radius: 18px;
+            background: rgba(20, 6, 3, .88);
             border: 1px solid rgba(255, 190, 118, .28);
-            backdrop-filter: blur(10px);
+            backdrop-filter: blur(12px);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .topbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .04);
+            flex-shrink: 0;
+        }
+
+        .nav-sep {
+            width: 1px;
+            height: 18px;
+            background: rgba(255, 190, 118, .22);
+            flex-shrink: 0;
         }
 
         .pill {
-            border: 1px solid rgba(255, 190, 118, .25);
+            border: 1px solid transparent;
             background: transparent;
             color: #fff3e4;
             border-radius: 999px;
-            padding: 5px 11px;
+            padding: 6px 10px;
             font-family: "DM Mono", monospace;
             font-size: 11px;
+            line-height: 1;
+            white-space: nowrap;
             cursor: pointer;
+            transition: background .15s ease, color .15s ease, border-color .15s ease;
         }
 
         .pill.active {
@@ -94,13 +122,26 @@
             font-weight: 700;
         }
 
+        @media (max-width: 600px) {
+            .topbar {
+                justify-content: flex-start;
+                border-radius: 14px;
+                padding: 5px 6px;
+            }
+
+            .pill {
+                padding: 6px 9px;
+                font-size: 10px;
+            }
+        }
+
         .screen {
             position: fixed;
             inset: 0;
             display: none;
             align-items: center;
             justify-content: center;
-            padding: 64px clamp(16px, 4vw, 40px) 24px;
+            padding: 68px clamp(16px, 4vw, 40px) 24px;
             z-index: 2;
         }
 
@@ -245,6 +286,10 @@
             background: rgba(60, 14, 10, .95);
             border: 1px solid rgba(255, 190, 118, .5);
             font-size: 12px;
+            max-width: 92vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
             opacity: 0;
             transition: opacity .15s ease;
             pointer-events: none;
@@ -258,13 +303,21 @@
 
 <body>
     <nav class="topbar" aria-label="Switch Zona & Batch">
-        <button type="button" class="pill" data-cp="CP1">POWER</button>
-        <button type="button" class="pill" data-cp="CP2">TRUST</button>
-        <button type="button" class="pill" data-cp="CP3">RESPECT</button>
-        <button type="button" class="pill" data-batch="A">BATCH A</button>
-        <button type="button" class="pill" data-batch="B">BATCH B</button>
-        <button type="button" class="pill" data-reader="A">READER A</button>
-        <button type="button" class="pill" data-reader="B">READER B</button>
+        <div class="nav-group" role="group" aria-label="Zona">
+            <button type="button" class="pill" data-cp="CP1">POWER</button>
+            <button type="button" class="pill" data-cp="CP2">TRUST</button>
+            <button type="button" class="pill" data-cp="CP3">RESPECT</button>
+        </div>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <div class="nav-group" role="group" aria-label="Batch">
+            <button type="button" class="pill" data-batch="A">BATCH A</button>
+            <button type="button" class="pill" data-batch="B">BATCH B</button>
+        </div>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <div class="nav-group" role="group" aria-label="Reader">
+            <button type="button" class="pill" data-reader="A">R-A</button>
+            <button type="button" class="pill" data-reader="B">R-B</button>
+        </div>
     </nav>
 
     <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID input">
@@ -343,8 +396,10 @@
 
         function toast(msg) {
             const el = document.getElementById('toast');
-            el.textContent = msg; el.classList.add('show');
-            clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2400);
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toast.t);
+            toast.t = setTimeout(() => el.classList.remove('show'), 2600);
         }
 
         function focusInput() {
@@ -369,14 +424,24 @@
             focusInput();
         }
 
-        async function api(action, payload) {
-            const res = await fetch(API_URL, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(Object.assign({ action }, payload || {}))
-            });
-            const json = await res.json();
-            if (!res.ok || !json || json.success !== true) throw new Error((json && (json.error || json.message)) || 'Gagal');
-            return json.data;
+        async function api(action, payload, timeoutMs = 8500) {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: ctrl.signal,
+                    body: JSON.stringify(Object.assign({ action }, payload || {}))
+                });
+                const json = await res.json();
+                if (!res.ok || !json || json.success !== true) {
+                    throw new Error((json && (json.error || json.message)) || `HTTP ${res.status}`);
+                }
+                return json.data;
+            } finally {
+                clearTimeout(t);
+            }
         }
 
         function backToPortal() {
@@ -399,6 +464,21 @@
             returnTimer = setTimeout(backToPortal, 1300);
         }
 
+        function tryLocalFallback(zone, rfidId) {
+            const runningTeam = ArenaStore.TEAMS.find(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
+            if (!runningTeam) return null;
+            const rec = ArenaStore.recordFinish({ zone, team: runningTeam.id, batch, rfid: rfidId, allowReset: true });
+            if (rec && rec.ok && rec.entry) {
+                return {
+                    playerId: rec.entry.rfid,
+                    playerName: rec.entry.playerName,
+                    team: runningTeam.id,
+                    elapsedMs: rec.entry.elapsedMs
+                };
+            }
+            return null;
+        }
+
         async function captureScan() {
             if (scanBusy || activeScreen !== 'portalScreen') return;
             const rfidId = String(rfidInput.value || '').replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
@@ -406,43 +486,45 @@
             if (rfidId.length < 4) return;
 
             const now = Date.now();
-            if (rfidId === lastScanId && now - lastScanAt < 800) return;
+            if (rfidId === lastScanId && now - lastScanAt < 700) return;
             lastScanId = rfidId;
             lastScanAt = now;
 
+            // Izinkan tap tetap jalan jika ada tim RUNNING di server meski ArenaStore lokal belum sempat ter-update
             if (!isRunningGate) {
-                portalWrap.classList.add('is-error');
-                toast('Belum di-start operator');
-                setTimeout(backToPortal, 500);
-                return;
+                toast('Mencoba tap ke server...');
             }
 
             scanBusy = true;
-            portalWrap.classList.remove('is-error');
+            portalWrap.classList.remove('is-error', 'is-locked');
             portalWrap.classList.add('is-busy');
             document.getElementById('portalText').textContent = 'SCAN';
 
             const zone = CHECKPOINT_META[cp].zone;
-            let serverErrMsg = '';
             try {
                 let payload = null;
                 try {
-                    payload = await api('processRfidTap', { rfidId, session: session(), checkpoint: cp, readerId: `${cp}_${readerSlot}`, readerSlot });
+                    payload = await api('processRfidTap', {
+                        rfidId,
+                        session: session(),
+                        checkpoint: cp,
+                        readerId: `${cp}_${readerSlot}`,
+                        readerSlot,
+                        resetOverride: true
+                    });
                 } catch (apiErr) {
-                    serverErrMsg = (apiErr && apiErr.message) || 'Ditolak server';
-                    const runningTeam = ArenaStore.TEAMS.find(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
-                    if (runningTeam && /failed to fetch|network|timeout|http 5\d\d/i.test(serverErrMsg)) {
-                        const rec = ArenaStore.recordFinish({ zone, team: runningTeam.id, batch, rfid: rfidId });
-                        if (rec.ok) {
-                            payload = { playerId: rec.entry.rfid, playerName: rec.entry.playerName, team: runningTeam.id, elapsedMs: rec.entry.elapsedMs };
-                        }
+                    const msg = (apiErr && apiErr.message) || 'Ditolak server';
+                    const isTransient = /abort|timeout|failed to fetch|network|http 5\d\d/i.test(msg);
+                    if (isTransient) {
+                        payload = tryLocalFallback(zone, rfidId);
+                        if (payload) toast('Tersimpan lokal (koneksi lambat)');
                     }
+                    if (!payload) throw new Error(msg);
                 }
-                if (!payload) throw new Error(serverErrMsg || 'Scan ditolak');
                 showReveal(payload);
             } catch (err) {
                 portalWrap.classList.add('is-error');
-                toast(err.message || 'Ditolak');
+                toast((err && err.message) || 'Scan ditolak');
                 setTimeout(backToPortal, 650);
             } finally {
                 scanBusy = false;

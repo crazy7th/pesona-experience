@@ -349,10 +349,10 @@
             </div>
         </div>
 
-        <article class="card" id="groupCard" style="--accent:#2563eb">
+        <article class="card" id="groupCard" style="--accent:#ef4444">
             <div class="head">
                 <div class="head-meta">
-                    <span class="display text-sm font-black text-slate-900" id="runLabel">ULAR-A · Z1</span>
+                    <span class="display text-sm font-black text-slate-900" id="runLabel">MACAN-A · Z1</span>
                     <span class="chip" id="statusChip">IDLE</span>
                     <span class="chip" id="progressChip">0/10</span>
                     <span class="chip" id="clockChip" style="display:none;">00:00</span>
@@ -380,7 +380,7 @@
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 4000;
 
-        const DEFAULT_TEAMS = [
+        const STATIC_TEAMS = [
             { id: 'macan', name: 'MACAN', accent: '#ef4444', offsetA: 0, offsetB: 10 },
             { id: 'harimau', name: 'HARIMAU', accent: '#d97706', offsetA: 20, offsetB: 30 },
             { id: 'ular', name: 'ULAR', accent: '#2563eb', offsetA: 40, offsetB: 50 },
@@ -393,9 +393,9 @@
         let batch = ['A', 'B'].includes((q.get('batch') || '').toUpperCase()) ? q.get('batch').toUpperCase() : 'A';
         let cp = [1, 2, 3].includes(Number(q.get('cp'))) ? Number(q.get('cp')) : 1;
 
-        let snapshot = { gameRuns: [], zoneLogs: [], drawOrder: [] };
+        let snapshot = { gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
         let pendingConfirm = null;
-        let userPickedTeam = Boolean(team);
+        let userPickedTeam = STATIC_TEAMS.some(t => t.id === team);
 
         const $ = id => document.getElementById(id);
 
@@ -438,31 +438,7 @@
         }
 
         function getOrderedTeams() {
-            const rawOrder = Array.isArray(snapshot && snapshot.drawOrder) ? snapshot.drawOrder.slice() : [];
-            rawOrder.sort((a, b) => {
-                const numA = Number(a && (a.order ?? a.order_no ?? a.draw_order ?? a.rank ?? a.no ?? a.num ?? a.slot ?? a.index));
-                const numB = Number(b && (b.order ?? b.order_no ?? b.draw_order ?? b.rank ?? b.no ?? b.num ?? b.slot ?? b.index));
-                const validA = Number.isFinite(numA) && numA > 0;
-                const validB = Number.isFinite(numB) && numB > 0;
-                if (validA && validB) return numA - numB;
-                if (validA) return -1;
-                if (validB) return 1;
-                return 0;
-            });
-
-            const orderIds = rawOrder
-                .map(item => String((item && (item.team || item.team_id || item)) || '').trim().toLowerCase())
-                .filter(Boolean);
-
-            const byId = Object.fromEntries(DEFAULT_TEAMS.map(t => [t.id, t]));
-            const ordered = [];
-            orderIds.forEach(id => {
-                if (byId[id] && !ordered.some(t => t.id === id)) ordered.push(byId[id]);
-            });
-            DEFAULT_TEAMS.forEach(t => {
-                if (!ordered.some(x => x.id === t.id)) ordered.push(t);
-            });
-            return ordered;
+            return STATIC_TEAMS.slice();
         }
 
         function getRun(teamId, squad) {
@@ -470,6 +446,47 @@
             return ((snapshot && snapshot.gameRuns) || []).find(
                 r => String(r.run_id || '').trim().toUpperCase() === runId
             ) || { run_id: runId, team: teamId, squad, status: 'IDLE', start_time: '', end_time: '' };
+        }
+
+        function clearLocalRunCache(teamId, squad) {
+            const teamLower = String(teamId || '').toLowerCase();
+            const squadUpper = String(squad || '').toUpperCase();
+            const runId = `${teamLower.toUpperCase()}-${squadUpper}`;
+
+            snapshot.gameRuns = (snapshot.gameRuns || []).filter(
+                r => String(r.run_id || '').trim().toUpperCase() !== runId
+            );
+            snapshot.zoneLogs = (snapshot.zoneLogs || []).filter(
+                r => !(String(r.team || '').toLowerCase() === teamLower && String(r.squad || '').toUpperCase() === squadUpper)
+            );
+            snapshot.penalties = (snapshot.penalties || []).filter(
+                r => !(String(r.team || '').toLowerCase() === teamLower && String(r.squad || '').toUpperCase() === squadUpper)
+            );
+
+            if (window.ArenaStore && typeof window.ArenaStore.resetRun === 'function') {
+                ['power', 'trust', 'respect'].forEach(zone => {
+                    try { window.ArenaStore.resetRun(zone, teamLower, squadUpper); } catch (_) { }
+                });
+            }
+
+            [window.localStorage, window.sessionStorage].forEach(storage => {
+                if (!storage) return;
+                const keysToRemove = [];
+                for (let i = 0; i < storage.length; i++) {
+                    const k = storage.key(i);
+                    if (!k) continue;
+                    const kl = k.toLowerCase();
+                    if (kl.includes(runId.toLowerCase()) || (kl.includes('arena') && kl.includes(teamLower))) {
+                        keysToRemove.push(k);
+                    }
+                }
+                keysToRemove.forEach(k => storage.removeItem(k));
+            });
+
+            try {
+                window.localStorage.setItem('arena:reset_signal', JSON.stringify({ runId, at: Date.now() }));
+            } catch (_) { }
+            try { window.dispatchEvent(new Event('arena:updated')); } catch (_) { }
         }
 
         function countDoneInZone(teamObj, squad, zone) {
@@ -636,6 +653,8 @@
                 async () => {
                     try {
                         await apiCall({ action: 'resetRun', team, squad: batch });
+                        clearLocalRunCache(team, batch);
+                        render();
                         showToast(`${runId} di-reset`, false);
                         await fetchSnapshot();
                     } catch (err) {
