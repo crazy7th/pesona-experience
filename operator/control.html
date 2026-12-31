@@ -38,6 +38,99 @@
             font-family: "Orbitron", sans-serif;
         }
 
+        .hidden {
+            display: none !important;
+        }
+
+        /* Auth Gate (standalone CSS, no Tailwind dependency) */
+        .auth-gate {
+            min-height: calc(100vh - 24px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 390px;
+            background: #ffffff;
+            border: 1.5px solid rgba(15, 23, 42, 0.12);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
+            display: grid;
+            gap: 12px;
+        }
+
+        .auth-eyebrow {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+
+        .auth-title {
+            margin: 2px 0 0;
+            font-size: 20px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .auth-desc {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #475569;
+        }
+
+        .auth-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: #475569;
+        }
+
+        .auth-input {
+            width: 100%;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 18px;
+            letter-spacing: 0.45em;
+            text-align: center;
+            color: #0f172a;
+            background: #f8fafc;
+            outline: none;
+        }
+
+        .auth-input:focus {
+            border-color: #0f172a;
+            background: #ffffff;
+        }
+
+        .auth-error {
+            font-size: 12px;
+            font-weight: 700;
+            color: #b91c1c;
+        }
+
+        .auth-btn {
+            width: 100%;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 14px;
+            background: #0f172a;
+            color: #ffffff;
+            font-family: "Orbitron", sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            cursor: pointer;
+        }
+
         .wrap {
             max-width: 1060px;
             margin: 0 auto;
@@ -358,6 +451,19 @@
             box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
         }
 
+        .modal-desc {
+            font-size: 13px;
+            color: #475569;
+            margin: 10px 0 16px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
         .btn-ghost {
             border: 1px solid rgba(15, 23, 42, 0.14);
             background: #ffffff;
@@ -393,10 +499,6 @@
             background: #b91c1c;
         }
 
-        .hidden {
-            display: none !important;
-        }
-
         @media (max-width: 640px) {
             .bar {
                 gap: 6px;
@@ -418,27 +520,20 @@
 </head>
 
 <body>
-    <!-- ACCESS GATE (shared with Admin Dashboard, Start, Scanner) -->
-    <section id="authGate" class="min-h-screen w-full px-4 py-10 flex items-center justify-center">
-        <form id="authForm" class="card p-6 w-full max-w-sm" style="--accent:#d97706">
-            <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Operator Gate</div>
-            <h1 class="display text-lg font-black text-slate-900 mt-1">Game Control Auth</h1>
-            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-                Masukkan kode admin yang sama dengan Dashboard. Jika sudah login di halaman lain, akses otomatis terbuka.
-            </p>
-            <div class="mt-4 flex flex-col gap-1.5">
-                <label for="accessKeyInput" class="mono text-[10px] uppercase tracking-[.2em] text-slate-500">
-                    Access Key
-                </label>
-                <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
-                    placeholder="••••" maxlength="16" required
-                    style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:11px;text-align:center;font-size:18px;letter-spacing:.45em"
-                    class="mono">
-                <div id="authError" class="hidden text-xs font-semibold text-red-600">Kode admin tidak valid.</div>
+    <section id="authGate" class="auth-gate">
+        <form id="authForm" class="auth-card">
+            <div>
+                <div class="auth-eyebrow mono">Operator Gate</div>
+                <h1 class="auth-title display">Game Control Auth</h1>
             </div>
-            <button type="submit" class="btn-force mt-4" style="width:100%;padding:12px;font-size:11px">
-                Unlock
-            </button>
+            <p class="auth-desc">
+                Masukkan kode admin yang sama dengan Dashboard. Sesi disimpan lintas tab agar tidak perlu input ulang.
+            </p>
+            <label for="accessKeyInput" class="auth-label mono">Access Key</label>
+            <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
+                placeholder="••••" maxlength="16" required class="auth-input mono">
+            <div id="authError" class="auth-error hidden">Kode admin tidak valid.</div>
+            <button type="submit" class="auth-btn">Unlock</button>
         </form>
     </section>
 
@@ -460,7 +555,7 @@
         <article class="card" id="groupCard" style="--accent:#ef4444">
             <div class="head">
                 <div class="head-meta">
-                    <span class="display text-sm font-black text-slate-900" id="runLabel">MACAN-A</span>
+                    <span class="display" style="font-size:14px;font-weight:900;color:#0f172a" id="runLabel">MACAN-A</span>
                     <span class="chip" id="statusChip">IDLE</span>
                     <span class="chip" id="progressChip">0/30</span>
                     <span class="chip" id="clockChip" style="display:none;">00:00</span>
@@ -496,9 +591,9 @@
 
     <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
         <div class="modal-box">
-            <div class="display text-sm font-black text-slate-900" id="modalTitle">Konfirmasi</div>
-            <p class="text-sm text-slate-600 mt-2 mb-4" id="modalDesc"></p>
-            <div class="flex justify-end gap-2">
+            <div class="display" style="font-size:14px;font-weight:900;color:#0f172a" id="modalTitle">Konfirmasi</div>
+            <p class="modal-desc" id="modalDesc"></p>
+            <div class="modal-actions">
                 <button type="button" class="btn-ghost" id="modalCancel">Batal</button>
                 <button type="button" class="btn-force" style="background:#dc2626;padding:8px 14px;font-size:10px" id="modalOk">Lanjutkan</button>
             </div>
@@ -510,7 +605,7 @@
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const ADMIN_ACCESS_KEY = '2787';
-        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
+        const AUTH_STORAGE_KEY = 'POTW_ADMIN_AUTH_V1';
         const POLL_MS = 4000;
         const AUTO_STOP_COOLDOWN_MS = 15000;
 
@@ -546,21 +641,23 @@
         const $ = id => document.getElementById(id);
 
         function isAuthenticated() {
-            return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+            return localStorage.getItem(AUTH_STORAGE_KEY) === '1' || sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
         }
 
         function setAuthenticated(authed) {
             const gate = $('authGate');
             const app = $('controlApp');
             if (authed) {
-                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+                localStorage.setItem(AUTH_STORAGE_KEY, '1');
+                sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
                 gate.classList.add('hidden');
                 app.classList.remove('hidden');
                 render();
                 fetchSnapshot();
                 startLoops();
             } else {
-                sessionStorage.removeItem(AUTH_SESSION_KEY);
+                localStorage.removeItem(AUTH_STORAGE_KEY);
+                sessionStorage.removeItem(AUTH_STORAGE_KEY);
                 stopLoops();
                 closeConfirm();
                 app.classList.add('hidden');
@@ -695,7 +792,6 @@
                 showToast(`${runId} melewati ${Math.round(limitSec / 60)}m → otomatis STOP`, true);
                 await fetchSnapshot();
             } catch (_) {
-                // Retry setelah cooldown agar tidak spam saat gangguan jaringan
             } finally {
                 if (stopInFlightRunId === runId) stopInFlightRunId = '';
             }
@@ -1011,8 +1107,12 @@
         });
 
         window.addEventListener('storage', e => {
-            if (e.key === AUTH_SESSION_KEY && e.newValue !== '1' && isAuthenticated()) {
-                setAuthenticated(false);
+            if (e.key === AUTH_STORAGE_KEY) {
+                if (e.newValue === '1' && !isAuthenticated()) {
+                    setAuthenticated(true);
+                } else if (e.newValue !== '1' && isAuthenticated()) {
+                    setAuthenticated(false);
+                }
             }
         });
 

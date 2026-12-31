@@ -3,20 +3,22 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f8fafc">
-    <title>Game Start · NITI Warrior</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#140603">
+    <title>Zone Scan · NITI Warrior</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
         rel="stylesheet">
     <style>
         :root {
-            color-scheme: light;
-            --bg-base: #f4f6fb;
-            --ink: #0f172a;
+            --cp-glow: rgba(217, 83, 30, .30);
+            --cp-accent: #ffbe76;
+            --cp-ring: rgba(255, 190, 118, .88);
+            --cp-sweep-a: rgba(255, 170, 82, .36);
+            --cp-sweep-b: rgba(255, 120, 48, .08);
         }
 
         *,
@@ -28,11 +30,12 @@
         html,
         body {
             margin: 0;
-            min-height: 100%;
-            background: var(--bg-base);
-            color: var(--ink);
+            height: 100%;
+            background: #140603;
+            color: #fff3e4;
+            overflow: hidden;
+            user-select: none;
             font-family: "Plus Jakarta Sans", sans-serif;
-            overflow-x: hidden;
         }
 
         body::before {
@@ -40,314 +43,505 @@
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(circle at 12% 10%, rgba(239, 68, 68, 0.08), transparent 40%),
-                radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.08), transparent 42%),
-                radial-gradient(circle at 18% 90%, rgba(217, 119, 6, 0.07), transparent 40%),
-                radial-gradient(circle at 85% 90%, rgba(5, 150, 105, 0.08), transparent 42%),
-                linear-gradient(160deg, #ffffff 0%, #f1f5f9 60%, #e8eef7 100%);
+                radial-gradient(circle at 50% 48%, var(--cp-glow), rgba(16, 4, 2, .95) 70%),
+                repeating-radial-gradient(circle at 50% 50%, rgba(255, 190, 118, .03) 0 2px, transparent 2px 44px);
             z-index: 0;
             pointer-events: none;
+            transition: background .35s ease;
         }
 
         .display {
             font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .08em;
         }
 
         .mono {
             font-family: "DM Mono", monospace;
-            font-variant-numeric: tabular-nums;
         }
 
-        .dock {
-            background: rgba(255, 255, 255, 0.92);
-            border: 1px solid rgba(15, 23, 42, 0.09);
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-            backdrop-filter: blur(12px);
+        .hidden {
+            display: none !important;
         }
 
-        .nav-link {
-            font-family: "Plus Jakarta Sans", sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            padding: 8px 14px;
-            border-radius: 12px;
-            color: #334155;
-            background: rgba(255, 255, 255, 0.94);
-            border: 1px solid rgba(15, 23, 42, 0.1);
-            text-decoration: none;
-            transition: all .15s ease;
-        }
-
-        .nav-link:hover {
-            background: #0f172a;
-            color: #ffffff;
-            border-color: #0f172a;
-        }
-
-        .team-card {
-            background: rgba(255, 255, 255, 0.96);
-            border: 1.5px solid rgba(15, 23, 42, 0.09);
-            border-radius: 22px;
-            padding: 16px;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
-            transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
-        }
-
-        .team-card.has-running {
-            border-color: color-mix(in srgb, var(--accent) 55%, #10b981);
-            box-shadow: 0 16px 36px rgba(16, 185, 129, 0.14);
-        }
-
-        .team-card.is-focus {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 14px 32px rgba(15, 23, 42, 0.08);
-        }
-
-        .squad-btn {
-            width: 100%;
-            border-radius: 14px;
-            padding: 12px 14px;
+        /* Standalone Auth Gate */
+        .auth-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            cursor: pointer;
-            border: 1.5px solid rgba(15, 23, 42, 0.09);
-            background: #f8fafc;
-            color: #0f172a;
-            transition: all .18s ease;
-            text-align: left;
+            justify-content: center;
+            padding: 16px;
         }
 
-        .squad-btn:hover:not(:disabled) {
-            border-color: var(--accent);
-            background: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+        .auth-panel {
+            width: min(92vw, 380px);
+            border-radius: 24px;
+            padding: 28px;
+            background: rgba(28, 9, 5, .96);
+            border: 1px solid rgba(255, 190, 118, .35);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, .72);
+            display: grid;
+            gap: 12px;
         }
 
-        .squad-btn:disabled {
-            opacity: 0.7;
-            cursor: not-allowed;
+        .auth-eyebrow {
+            font-size: 10px;
+            letter-spacing: .24em;
+            text-transform: uppercase;
+            color: rgba(255, 190, 118, .75);
         }
 
-        .squad-btn.is-running {
-            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-            border: 1.5px solid #10b981;
-            color: #064e3b;
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18), 0 8px 20px rgba(16, 185, 129, 0.14);
+        .auth-title {
+            margin: 2px 0 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff3e4;
         }
 
-        .squad-btn.is-finished {
-            background: #fffbeb;
-            border: 1.5px solid #f59e0b;
-            color: #78350f;
+        .auth-desc {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: rgba(255, 243, 228, .72);
         }
 
-        .squad-btn.is-dimmed {
-            opacity: 0.62;
+        .auth-label {
+            font-size: 10px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: rgba(255, 190, 118, .85);
         }
 
-        .status-chip {
-            font-family: "DM Mono", monospace;
+        .auth-input {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 190, 118, .35);
+            background: #140603;
+            padding: 12px 14px;
+            font-size: 18px;
+            letter-spacing: .45em;
+            text-align: center;
+            color: #fff3e4;
+            outline: none;
+        }
+
+        .auth-input:focus {
+            border-color: #ffbe76;
+        }
+
+        .auth-error {
+            font-size: 12px;
+            font-weight: 600;
+            color: #fda4af;
+        }
+
+        .auth-btn {
+            width: 100%;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 14px;
+            background: #ffbe76;
+            color: #160602;
+            font-family: "Orbitron", sans-serif;
             font-size: 11px;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 999px;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
+            font-weight: 800;
+            letter-spacing: .16em;
+            cursor: pointer;
         }
 
-        .status-chip.idle {
-            background: color-mix(in srgb, var(--accent) 12%, #ffffff);
-            color: var(--accent);
-            border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+        .auth-btn:hover {
+            background: #ffd09b;
         }
 
-        .status-chip.running {
-            background: #059669;
-            color: #ffffff;
-        }
-
-        .status-chip.finished {
-            background: #d97706;
-            color: #ffffff;
-        }
-
-        .pulse-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 999px;
-            background: #a7f3d0;
-            animation: pulse 1.2s ease-in-out infinite;
-        }
-
-        .toast-pop {
+        .topbar {
             position: fixed;
-            bottom: 20px;
+            top: 12px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 60;
-            padding: 10px 16px;
-            border-radius: 12px;
-            background: #0f172a;
-            color: #ffffff;
+            z-index: 20;
+            width: min(96vw, 820px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px 6px;
+            background: transparent;
+            border: none;
+            backdrop-filter: none;
+        }
+
+        .nav-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .nav-sep {
+            width: 1px;
+            height: 16px;
+            background: rgba(255, 190, 118, .22);
+            flex-shrink: 0;
+        }
+
+        .pill {
+            border: 1px solid rgba(255, 190, 118, .24);
+            background: transparent;
+            color: #fff3e4;
+            border-radius: 999px;
+            padding: 6px 10px;
             font-family: "DM Mono", monospace;
-            font-size: 12px;
+            font-size: 11px;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background .15s ease, color .15s ease, border-color .15s ease;
+        }
+
+        .pill.active {
+            background: var(--cp-accent);
+            color: #160602;
+            border-color: var(--cp-accent);
             font-weight: 700;
-            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.25);
         }
 
-        .toast-pop.is-error {
-            background: #dc2626;
+        @media (max-width: 600px) {
+            .topbar {
+                left: 12px;
+                right: 12px;
+                width: auto;
+                transform: none;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 2px 0;
+            }
+
+            .nav-sep {
+                display: none;
+            }
+
+            .nav-group {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            .pill {
+                padding: 6px 9px;
+                font-size: 10px;
+            }
         }
 
-        @keyframes pulse {
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 68px clamp(16px, 4vw, 40px) 24px;
+            z-index: 2;
+        }
 
-            0%,
+        @media (max-width: 600px) {
+            .screen {
+                padding-top: 112px;
+            }
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .portal-wrap {
+            position: relative;
+            width: min(68vmin, 430px);
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+        }
+
+        .portal-ring-outer {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 255, 255, .24);
+            animation: spinSlow 22s linear infinite;
+        }
+
+        .portal-ring-mid {
+            position: absolute;
+            inset: 7%;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--cp-ring);
+            border-right-color: var(--cp-sweep-a);
+            animation: spinFast 5.5s linear infinite;
+        }
+
+        .portal-sweep {
+            position: absolute;
+            inset: 10%;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, var(--cp-sweep-a) 0deg, var(--cp-sweep-b) 65deg, transparent 130deg 360deg);
+            -webkit-mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+            mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+            animation: spinFast 3.4s linear infinite;
+        }
+
+        .portal-pulse {
+            position: absolute;
+            inset: 13%;
+            border-radius: 50%;
+            border: 1.5px solid var(--cp-sweep-a);
+            animation: pulseRing 2.2s ease-out infinite;
+        }
+
+        .portal {
+            position: relative;
+            width: 74%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            border: 1.5px solid color-mix(in srgb, var(--cp-accent) 68%, transparent);
+            background: radial-gradient(circle, var(--cp-glow), rgba(20, 5, 3, .92) 74%);
+            box-shadow: 0 0 65px var(--cp-glow), inset 0 0 34px rgba(255, 255, 255, .08);
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        }
+
+        .portal-wrap.is-locked {
+            opacity: .65;
+            filter: grayscale(.35);
+        }
+
+        .portal-wrap.is-busy .portal-sweep,
+        .portal-wrap.is-busy .portal-ring-mid {
+            animation-duration: .8s;
+        }
+
+        .portal-wrap.is-error .portal {
+            border-color: #f87171;
+            box-shadow: 0 0 75px rgba(239, 68, 68, .55);
+        }
+
+        @keyframes spinSlow {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spinFast {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
+        @keyframes pulseRing {
+            0% {
+                transform: scale(.86);
+                opacity: .75;
+            }
+
             100% {
-                opacity: 1;
-                transform: scale(1);
+                transform: scale(1.16);
+                opacity: 0;
             }
+        }
 
-            50% {
-                opacity: 0.4;
-                transform: scale(0.8);
-            }
+        .card {
+            width: min(92vw, 440px);
+            border-radius: 26px;
+            padding: 36px;
+            border: 1px solid rgba(255, 220, 175, .45);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
+        }
+
+        .card.tiger {
+            background: linear-gradient(145deg, #8f1622, #240408);
+        }
+
+        .card.cobra {
+            background: linear-gradient(145deg, #11478f, #041024);
+        }
+
+        .card.crocodile {
+            background: linear-gradient(145deg, #106e4d, #031a12);
+        }
+
+        .card.leopard {
+            background: linear-gradient(145deg, #87620e, #1f1502);
+        }
+
+        .card.unknown {
+            background: linear-gradient(145deg, #334155, #0f172a);
+        }
+
+        #rfidInput {
+            position: fixed;
+            left: -9999px;
+            opacity: 0;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(60, 14, 10, .95);
+            border: 1px solid rgba(255, 190, 118, .5);
+            font-size: 12px;
+            max-width: 92vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0;
+            transition: opacity .15s ease;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            opacity: 1;
         }
     </style>
 </head>
 
 <body>
-    <!-- ACCESS GATE (shared with Admin Dashboard) -->
-    <section id="authGate" class="relative z-10 min-h-screen w-full px-4 py-10 flex items-center justify-center">
-        <form id="authForm" class="dock rounded-[22px] w-full max-w-sm p-6 sm:p-7 flex flex-col gap-4">
-            <div class="flex items-center gap-3">
-                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 shrink-0"></span>
-                <div>
-                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Operator Gate</div>
-                    <h1 class="display text-lg font-black text-slate-900">Game Start Auth</h1>
-                </div>
+    <section id="authGate" class="auth-gate">
+        <form id="authForm" class="auth-panel">
+            <div>
+                <div class="auth-eyebrow mono">Operator Gate</div>
+                <h1 class="auth-title display">Scanner Auth</h1>
             </div>
-
-            <p class="text-xs text-slate-500 leading-relaxed">
-                Masukkan kode admin yang sama dengan Dashboard. Jika sudah login di tab/halaman lain, akses otomatis
-                terbuka.
+            <p class="auth-desc">
+                Masukkan kode admin yang sama dengan Dashboard. Sesi disimpan lintas tab agar tidak perlu input ulang.
             </p>
-
-            <div class="flex flex-col gap-1.5">
-                <label for="accessKeyInput" class="mono text-[10px] uppercase tracking-[.2em] text-slate-500">
-                    Access Key
-                </label>
-                <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
-                    placeholder="••••" maxlength="16" required
-                    class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-center text-lg mono tracking-[.45em] text-slate-900 focus:outline-none focus:border-amber-500">
-                <div id="authError" class="hidden text-xs font-medium text-rose-600">Kode admin tidak valid.</div>
-            </div>
-
-            <button type="submit"
-                class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white py-3 text-xs display font-extrabold tracking-[.18em] cursor-pointer transition">
-                Unlock
-            </button>
+            <label for="accessKeyInput" class="auth-label mono">Access Key</label>
+            <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
+                placeholder="••••" maxlength="16" required class="auth-input mono">
+            <div id="authError" class="auth-error hidden">Kode admin tidak valid.</div>
+            <button type="submit" class="auth-btn">Unlock</button>
         </form>
     </section>
 
-    <div id="operatorApp"
-        class="hidden relative z-10 min-h-screen w-full px-3 sm:px-6 py-4 flex-col gap-4 max-w-6xl mx-auto">
-        <header class="flex items-end justify-between gap-4 py-1">
-            <div class="leading-none">
-                <span class="mono block text-[12px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                    NITI WARRIOR
-                </span>
-                <h1
-                    class="display mt-1 text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent">
-                    GAME START
-                </h1>
+    <div id="scannerApp" class="hidden">
+        <nav class="topbar" aria-label="Switch Zona & Batch">
+            <div class="nav-group" role="group" aria-label="Zona">
+                <button type="button" class="pill min-w-[60px]" data-cp="CP1">POWER</button>
+                <button type="button" class="pill min-w-[60px]" data-cp="CP2">TRUST</button>
+                <button type="button" class="pill min-w-[60px]" data-cp="CP3">RESPECT</button>
             </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-                <div
-                    class="flex items-center gap-2 rounded-full px-3.5 py-2 bg-white/80 backdrop-blur-md shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
-                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                    <span id="syncText" class="mono text-[10px] font-bold tracking-[0.14em] text-slate-600">SYNC</span>
-                </div>
-                <button id="lockBtn" type="button" class="nav-link cursor-pointer">Lock</button>
+            <span class="nav-sep" aria-hidden="true"></span>
+            <div class="nav-group" role="group" aria-label="Batch">
+                <button type="button" class="pill min-w-[60px]" data-batch="A">TEAM A</button>
+                <button type="button" class="pill min-w-[60px]" data-batch="B">TEAM B</button>
             </div>
-        </header>
-
-        <!-- Grid 4 Kelompok (Card Utama) -->
-        <main id="teamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></main>
-
-        <!-- Ticker Information (Di Bawah Card Utama) -->
-        <section id="activeBanner"
-            class="dock rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <span id="activeSummary" class="mono text-xs font-bold text-slate-600">Memuat status kelompok...</span>
-            <span class="mono text-[10px] text-slate-400">Global start berlaku untuk Z1 Power, Z2 Respect, Z3
-                Trust</span>
-        </section>
-
-        <!-- Shortcut Navigasi (Setelah Card Utama & Ticker) -->
-        <nav class="flex flex-wrap items-center justify-between gap-2 pt-0.5" aria-label="Shortcut Operator">
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="wristband.html" class="nav-link">Wristband</a>
-                <a href="scanner.html" class="nav-link">Scanner Zona</a>
-                <a href="control.html" class="nav-link">Control Kelompok</a>
-                <a href="../showdown.html?view=showdown" class="nav-link">Showdown TV</a>
+            <span class="nav-sep" aria-hidden="true"></span>
+            <div class="nav-group" role="group" aria-label="Reader">
+                <button type="button" class="pill min-w-[60px]" data-reader="A">Reader 1</button>
+                <button type="button" class="pill min-w-[60px]" data-reader="B">Reader 2</button>
             </div>
+            <span class="nav-sep" aria-hidden="true"></span>
+            <button id="lockBtn" type="button" class="pill">Lock</button>
         </nav>
 
-        <!-- Toast Notifikasi -->
-        <div id="toast" class="toast-pop" style="display:none;" role="status" aria-live="polite"></div>
+        <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID input">
+
+        <section id="portalScreen" class="screen active">
+            <div id="portalWrap" class="portal-wrap is-locked">
+                <div class="portal-ring-outer"></div>
+                <div class="portal-ring-mid"></div>
+                <div class="portal-sweep"></div>
+                <div class="portal-pulse"></div>
+                <div class="portal">
+                    <div class="text-center px-4">
+                        <div id="portalValue" class="mono text-[11px] tracking-[.28em] uppercase text-[#fff3e4]/65 mb-1">
+                            POWER</div>
+                        <div id="portalText" class="display text-3xl sm:text-4xl font-bold" style="color: var(--cp-accent)">
+                            WAIT START</div>
+                        <div id="portalSub" class="mono text-[11px] tracking-[.22em] text-[#fff3e4]/75 mt-1.5">CP1_A · BATCH
+                            A</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="revealScreen" class="screen">
+            <article id="playerCard" class="card unknown text-left cursor-pointer" title="Tap untuk lanjut">
+                <div id="playerName" class="display text-4xl font-extrabold text-white break-words">-</div>
+                <div class="h-px bg-white/25 my-5"></div>
+                <div class="flex items-center justify-between gap-3">
+                    <div id="teamName" class="display text-2xl font-bold text-[#ffbe76]">-</div>
+                    <div id="elapsedBadge" class="mono text-sm text-white/85">00:00</div>
+                </div>
+            </article>
+        </section>
     </div>
 
+    <div id="toast" role="status"></div>
+
+    <script src="../shared/arena-store.js"></script>
     <script>
-        const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
+        const CHECKPOINT_META = {
+            CP1: { zone: 'power', value: 'POWER', glow: 'rgba(217,83,30,.30)', accent: '#ffbe76', ring: 'rgba(255,190,118,.88)', sweepA: 'rgba(255,170,82,.36)', sweepB: 'rgba(255,120,48,.08)' },
+            CP2: { zone: 'respect', value: 'RESPECT', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
+            CP3: { zone: 'trust', value: 'TRUST', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
+        };
+        const ZONE_TO_CP = {
+            Z1_POWER: 'CP1', POWER: 'CP1', CP1: 'CP1',
+            Z2_RESPECT: 'CP2', RESPECT: 'CP2', CP2: 'CP2',
+            Z3_TRUST: 'CP3', TRUST: 'CP3', CP3: 'CP3'
+        };
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const ADMIN_ACCESS_KEY = '2787';
-        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
-        const POLL_MS = 3000;
+        const AUTH_STORAGE_KEY = 'POTW_ADMIN_AUTH_V1';
 
-        const TEAMS = [
-            { id: 'macan', name: 'MACAN', accent: '#ef4444', rangeA: '1–10', rangeB: '11–20' },
-            { id: 'harimau', name: 'HARIMAU', accent: '#d97706', rangeA: '21–30', rangeB: '31–40' },
-            { id: 'ular', name: 'ULAR', accent: '#2563eb', rangeA: '41–50', rangeB: '51–60' },
-            { id: 'buaya', name: 'BUAYA', accent: '#059669', rangeA: '61–70', rangeB: '71–80' }
-        ];
+        const params = new URLSearchParams(location.search);
+        const rawZoneOrCp = String(params.get('zone') || params.get('cp') || 'CP1').trim().toUpperCase();
+        const rawBatchOrSquad = String(params.get('squad') || params.get('batch') || 'A').trim().toUpperCase();
+        const rawReader = String(params.get('reader') || 'A').trim().toUpperCase();
 
-        const params = new URLSearchParams(window.location.search);
-        const focusTeam = String(params.get('team') || '').trim().toLowerCase();
-        const focusSquad = String(params.get('squad') || '').trim().toUpperCase();
+        let cp = ZONE_TO_CP[rawZoneOrCp] || 'CP1';
+        let batch = ArenaStore.normalizeBatch(rawBatchOrSquad === 'B' ? 'B' : 'A');
+        let readerSlot = rawReader === 'R2' || rawReader === 'B' ? 'B' : 'A';
+        const session = () => (batch === 'B' ? 'S2' : 'S1');
 
-        let snapshot = { gameRuns: [] };
-        let lastKey = '';
-        let failCount = 0;
-        let busyKey = '';
-        let isStarting = false;
-        let pollTimer = null;
-        let tickTimer = null;
+        const rfidInput = document.getElementById('rfidInput');
+        const portalWrap = document.getElementById('portalWrap');
+        let activeScreen = 'portalScreen';
+        let scanBusy = false;
+        let scanTimer = null;
+        let returnTimer = null;
+        let isRunningGate = false;
+        let lastScanId = '';
+        let lastScanAt = 0;
+        const tagCache = new Map();
 
         function isAuthenticated() {
-            return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+            return localStorage.getItem(AUTH_STORAGE_KEY) === '1' || sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
         }
 
         function setAuthenticated(authed) {
             const gate = document.getElementById('authGate');
-            const app = document.getElementById('operatorApp');
-
+            const app = document.getElementById('scannerApp');
             if (authed) {
-                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+                localStorage.setItem(AUTH_STORAGE_KEY, '1');
+                sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
                 gate.classList.add('hidden');
                 app.classList.remove('hidden');
-                app.classList.add('flex');
-                renderGrid(true);
-                fetchSnapshot();
-                startLoops();
+                applyThemeAndPills();
+                checkGateRunning();
             } else {
-                sessionStorage.removeItem(AUTH_SESSION_KEY);
-                stopLoops();
+                localStorage.removeItem(AUTH_STORAGE_KEY);
+                sessionStorage.removeItem(AUTH_STORAGE_KEY);
+                clearTimeout(returnTimer);
+                clearTimeout(scanTimer);
+                scanBusy = false;
                 app.classList.add('hidden');
-                app.classList.remove('flex');
                 gate.classList.remove('hidden');
                 const input = document.getElementById('accessKeyInput');
                 input.value = '';
@@ -356,217 +550,196 @@
             }
         }
 
-        function startLoops() {
-            stopLoops();
-            tickTimer = setInterval(tickLiveTimers, 1000);
-            pollTimer = setInterval(() => {
-                if (!document.hidden && isAuthenticated()) fetchSnapshot();
-            }, POLL_MS);
+        function applyThemeAndPills() {
+            const meta = CHECKPOINT_META[cp];
+            const s = document.documentElement.style;
+            s.setProperty('--cp-glow', meta.glow);
+            s.setProperty('--cp-accent', meta.accent);
+            s.setProperty('--cp-ring', meta.ring);
+            s.setProperty('--cp-sweep-a', meta.sweepA);
+            s.setProperty('--cp-sweep-b', meta.sweepB);
+
+            document.getElementById('portalValue').textContent = meta.value;
+            document.getElementById('portalSub').textContent = `${cp}_${readerSlot} · BATCH ${batch}`;
+            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', b.dataset.cp === cp));
+            document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
+            document.querySelectorAll('[data-reader]').forEach(b => b.classList.toggle('active', b.dataset.reader === readerSlot));
         }
 
-        function stopLoops() {
-            clearInterval(tickTimer);
-            clearInterval(pollTimer);
-            tickTimer = null;
-            pollTimer = null;
-        }
-
-        function fmtClock(sec) {
-            const s = Math.max(0, Math.floor(Number(sec) || 0));
-            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-        }
-
-        function getRun(teamId, squad) {
-            const runId = `${teamId.toUpperCase()}-${squad}`;
-            const list = (snapshot && snapshot.gameRuns) || [];
-            return list.find(r => String(r.run_id || '').trim().toUpperCase() === runId) || {
-                run_id: runId, team: teamId, squad: squad, status: 'IDLE', start_time: '', end_time: ''
-            };
-        }
-
-        function getElapsedSec(run) {
-            if (!run || !run.start_time) return 0;
-            const startMs = new Date(run.start_time).getTime();
-            if (isNaN(startMs)) return 0;
-            const st = String(run.status || '').toUpperCase();
-            if (st === 'RUNNING') return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-            const endMs = run.end_time ? new Date(run.end_time).getTime() : startMs;
-            return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
-        }
-
-        function showToast(msg, isError) {
+        function toast(msg) {
             const el = document.getElementById('toast');
             el.textContent = msg;
-            el.className = `toast-pop${isError ? ' is-error' : ''}`;
-            el.style.display = 'block';
-            clearTimeout(window.__toastTimer);
-            window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+            el.classList.add('show');
+            clearTimeout(toast.t);
+            toast.t = setTimeout(() => el.classList.remove('show'), 2600);
         }
 
-        function setSync(ok, text) {
-            document.getElementById('syncDot').className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500 animate-pulse'}`;
-            const el = document.getElementById('syncText');
-            el.textContent = text;
-            el.className = `mono text-[10px] font-bold ${ok ? 'text-emerald-700' : 'text-red-600'}`;
+        function focusInput() {
+            if (!isAuthenticated() || activeScreen !== 'portalScreen' || !isRunningGate) return;
+            try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
         }
 
-        function tickLiveTimers() {
-            const now = Date.now();
-            document.querySelectorAll('[data-live-start]').forEach(el => {
-                const startMs = Number(el.dataset.liveStart || 0);
-                if (!startMs) return;
-                const elapsed = Math.max(0, Math.floor((now - startMs) / 1000));
-                el.textContent = `LIVE ${fmtClock(elapsed)}`;
-            });
+        function showScreen(id) {
+            activeScreen = id;
+            document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+            if (id === 'portalScreen') focusInput();
         }
 
-        function renderGrid(force) {
-            const runs = [];
-            TEAMS.forEach(t => {
-                runs.push(getRun(t.id, 'A'));
-                runs.push(getRun(t.id, 'B'));
-            });
-            const runningRuns = runs.filter(r => String(r.status || '').toUpperCase() === 'RUNNING');
-            const anyRunning = runningRuns.length > 0;
-
-            const key = JSON.stringify({
-                busyKey: busyKey,
-                runs: runs.map(r => [r.run_id, r.status, r.start_time, r.end_time])
-            });
-            if (!force && key === lastKey) {
-                tickLiveTimers();
-                return;
+        function checkGateRunning() {
+            if (!isAuthenticated()) return;
+            const zone = CHECKPOINT_META[cp].zone;
+            const anyRunning = ArenaStore.TEAMS.some(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
+            isRunningGate = anyRunning;
+            portalWrap.classList.toggle('is-locked', !isRunningGate);
+            if (!scanBusy) {
+                document.getElementById('portalText').textContent = isRunningGate ? 'TAP' : 'WAIT START';
             }
-            lastKey = key;
-
-            const summaryEl = document.getElementById('activeSummary');
-            if (anyRunning) {
-                const names = runningRuns.map(r => `${String(r.team || '').toUpperCase()}-${String(r.squad || '').toUpperCase()}`);
-                summaryEl.innerHTML = `<span class="text-emerald-700">● ${runningRuns.length} TIM RUNNING:</span> ${names.join(' · ')}`;
-            } else {
-                summaryEl.textContent = 'Belum ada kelompok yang sedang RUNNING.';
-            }
-
-            const html = TEAMS.map(t => {
-                const runA = getRun(t.id, 'A');
-                const runB = getRun(t.id, 'B');
-                const hasRunning = String(runA.status || '').toUpperCase() === 'RUNNING' || String(runB.status || '').toUpperCase() === 'RUNNING';
-                const isFocus = focusTeam && t.id === focusTeam;
-
-                function renderBtn(squad, rangeLabel, run) {
-                    const st = String(run.status || 'IDLE').toUpperCase();
-                    const isRunning = st === 'RUNNING';
-                    const isFinished = st === 'STOPPED' || st === 'FINISHED';
-                    const btnKey = `${t.id}-${squad}`;
-                    const isBusy = busyKey === btnKey;
-                    const startMs = run.start_time ? new Date(run.start_time).getTime() : 0;
-                    const elapsed = getElapsedSec(run);
-                    const isFocusSquad = isFocus && focusSquad === squad;
-
-                    let btnCls = 'squad-btn';
-                    if (isRunning) btnCls += ' is-running';
-                    else if (isFinished) btnCls += ' is-finished';
-                    else if (anyRunning) btnCls += ' is-dimmed';
-                    if (isFocusSquad) btnCls += ' ring-2 ring-slate-900/20';
-
-                    let chipHtml = `<span class="status-chip idle">${isBusy ? 'MEMULAI...' : 'START'}</span>`;
-                    if (isRunning) {
-                        chipHtml = `<span class="status-chip running"><span class="pulse-dot"></span><span data-live-start="${isNaN(startMs) ? 0 : startMs}">LIVE ${fmtClock(elapsed)}</span></span>`;
-                    } else if (isFinished) {
-                        chipHtml = `<span class="status-chip finished">${st} ${fmtClock(elapsed)}</span>`;
-                    }
-
-                    return `
-                        <button type="button" class="${btnCls}" data-team="${t.id}" data-squad="${squad}" ${isRunning || isBusy ? 'disabled' : ''}>
-                            <div>
-                                <div class="display text-xs font-extrabold tracking-wide">${isRunning ? 'TIM ' + squad : 'START TIM ' + squad}</div>
-                                <div class="mono text-[10px] opacity-65 mt-0.5">Player ${rangeLabel}</div>
-                            </div>
-                            ${chipHtml}
-                        </button>
-                    `;
-                }
-
-                return `
-                    <article id="team-${t.id}" class="team-card ${hasRunning ? 'has-running' : ''} ${isFocus ? 'is-focus' : ''}" style="--accent:${t.accent}">
-                        <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2.5 h-6 rounded-full" style="background:${t.accent}"></span>
-                                <h2 class="display text-base font-black text-slate-900">${t.name}</h2>
-                            </div>
-                            <span class="mono text-[10px] font-bold text-slate-400">A:${t.rangeA} · B:${t.rangeB}</span>
-                        </div>
-                        <div class="flex flex-col gap-2.5">
-                            ${renderBtn('A', t.rangeA, runA)}
-                            ${renderBtn('B', t.rangeB, runB)}
-                        </div>
-                    </article>
-                `;
-            }).join('');
-
-            const grid = document.getElementById('teamGrid');
-            grid.innerHTML = html;
-            grid.querySelectorAll('button[data-team][data-squad]').forEach(btn => {
-                btn.addEventListener('click', () => startRun(btn.dataset.team, btn.dataset.squad));
-            });
-            tickLiveTimers();
+            focusInput();
         }
 
-        async function startRun(team, squad) {
-            const label = `${team.toUpperCase()}-${squad}`;
-            if (isStarting || busyKey) return;
-
-            isStarting = true;
-            busyKey = `${team}-${squad}`;
-            renderGrid(true);
-
+        async function api(action, payload, timeoutMs = 8500) {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), timeoutMs);
             try {
                 const res = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify({ action: 'startRun', team: team, squad: squad })
+                    signal: ctrl.signal,
+                    body: JSON.stringify(Object.assign({ action }, payload || {}))
                 });
-                const rawText = await res.text();
-                let json = null;
-                try { json = JSON.parse(rawText); } catch (_) { }
-
-                if (!res.ok) {
+                const json = await res.json();
+                if (!res.ok || !json || json.success !== true) {
                     throw new Error((json && (json.error || json.message)) || `HTTP ${res.status}`);
                 }
-                if (!json || !json.success) {
-                    throw new Error((json && (json.error || json.message)) || 'Gagal memulai run');
-                }
-
-                showToast(`${label} dimulai!`, false);
-                await fetchSnapshot();
-            } catch (err) {
-                showToast(`Gagal start ${label}: ${err.message}`, true);
+                return json.data;
             } finally {
-                isStarting = false;
-                busyKey = '';
-                renderGrid(true);
+                clearTimeout(t);
             }
         }
 
-        async function fetchSnapshot() {
+        function backToPortal() {
+            clearTimeout(returnTimer);
+            portalWrap.classList.remove('is-busy', 'is-error');
+            checkGateRunning();
+            showScreen('portalScreen');
+        }
+
+        function normalizeCardTeam(rawTeam) {
+            const k = String(rawTeam || '').trim().toLowerCase();
+            if (['tiger', 'macan', 'merah'].includes(k)) return 'tiger';
+            if (['cobra', 'ular', 'biru'].includes(k)) return 'cobra';
+            if (['crocodile', 'buaya', 'hijau'].includes(k)) return 'crocodile';
+            if (['leopard', 'harimau', 'kuning'].includes(k)) return 'leopard';
+            return 'unknown';
+        }
+
+        function formatSlotLabel(data, fallbackTeam, fallbackSquad, fallbackRfid) {
+            const direct = String((data && data.slotLabel) || '').trim();
+            if (direct && !/^player-\d+$/i.test(direct)) return direct;
+
+            const team = String((data && data.team) || fallbackTeam || '').trim().toUpperCase();
+            const squad = String((data && data.squad) || fallbackSquad || batch || '').trim().toUpperCase();
+            const match = direct.match(/(\d+)$/) || String((data && data.slotKey) || '').match(/_P0?(\d+)$/i);
+            if (team && match) return `${team} ${squad}-${Number(match[1])}`;
+            if (team && squad) return `${team} ${squad}`;
+            return fallbackRfid || '-';
+        }
+
+        function showReveal(data) {
+            const rfid = String((data && (data.playerId || data.rfidId)) || '').toUpperCase();
+            const cached = tagCache.get(rfid);
+            const rawTeam = (data && data.team) || (cached && cached.team) || '';
+            const cardTeam = normalizeCardTeam(rawTeam);
+            const label = formatSlotLabel(data, rawTeam, (data && data.squad) || batch, rfid);
+
+            document.getElementById('playerCard').className = `card ${cardTeam} text-left cursor-pointer`;
+            document.getElementById('playerName').textContent = label;
+            document.getElementById('teamName').textContent = (rawTeam || 'UNKNOWN').toUpperCase();
+            const sec = Math.floor(((data && data.elapsedMs) || 0) / 1000);
+            document.getElementById('elapsedBadge').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+            if (data && data.duplicate) {
+                toast('Gelang sudah tercatat (duplicate)');
+            } else if (data && String(data.status || '').toUpperCase() === 'TIMEOUT') {
+                toast('Tercatat TIMEOUT');
+            }
+
+            showScreen('revealScreen');
+            clearTimeout(returnTimer);
+            returnTimer = setTimeout(backToPortal, 1300);
+        }
+
+        function tryLocalFallback(zone, rfidId) {
+            const cached = tagCache.get(rfidId);
+            if (cached) return Object.assign({}, cached, { duplicate: true });
+            return null;
+        }
+
+        async function captureScan() {
+            if (!isAuthenticated() || scanBusy || activeScreen !== 'portalScreen') return;
+            const rfidId = String(rfidInput.value || '').replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
+            rfidInput.value = '';
+            if (rfidId.length < 4) return;
+
+            const now = Date.now();
+            if (rfidId === lastScanId && now - lastScanAt < 700) return;
+            lastScanId = rfidId;
+            lastScanAt = now;
+
+            if (!isRunningGate) {
+                toast('Mencoba tap ke server...');
+            }
+
+            scanBusy = true;
+            portalWrap.classList.remove('is-error', 'is-locked');
+            portalWrap.classList.add('is-busy');
+            document.getElementById('portalText').textContent = 'SCAN';
+
+            const zone = CHECKPOINT_META[cp].zone;
+            const cached = tagCache.get(rfidId);
+            const reqPayload = {
+                rfidId,
+                team: (cached && cached.team) || '',
+                squad: batch,
+                session: session(),
+                checkpoint: cp,
+                readerId: `${cp}_${readerSlot}`,
+                readerSlot,
+                resetOverride: true
+            };
+
             try {
-                const res = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify({ action: 'getSnapshot' })
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const json = await res.json();
-                if (!json || !json.success || !json.data) throw new Error('Bad JSON');
-                snapshot = json.data;
-                failCount = 0;
-                setSync(true, 'LIVE');
-                renderGrid(false);
-            } catch (_) {
-                failCount++;
-                if (failCount >= 2) setSync(false, 'SYNC ERR');
+                let payload = null;
+                try {
+                    payload = await api('processRfidTap', reqPayload);
+                } catch (apiErr) {
+                    const msg = (apiErr && apiErr.message) || 'Ditolak server';
+                    const isTransient = /abort|timeout|failed to fetch|network|http 5\d\d/i.test(msg);
+                    if (isTransient) {
+                        payload = tryLocalFallback(zone, rfidId);
+                        if (payload) toast('Tersimpan lokal (koneksi lambat)');
+                    }
+                    if (!payload) throw new Error(msg);
+                }
+
+                if (payload && payload.team) {
+                    tagCache.set(rfidId, {
+                        playerId: payload.playerId || rfidId,
+                        slotLabel: formatSlotLabel(payload, payload.team, payload.squad || batch, rfidId),
+                        team: payload.team,
+                        squad: payload.squad || batch,
+                        elapsedMs: payload.elapsedMs || 0
+                    });
+                }
+                showReveal(payload);
+            } catch (err) {
+                portalWrap.classList.add('is-error');
+                toast((err && err.message) || 'Scan ditolak');
+                setTimeout(backToPortal, 650);
+            } finally {
+                scanBusy = false;
+                rfidInput.value = '';
+                if (activeScreen === 'portalScreen') focusInput();
             }
         }
 
@@ -582,14 +755,28 @@
 
         document.getElementById('lockBtn').addEventListener('click', () => {
             setAuthenticated(false);
-            showToast('Sesi operator dikunci', false);
+            toast('Sesi operator dikunci');
         });
 
         window.addEventListener('storage', e => {
-            if (e.key === AUTH_SESSION_KEY && e.newValue !== '1' && isAuthenticated()) {
-                setAuthenticated(false);
+            if (e.key === AUTH_STORAGE_KEY) {
+                if (e.newValue === '1' && !isAuthenticated()) {
+                    setAuthenticated(true);
+                } else if (e.newValue !== '1' && isAuthenticated()) {
+                    setAuthenticated(false);
+                }
             }
         });
+
+        document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { cp = b.dataset.cp; applyThemeAndPills(); checkGateRunning(); }));
+        document.querySelectorAll('[data-batch]').forEach(b => b.addEventListener('click', () => { batch = b.dataset.batch; applyThemeAndPills(); checkGateRunning(); }));
+        document.querySelectorAll('[data-reader]').forEach(b => b.addEventListener('click', () => { readerSlot = b.dataset.reader; applyThemeAndPills(); }));
+        document.getElementById('playerCard').addEventListener('click', backToPortal);
+
+        rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); } });
+        rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, 200); });
+        document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button')) setTimeout(focusInput, 20); });
+        window.addEventListener('arena:updated', checkGateRunning);
 
         setAuthenticated(isAuthenticated());
     </script>
