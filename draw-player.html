@@ -772,7 +772,7 @@
 
             if (ambientNodes) {
                 const now = ctx.currentTime;
-                ambientNodes.ambGain.gain.setTargetAtTime(0.055, now, 0.4);
+                ambientNodes.ambGain.gain.setTargetAtTime(0.11, now, 0.3);
                 return;
             }
 
@@ -780,32 +780,31 @@
 
             const filter = ctx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(320, now);
-            filter.Q.setValueAtTime(0.5, now);
+            filter.frequency.setValueAtTime(620, now);
+            filter.Q.setValueAtTime(0.6, now);
 
             const ambGain = ctx.createGain();
             ambGain.gain.setValueAtTime(0.0001, now);
-            ambGain.gain.exponentialRampToValueAtTime(0.055, now + 1.8);
+            ambGain.gain.exponentialRampToValueAtTime(0.11, now + 0.8);
 
-            // Dua sine bersih (D2 + A2) supaya tidak berbau "radio rusak"
+            // D3 + A3 sine lembut agar terdengar di speaker kecil tanpa desis radio
             const oscLow = ctx.createOscillator();
             oscLow.type = 'sine';
-            oscLow.frequency.setValueAtTime(73.42, now);
+            oscLow.frequency.setValueAtTime(146.83, now);
 
             const oscFifth = ctx.createOscillator();
             oscFifth.type = 'sine';
-            oscFifth.frequency.setValueAtTime(110.0, now);
+            oscFifth.frequency.setValueAtTime(220.0, now);
 
-            // Denyut volume halus (bukan sweep frekuensi)
             const pulseGain = ctx.createGain();
-            pulseGain.gain.setValueAtTime(0.75, now);
+            pulseGain.gain.setValueAtTime(0.85, now);
 
             const lfo = ctx.createOscillator();
             lfo.type = 'sine';
-            lfo.frequency.setValueAtTime(0.12, now);
+            lfo.frequency.setValueAtTime(0.14, now);
 
             const lfoDepth = ctx.createGain();
-            lfoDepth.gain.setValueAtTime(0.25, now);
+            lfoDepth.gain.setValueAtTime(0.18, now);
 
             lfo.connect(lfoDepth);
             lfoDepth.connect(pulseGain.gain);
