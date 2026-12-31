@@ -62,47 +62,38 @@
 
         .topbar {
             position: fixed;
-            top: 10px;
+            top: 12px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 20;
-            width: min(95vw, 760px);
+            width: min(96vw, 760px);
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            padding: 6px 8px;
-            border-radius: 18px;
-            background: rgba(20, 6, 3, .88);
-            border: 1px solid rgba(255, 190, 118, .28);
-            backdrop-filter: blur(12px);
-            overflow-x: auto;
-            scrollbar-width: none;
-        }
-
-        .topbar::-webkit-scrollbar {
-            display: none;
+            gap: 8px;
+            padding: 4px 6px;
+            background: transparent;
+            border: none;
+            backdrop-filter: none;
         }
 
         .nav-group {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 4px;
-            padding: 2px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, .04);
             flex-shrink: 0;
         }
 
         .nav-sep {
             width: 1px;
-            height: 18px;
+            height: 16px;
             background: rgba(255, 190, 118, .22);
             flex-shrink: 0;
         }
 
         .pill {
-            border: 1px solid transparent;
+            border: 1px solid rgba(255, 190, 118, .24);
             background: transparent;
             color: #fff3e4;
             border-radius: 999px;
@@ -124,9 +115,22 @@
 
         @media (max-width: 600px) {
             .topbar {
-                justify-content: flex-start;
-                border-radius: 14px;
-                padding: 5px 6px;
+                left: 12px;
+                right: 12px;
+                width: auto;
+                transform: none;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 2px 0;
+            }
+
+            .nav-sep {
+                display: none;
+            }
+
+            .nav-group {
+                width: 100%;
+                flex-wrap: wrap;
             }
 
             .pill {
@@ -143,6 +147,12 @@
             justify-content: center;
             padding: 68px clamp(16px, 4vw, 40px) 24px;
             z-index: 2;
+        }
+
+        @media (max-width: 600px) {
+            .screen {
+                padding-top: 112px;
+            }
         }
 
         .screen.active {
@@ -490,7 +500,6 @@
             lastScanId = rfidId;
             lastScanAt = now;
 
-            // Izinkan tap tetap jalan jika ada tim RUNNING di server meski ArenaStore lokal belum sempat ter-update
             if (!isRunningGate) {
                 toast('Mencoba tap ke server...');
             }
