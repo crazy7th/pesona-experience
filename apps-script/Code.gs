@@ -277,11 +277,23 @@ function handleRequest_(rawPayload) {
                 data = drawTurnOrder_(normalizeTeam_(payload.team));
                 break;
             case 'startRun':
-                data = setRunState_(normalizeTeam_(payload.team), normalizeSquad_(payload.squad) || 'A', 'RUNNING', false);
+                data = setRunState_(
+                    normalizeTeam_(payload.team),
+                    normalizeSquad_(payload.squad) || 'A',
+                    'RUNNING',
+                    false,
+                    payload
+                );
                 break;
             case 'forceStopRun':
             case 'finishRun':
-                data = setRunState_(normalizeTeam_(payload.team), normalizeSquad_(payload.squad) || 'A', 'STOPPED', true);
+                data = setRunState_(
+                    normalizeTeam_(payload.team),
+                    normalizeSquad_(payload.squad) || 'A',
+                    'STOPPED',
+                    true,
+                    payload
+                );
                 break;
             case 'processRfidTap':
             case 'recordZoneTap':
@@ -324,6 +336,9 @@ function handleRequest_(rawPayload) {
                 break;
             case 'getRecentWristbands':
                 data = getRecentWristbands_(15);
+                break;
+            case 'resetDrawOrder':
+                data = resetDrawOrder_();
                 break;
             default:
                 return jsonOut_({ success: false, error: `Unknown action: ${action}` });
@@ -540,7 +555,7 @@ function drawTurnOrder_(team) {
     return { turnOrder: picked, team, autoAssignedTeam: autoTeam };
 }
 
-function setRunState_(team, squad, status, forceStop) {
+function setRunState_(team, squad, status, forceStop, payload) {
     if (TEAMS.indexOf(team) === -1 || SQUADS.indexOf(squad) === -1) {
         throw new Error('Invalid team or squad.');
     }
@@ -548,14 +563,31 @@ function setRunState_(team, squad, status, forceStop) {
     const sh = ss.getSheetByName('GameRuns');
     const values = sh.getDataRange().getValues();
     const runId = `${team.toUpperCase()}-${squad}`;
-    const now = new Date();
+    const serverNow = new Date();
+
+    let eventTime = serverNow;
+    if (payload && (payload.startedAt || payload.startedAtIso)) {
+        const parsed = payload.startedAt
+            ? new Date(Number(payload.startedAt))
+            : new Date(payload.startedAtIso);
+        if (!isNaN(parsed.getTime()) && Math.abs(serverNow.getTime() - parsed.getTime()) <= 5 * 60 * 1000) {
+            eventTime = parsed;
+        }
+    }
+    const eventIso = eventTime.toISOString();
+    const updatedIso = serverNow.toISOString();
 
     for (let i = 1; i < values.length; i++) {
         if (String(values[i][0]).trim() === runId) {
-            const startTime = status === 'RUNNING' ? now.toISOString() : (values[i][4] || now.toISOString());
-            const endTime = status === 'RUNNING' ? '' : now.toISOString();
+            const startTime = status === 'RUNNING' ? eventIso : (values[i][4] || eventIso);
+            const endTime = status === 'RUNNING' ? '' : updatedIso;
             const flag = status === 'RUNNING' ? false : Boolean(forceStop);
-            sh.getRange(i + 1, 4, 1, 5).setValues([[status, startTime, endTime, flag, now.toISOString()]]);
+            sh.getRange(i + 1, 4, 1, 5).setValues([[status, startTime, endTime, flag, updatedIso]]);
+            values[i][3] = status;
+            values[i][4] = startTime;
+            values[i][5] = endTime;
+            values[i][6] = flag;
+            values[i][7] = updatedIso;
             break;
         }
     }
@@ -564,7 +596,15 @@ function setRunState_(team, squad, status, forceStop) {
         finalizeStoppedRunSlots_(ss, runId, getConfig_());
         recalculateAll();
     }
-    return { runId, status, timestamp: now.toISOString() };
+
+    const headers = values[0] || [];
+    const gameRuns = values.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = r[idx]; });
+        return obj;
+    });
+
+    return { runId, status, timestamp: eventIso, gameRuns };
 }
 
 function resetRun_(team, squad) {
@@ -655,6 +695,16 @@ function lookupParticipant_(ss, rfidUid) {
     return null;
 }
 
+function parseTapTime_(payload, fallbackDate) {
+    const raw = payload && (payload.scannedAtIso || payload.scannedAt);
+    if (raw === undefined || raw === null || raw === '') return fallbackDate;
+    const d = typeof raw === 'number' ? new Date(raw) : new Date(String(raw));
+    if (isNaN(d.getTime())) return fallbackDate;
+    // Tolak timestamp yang terlalu jauh di masa depan (> 5 menit) agar tidak merusak durasi
+    if (d.getTime() - fallbackDate.getTime() > 5 * 60 * 1000) return fallbackDate;
+    return d;
+}
+
 function recordZoneTap_(payload) {
     const rfidUid = normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid);
     if (!rfidUid) throw new Error('RFID UID is required.');
@@ -675,8 +725,11 @@ function recordZoneTap_(payload) {
     }
 
     const cfg = getConfig_();
-    const now = new Date();
-    const globalElapsedSec = runMeta.startTime ? Math.max(0, Math.round((now - runMeta.startTime) / 1000)) : 0;
+    const serverNow = new Date();
+    const tapTime = parseTapTime_(payload, serverNow);
+    const globalElapsedSec = runMeta.startTime
+        ? Math.max(0, Math.round((tapTime.getTime() - runMeta.startTime.getTime()) / 1000))
+        : 0;
 
     if (checkAutoStopRun_(ss, runId, cfg)) {
         throw new Error(`Run ${runId} sudah berakhir (batas 45 menit / slot penuh).`);
@@ -719,8 +772,8 @@ function recordZoneTap_(payload) {
     const cell = logSh.getRange(targetRow, 7, 1, 1);
     cell.setNumberFormat('@');
     logSh.getRange(targetRow, 7, 1, 8).setValues([[
-        rfidUid, now.toISOString(), finalElapsed, isTimeout ? 'TIMEOUT' : 'CLEAR',
-        scored.basePts, scored.bonusPts, payload.source || 'RFID', now.toISOString()
+        rfidUid, tapTime.toISOString(), finalElapsed, isTimeout ? 'TIMEOUT' : 'CLEAR',
+        scored.basePts, scored.bonusPts, payload.source || 'RFID', serverNow.toISOString()
     ]]);
 
     checkAutoStopRun_(ss, runId, cfg);
@@ -848,43 +901,54 @@ function recalculateAll() {
     const zoneTimeoutRuns = new Set();
     const z3FinishSec = {};
     const teamStats = {};
+    const scoreUpdates = [];
 
     TEAMS.forEach(t => {
         teamStats[t] = { squadA: 0, squadB: 0, penalty: 0 };
     });
 
     for (let i = 1; i < logRows.length; i++) {
-        const [slotKeyRaw, runIdRaw, teamRaw, squadRaw, zoneRaw, , rfidUid, , elapsedRaw, statusRaw] = logRows[i];
+        const [slotKeyRaw, runIdRaw, teamRaw, squadRaw, zoneRaw, , rfidUid, , elapsedRaw, statusRaw, curBase, curBonus] = logRows[i];
         const runId = String(runIdRaw || '').trim().toUpperCase();
         const team = normalizeTeam_(teamRaw);
         const squad = normalizeSquad_(squadRaw);
         const zone = normalizeZone_(zoneRaw);
-        if (!team || !teamStats[team] || !zone) continue;
 
-        const status = String(statusRaw || 'PENDING').trim().toUpperCase();
-        const isTimeout = status === 'TIMEOUT';
-        const hasUid = Boolean(normalizeUid_(rfidUid));
-        const elapsedSec = elapsedRaw === '' ? 0 : Number(elapsedRaw) || 0;
+        let nextBase = Number(curBase) || 0;
+        let nextBonus = Number(curBonus) || 0;
 
-        if (isTimeout || (stoppedRuns.has(runId) && status === 'PENDING')) {
-            zoneTimeoutRuns.add(`${runId}_${zone}`);
-        }
+        if (team && teamStats[team] && zone) {
+            const status = String(statusRaw || 'PENDING').trim().toUpperCase();
+            const isTimeout = status === 'TIMEOUT';
+            const hasUid = Boolean(normalizeUid_(rfidUid));
+            const elapsedSec = elapsedRaw === '' ? 0 : Number(elapsedRaw) || 0;
 
-        if (zone === 'Z3_TRUST' && status === 'CLEAR' && hasUid) {
-            const m = String(slotKeyRaw || '').match(/_P0?(\d+)$/i);
-            if (m && squad) {
-                z3FinishSec[`${team}|${squad}|${Number(m[1])}`] = elapsedSec;
+            if (isTimeout || (stoppedRuns.has(runId) && status === 'PENDING')) {
+                zoneTimeoutRuns.add(`${runId}_${zone}`);
+            }
+
+            if (zone === 'Z3_TRUST' && status === 'CLEAR' && hasUid) {
+                const m = String(slotKeyRaw || '').match(/_P0?(\d+)$/i);
+                if (m && squad) {
+                    z3FinishSec[`${team}|${squad}|${Number(m[1])}`] = elapsedSec;
+                }
+            }
+
+            if (hasUid) {
+                const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
+                nextBase = scored.basePts;
+                nextBonus = scored.bonusPts;
+
+                const pts = nextBase + nextBonus;
+                if (squad === 'A') teamStats[team].squadA += pts;
+                if (squad === 'B') teamStats[team].squadB += pts;
             }
         }
+        scoreUpdates.push([nextBase, nextBonus]);
+    }
 
-        if (!hasUid) continue;
-
-        const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
-        logSh.getRange(i + 1, 11, 1, 2).setValues([[scored.basePts, scored.bonusPts]]);
-
-        const pts = scored.basePts + scored.bonusPts;
-        if (squad === 'A') teamStats[team].squadA += pts;
-        if (squad === 'B') teamStats[team].squadB += pts;
+    if (scoreUpdates.length) {
+        logSh.getRange(2, 11, scoreUpdates.length, 2).setValues(scoreUpdates);
     }
 
     const nowIso = new Date().toISOString();
@@ -1267,4 +1331,20 @@ function closePendingSlotsForRun(runId, defaultStatus) {
 // force update
 function closeUlarAPendingTimeout() {
     return closePendingSlotsForRun('ULAR-A', 'TIMEOUT');
+}
+
+function resetDrawOrder_() {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('DrawOrder'); // sesuaikan nama sheet jika berbeda
+    if (!sheet) {
+        throw new Error('Sheet "DrawOrder" tidak ditemukan');
+    }
+
+    const lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+        // Hapus semua baris data, tapi biarkan baris 1 (header) tetap ada
+        sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).clearContent();
+    }
+
+    return { reset: true, drawOrder: [] };
 }

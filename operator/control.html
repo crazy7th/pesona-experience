@@ -1096,6 +1096,8 @@
                 const shortZone = finBtn.dataset.short;
                 const label = finBtn.dataset.label;
                 const run = getRun(team, batch);
+                const clickedAt = Date.now();
+                const clickedAtIso = new Date(clickedAt).toISOString();
                 const globalElapsedSec = getGlobalElapsedSec(run);
                 const timeoutSec = getZoneTimeoutSec(zoneKey);
                 const isTimeout = globalElapsedSec > timeoutSec;
@@ -1108,7 +1110,14 @@
                     'Force Finish',
                     async () => {
                         try {
-                            await apiCall({ action: 'manualFinishSlot', slotKey, status, elapsedSec: globalElapsedSec });
+                            await apiCall({
+                                action: 'manualFinishSlot',
+                                slotKey,
+                                status,
+                                elapsedSec: globalElapsedSec,
+                                scannedAt: clickedAt,
+                                scannedAtIso: clickedAtIso
+                            });
                             showToast(
                                 isTimeout
                                     ? `${label} ${shortZone} TIMEOUT`
