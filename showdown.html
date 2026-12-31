@@ -104,11 +104,11 @@
             line-height: 1;
         }
 
-        .countdown-plain.is-warn .countdown-num {
+        .countdown-timer.is-warn .countdown-num {
             color: #b45309;
         }
 
-        .countdown-plain.is-crit .countdown-num {
+        .countdown-timer.is-crit .countdown-num {
             color: #dc2626;
         }
 
@@ -144,9 +144,10 @@
         }
 
         .player-row.is-timeout {
-            background: #0f172a;
-            color: #f8fafc;
-            border-color: #dc2626;
+            background: #fff5f5;
+            color: #0f172a;
+            border-color: #fecaca;
+            border-left: 4px solid #dc2626;
         }
 
         .zone-cell {
@@ -173,6 +174,7 @@
         .zone-cell.timeout {
             background: #fee2e2;
             color: #991b1b;
+            border: 1px solid #fca5a5;
         }
 
         .footer-bar {
@@ -228,8 +230,8 @@
                     </div>
                 </div>
 
-                <div class="countdown-plain" id="countdownBox">
-                    <div class="mono text-[9px] tracking-[.2em] text-slate-400 uppercase">SISA WAKTU</div>
+                <div class="countdown-timer" id="countdownBox">
+                    <div class="text-right mono text-[9px] tracking-[.2em] text-slate-400 uppercase">SISA WAKTU</div>
                     <div id="teamCountdown" class="countdown-num text-3xl sm:text-4xl font-black mt-0.5">45:00</div>
                 </div>
             </div>
@@ -256,6 +258,7 @@
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 3000;
         const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
+        const CLEAR_STATUSES = ['CLEAR', 'CLEARED', 'FINISH', 'FINISHED', 'DONE', 'PASS', 'PASSED'];
 
         const TEAM_META = {
             macan: { id: 'macan', name: 'MACAN', accent: '#ef4444' },
@@ -277,6 +280,23 @@
         function fmtClock(sec) {
             const s = Math.max(0, Math.floor(Number(sec) || 0));
             return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        }
+
+        function normalizeStatus(raw) {
+            const s = String(raw || 'PENDING').trim().toUpperCase();
+            if (CLEAR_STATUSES.includes(s)) return 'CLEAR';
+            if (s === 'TIMEOUT' || s === 'TIME_OUT' || s === 'EXPIRED') return 'TIMEOUT';
+            return s || 'PENDING';
+        }
+
+        function getElapsedFromRec(rec) {
+            if (!rec) return 0;
+            const candidates = [rec.elapsed_sec, rec.duration_sec, rec.elapsedSec, rec.time_sec];
+            for (let i = 0; i < candidates.length; i++) {
+                const v = Number(candidates[i]);
+                if (Number.isFinite(v) && v > 0) return v;
+            }
+            return 0;
         }
 
         function getRun(teamKey, squad) {
@@ -358,7 +378,7 @@
                 startTime: run && run.start_time ? run.start_time : '',
                 endTime: run && run.end_time ? run.end_time : '',
                 totalPts, penaltyPts, avgSec,
-                logs: logs.map(r => [r.slot_key, r.zone, r.slot_label, r.status, r.elapsed_sec, r.base_pts, r.bonus_pts])
+                logs: logs.map(r => [r.slot_key, r.zone, r.slot_label, r.status, getElapsedFromRec(r), r.base_pts, r.bonus_pts])
             });
             if (!force && key === lastKey) {
                 tickTimers();
@@ -370,8 +390,8 @@
             const badge = document.getElementById('runStatusBadge');
             badge.textContent = runStatus;
             badge.className = `mono text-[10px] font-bold px-2 py-0.5 rounded-full ${runStatus === 'RUNNING' ? 'bg-emerald-100 text-emerald-800' :
-                    runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
-                        'bg-slate-200 text-slate-700'
+                runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
+                    'bg-slate-200 text-slate-700'
                 }`;
             document.getElementById('teamStats').textContent =
                 `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
@@ -380,6 +400,7 @@
             const rowsHtml = Array.from({ length: 10 }, (_, idx) => {
                 const slotNum = offset + idx + 1;
                 const slotLabel = `Player-${slotNum}`;
+                const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
                 let playerPts = 0;
                 let anyTimeout = false;
                 let allClear = true;
@@ -388,22 +409,26 @@
                 const zoneRecords = ZONES.map(zone => {
                     const rec = logs.find(
                         r => String(r.zone || '').toUpperCase() === zone &&
-                            (String(r.slot_label || '') === slotLabel || String(r.slot_key || '').endsWith(`_P${String(slotNum).padStart(2, '0')}`))
+                            (String(r.slot_label || '').trim().toLowerCase() === slotLabel.toLowerCase() ||
+                                String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix))
                     );
-                    const st = String((rec && rec.status) || 'PENDING').toUpperCase();
+                    const st = normalizeStatus(rec && rec.status);
                     return { zone, rec, st };
                 });
 
                 const cells = zoneRecords.map(({ rec, st }) => {
+                    const elapsedVal = getElapsedFromRec(rec);
                     if (st === 'CLEAR') {
                         const pts = (Number(rec && rec.base_pts) || 0) + (Number(rec && rec.bonus_pts) || 0);
                         playerPts += pts;
-                        return `<div class="zone-cell clear">${fmtClock(rec && rec.elapsed_sec)} · +${pts}</div>`;
+                        const timeLabel = elapsedVal > 0 ? fmtClock(elapsedVal) : 'DONE';
+                        return `<div class="zone-cell clear">${timeLabel} · +${pts}</div>`;
                     }
                     allClear = false;
                     if (st === 'TIMEOUT') {
                         anyTimeout = true;
-                        return `<div class="zone-cell timeout">TO ${fmtClock(rec && rec.elapsed_sec)}</div>`;
+                        const toLabel = elapsedVal > 0 ? `TO ${fmtClock(elapsedVal)}` : 'TIMEOUT';
+                        return `<div class="zone-cell timeout">${toLabel}</div>`;
                     }
                     if (runStatus === 'RUNNING' && !activeZoneAssigned) {
                         activeZoneAssigned = true;

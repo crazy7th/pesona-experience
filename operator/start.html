@@ -3,27 +3,50 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
     <title>Game Start · NITI Warrior</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
         rel="stylesheet">
     <style>
+        :root {
+            color-scheme: light;
+            --bg-base: #f4f6fb;
+            --ink: #0f172a;
+        }
+
         *,
         *::before,
         *::after {
             box-sizing: border-box;
         }
 
+        html,
         body {
             margin: 0;
-            min-height: 100vh;
-            background: radial-gradient(circle at 50% 0%, #2b0f08 0%, #140603 68%);
-            color: #fff3e4;
+            min-height: 100%;
+            background: var(--bg-base);
+            color: var(--ink);
             font-family: "Plus Jakarta Sans", sans-serif;
-            padding: 18px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 12% 10%, rgba(239, 68, 68, 0.08), transparent 40%),
+                radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.08), transparent 42%),
+                radial-gradient(circle at 18% 90%, rgba(217, 119, 6, 0.07), transparent 40%),
+                radial-gradient(circle at 85% 90%, rgba(5, 150, 105, 0.08), transparent 42%),
+                linear-gradient(160deg, #ffffff 0%, #f1f5f9 60%, #e8eef7 100%);
+            z-index: 0;
+            pointer-events: none;
         }
 
         .display {
@@ -32,241 +55,392 @@
 
         .mono {
             font-family: "DM Mono", monospace;
+            font-variant-numeric: tabular-nums;
         }
 
-        .wrap {
-            max-width: 1220px;
-            margin: 0 auto;
-            display: grid;
-            gap: 16px;
+        .dock {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+            backdrop-filter: blur(12px);
         }
 
-        .topbar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 14px 18px;
-            border-radius: 18px;
-            background: rgba(31, 9, 4, .88);
-            border: 1px solid rgba(255, 190, 118, .25);
-        }
-
-        .nav-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .nav-links a {
-            text-decoration: none;
-            color: #ffbe76;
+        .nav-link {
+            font-family: "Plus Jakarta Sans", sans-serif;
             font-size: 12px;
             font-weight: 700;
-            padding: 8px 12px;
+            padding: 6px 12px;
             border-radius: 10px;
-            border: 1px solid rgba(255, 190, 118, .3);
+            color: #334155;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            text-decoration: none;
+            transition: all .15s ease;
         }
 
-        .grid-teams {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 14px;
-        }
-
-        @media (max-width: 1024px) {
-            .grid-teams {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 560px) {
-            .grid-teams {
-                grid-template-columns: 1fr;
-            }
+        .nav-link:hover {
+            background: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
         }
 
         .team-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1.5px solid rgba(15, 23, 42, 0.09);
             border-radius: 22px;
-            padding: 18px;
-            background: linear-gradient(165deg, rgba(38, 12, 5, .96), rgba(18, 5, 2, .98));
-            border: 1.5px solid color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, .12));
-            box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
-            display: grid;
-            gap: 14px;
+            padding: 16px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+            transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
         }
 
-        .team-head {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 8px;
+        .team-card.has-running {
+            border-color: color-mix(in srgb, var(--accent) 55%, #10b981);
+            box-shadow: 0 16px 36px rgba(16, 185, 129, 0.14);
         }
 
-        .team-title {
-            font-size: 24px;
-            font-weight: 900;
-            color: var(--accent);
-            letter-spacing: .06em;
-        }
-
-        .slot-meta {
-            font-size: 11px;
-            color: rgba(255, 243, 228, .65);
-        }
-
-        .start-btn {
+        .squad-btn {
             width: 100%;
-            padding: 14px 14px;
             border-radius: 14px;
-            border: 1px solid color-mix(in srgb, var(--accent) 65%, #fff);
-            background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 85%, #111), color-mix(in srgb, var(--accent) 42%, #1b0703));
-            color: #ffffff;
-            font-family: "Orbitron", sans-serif;
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: .08em;
-            cursor: pointer;
+            padding: 12px 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            transition: transform .12s ease, filter .15s ease;
+            gap: 10px;
+            cursor: pointer;
+            border: 1.5px solid rgba(15, 23, 42, 0.09);
+            background: #f8fafc;
+            color: #0f172a;
+            transition: all .18s ease;
+            text-align: left;
         }
 
-        .start-btn:hover {
-            filter: brightness(1.08);
+        .squad-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
         }
 
-        .start-btn:active {
-            transform: scale(.98);
+        .squad-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
         }
 
-        .start-btn.is-running {
-            background: linear-gradient(135deg, #059669, #064e3b);
-            border-color: #6ee7b7;
+        /* State RUNNING: langsung kontras & jelas */
+        .squad-btn.is-running {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 1.5px solid #10b981;
+            color: #064e3b;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18), 0 8px 20px rgba(16, 185, 129, 0.14);
         }
 
-        .start-btn.is-finished {
-            background: rgba(255, 255, 255, .08);
-            border-color: rgba(255, 255, 255, .22);
-            color: #cbd5e1;
+        /* State STOPPED / FINISHED */
+        .squad-btn.is-finished {
+            background: #fffbeb;
+            border: 1.5px solid #f59e0b;
+            color: #78350f;
         }
 
-        .btn-sub {
+        /* Redupkan tombol IDLE saat ada tim lain yang sedang RUNNING */
+        .squad-btn.is-dimmed {
+            opacity: 0.62;
+        }
+
+        .status-chip {
             font-family: "DM Mono", monospace;
             font-size: 11px;
-            opacity: .92;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
         }
 
-        .foot-note {
-            font-size: 11px;
-            color: rgba(255, 243, 228, .58);
-            text-align: center;
+        .status-chip.idle {
+            background: color-mix(in srgb, var(--accent) 12%, #ffffff);
+            color: var(--accent);
+            border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+        }
+
+        .status-chip.running {
+            background: #059669;
+            color: #ffffff;
+        }
+
+        .status-chip.finished {
+            background: #d97706;
+            color: #ffffff;
+        }
+
+        .pulse-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #a7f3d0;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(0.8);
+            }
         }
     </style>
 </head>
 
 <body>
-    <div class="wrap">
-        <header class="topbar">
+    <div class="relative z-10 min-h-screen w-full px-3 sm:px-6 py-4 flex flex-col gap-4 max-w-6xl mx-auto">
+        <!-- Header -->
+        <header
+            class="dock rounded-3xl px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-                <div class="mono text-[11px]" style="color:#ffbe76;font-size:11px;">GLOBAL START · BERLAKU SEMUA ZONA
-                </div>
-                <h1 class="display" style="margin:2px 0 0;font-size:20px;font-weight:900;">OPERATOR START KELOMPOK</h1>
+                <div class="mono text-[10px] font-bold tracking-[.2em] text-slate-400 uppercase">GLOBAL START · BERLAKU
+                    SEMUA ZONA</div>
+                <h1 class="display text-lg sm:text-2xl font-black text-slate-900 tracking-wide mt-0.5">OPERATOR START
+                    KELOMPOK</h1>
             </div>
-            <div class="nav-links">
-                <a href="scanner.html">Scanner Zona</a>
-                <a href="control.html">Control Kelompok</a>
-                <a href="../showdown.html">Showdown TV</a>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="scanner.html" class="nav-link">Scanner Zona</a>
+                <a href="control.html" class="nav-link">Control Kelompok</a>
+                <a href="../showdown.html" class="nav-link">Showdown TV</a>
+                <div class="flex items-center gap-2 rounded-xl px-3 py-1.5 bg-slate-100 border border-slate-200/80">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="syncText" class="mono text-[10px] font-bold text-slate-600">SYNC</span>
+                </div>
             </div>
         </header>
 
-        <main class="grid-teams" id="teamCards"></main>
+        <!-- Ringkasan Tim Aktif -->
+        <div id="activeBanner" class="dock rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <span id="activeSummary" class="mono text-xs font-bold text-slate-600">Memuat status kelompok...</span>
+            <span class="mono text-[10px] text-slate-400">Klik Start Tim A / B untuk memulai waktu global (Z1 Power, Z2
+                Respect, Z3 Trust)</span>
+        </div>
 
-        <p class="foot-note">
-            Klik <strong>Start Tim A</strong> atau <strong>Start Tim B</strong> untuk memulai waktu global kelompok
-            (otomatis aktif di Zona Power, Trust, dan Respect).
-        </p>
+        <!-- Grid 4 Kelompok -->
+        <main id="teamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></main>
+
+        <!-- Toast Notifikasi -->
+        <div id="toast"
+            class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white mono text-xs font-bold shadow-xl">
+        </div>
     </div>
 
-    <script src="../shared/arena-store.js"></script>
     <script>
-        const GLOBAL_ZONE = 'global';
-        const ZONES_ALL = ['power', 'trust', 'respect'];
+        const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
+        const POLL_MS = 3000;
 
-        const CARDS = [
-            { id: 'tiger', label: 'MACAN', accent: '#ef4444' },
-            { id: 'leopard', label: 'HARIMAU', accent: '#f59e0b' },
-            { id: 'cobra', label: 'ULAR', accent: '#3b82f6' },
-            { id: 'crocodile', label: 'BUAYA', accent: '#10b981' }
+        const TEAMS = [
+            { id: 'macan', name: 'MACAN', accent: '#ef4444', rangeA: '1–10', rangeB: '11–20' },
+            { id: 'harimau', name: 'HARIMAU', accent: '#d97706', rangeA: '21–30', rangeB: '31–40' },
+            { id: 'ular', name: 'ULAR', accent: '#2563eb', rangeA: '41–50', rangeB: '51–60' },
+            { id: 'buaya', name: 'BUAYA', accent: '#059669', rangeA: '61–70', rangeB: '71–80' }
         ];
 
-        function formatClock(startedAt) {
-            if (!startedAt) return 'READY';
-            const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-            const m = String(Math.floor(sec / 60)).padStart(2, '0');
-            const s = String(sec % 60).padStart(2, '0');
-            return `${m}:${s}`;
+        let snapshot = { gameRuns: [] };
+        let lastKey = '';
+        let failCount = 0;
+        let busyKey = '';
+
+        function fmtClock(sec) {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
         }
 
-        function startGlobalBatch(teamId, batch) {
-            ArenaStore.startRun(GLOBAL_ZONE, teamId, batch);
-            ZONES_ALL.forEach(z => ArenaStore.startRun(z, teamId, batch));
-            renderCards();
+        function getRun(teamId, squad) {
+            const runId = `${teamId.toUpperCase()}-${squad}`;
+            const list = (snapshot && snapshot.gameRuns) || [];
+            return list.find(r => String(r.run_id || '').trim().toUpperCase() === runId) || {
+                run_id: runId, team: teamId, squad: squad, status: 'IDLE', start_time: '', end_time: ''
+            };
         }
 
-        function getBatchState(teamId, batch) {
-            const g = ArenaStore.getRun(GLOBAL_ZONE, teamId, batch);
-            if (g.status === 'RUNNING' || g.status === 'FINISHED') return g;
-            for (const z of ZONES_ALL) {
-                const zr = ArenaStore.getRun(z, teamId, batch);
-                if (zr.status === 'RUNNING' || zr.status === 'FINISHED') return zr;
+        function getElapsedSec(run) {
+            if (!run || !run.start_time) return 0;
+            const startMs = new Date(run.start_time).getTime();
+            if (isNaN(startMs)) return 0;
+            const st = String(run.status || '').toUpperCase();
+            if (st === 'RUNNING') return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+            const endMs = run.end_time ? new Date(run.end_time).getTime() : startMs;
+            return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
+        }
+
+        function showToast(msg, isError) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl mono text-xs font-bold shadow-xl ${isError ? 'bg-red-600 text-white' : 'bg-slate-900 text-white'
+                }`;
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => { el.classList.add('hidden'); }, 2600);
+        }
+
+        function setSync(ok, text) {
+            document.getElementById('syncDot').className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500 animate-pulse'}`;
+            const el = document.getElementById('syncText');
+            el.textContent = text;
+            el.className = `mono text-[10px] font-bold ${ok ? 'text-emerald-700' : 'text-red-600'}`;
+        }
+
+        function tickLiveTimers() {
+            const now = Date.now();
+            document.querySelectorAll('[data-live-start]').forEach(el => {
+                const startMs = Number(el.dataset.liveStart || 0);
+                if (!startMs) return;
+                const elapsed = Math.max(0, Math.floor((now - startMs) / 1000));
+                el.textContent = `LIVE ${fmtClock(elapsed)}`;
+            });
+        }
+
+        function renderGrid(force) {
+            const runs = [];
+            TEAMS.forEach(t => {
+                runs.push(getRun(t.id, 'A'));
+                runs.push(getRun(t.id, 'B'));
+            });
+            const runningRuns = runs.filter(r => String(r.status || '').toUpperCase() === 'RUNNING');
+            const anyRunning = runningRuns.length > 0;
+
+            const key = JSON.stringify({
+                busyKey: busyKey,
+                runs: runs.map(r => [r.run_id, r.status, r.start_time, r.end_time])
+            });
+            if (!force && key === lastKey) {
+                tickLiveTimers();
+                return;
             }
-            return g;
-        }
+            lastKey = key;
 
-        function renderCards() {
-            const host = document.getElementById('teamCards');
-            host.innerHTML = CARDS.map(c => {
-                const runA = getBatchState(c.id, 'A');
-                const runB = getBatchState(c.id, 'B');
-                const aRange = `${ArenaStore.slotNumber(c.id, 'A', 1)}–${ArenaStore.slotNumber(c.id, 'A', 10)}`;
-                const bRange = `${ArenaStore.slotNumber(c.id, 'B', 1)}–${ArenaStore.slotNumber(c.id, 'B', 10)}`;
+            const summaryEl = document.getElementById('activeSummary');
+            if (anyRunning) {
+                const names = runningRuns.map(r => `${String(r.team || '').toUpperCase()}-${String(r.squad || '').toUpperCase()}`);
+                summaryEl.innerHTML = `<span class="text-emerald-700">● ${runningRuns.length} TIM RUNNING:</span> ${names.join(' · ')}`;
+            } else {
+                summaryEl.textContent = 'Belum ada kelompok yang sedang RUNNING.';
+            }
 
-                const clsA = runA.status === 'RUNNING' ? 'is-running' : (runA.status === 'FINISHED' ? 'is-finished' : '');
-                const clsB = runB.status === 'RUNNING' ? 'is-running' : (runB.status === 'FINISHED' ? 'is-finished' : '');
-                const subA = runA.status === 'RUNNING' ? `LIVE ${formatClock(runA.startedAt)}` : (runA.status === 'FINISHED' ? 'SELESAI' : 'START'); const subB = runB.status === 'RUNNING' ? `LIVE ${formatClock(runB.startedAt)}` : (runB.status === 'FINISHED' ? 'SELESAI' : 'START');
+            const html = TEAMS.map(t => {
+                const runA = getRun(t.id, 'A');
+                const runB = getRun(t.id, 'B');
+                const hasRunning = String(runA.status || '').toUpperCase() === 'RUNNING' || String(runB.status || '').toUpperCase() === 'RUNNING';
+
+                function renderBtn(squad, rangeLabel, run) {
+                    const st = String(run.status || 'IDLE').toUpperCase();
+                    const isRunning = st === 'RUNNING';
+                    const isFinished = st === 'STOPPED' || st === 'FINISHED';
+                    const btnKey = `${t.id}-${squad}`;
+                    const isBusy = busyKey === btnKey;
+                    const startMs = run.start_time ? new Date(run.start_time).getTime() : 0;
+                    const elapsed = getElapsedSec(run);
+
+                    let btnCls = 'squad-btn';
+                    if (isRunning) btnCls += ' is-running';
+                    else if (isFinished) btnCls += ' is-finished';
+                    else if (anyRunning) btnCls += ' is-dimmed';
+
+                    let chipHtml = `<span class="status-chip idle">${isBusy ? 'MEMULAI...' : 'START'}</span>`;
+                    if (isRunning) {
+                        chipHtml = `<span class="status-chip running"><span class="pulse-dot"></span><span data-live-start="${isNaN(startMs) ? 0 : startMs}">LIVE ${fmtClock(elapsed)}</span></span>`;
+                    } else if (isFinished) {
+                        chipHtml = `<span class="status-chip finished">${st} ${fmtClock(elapsed)}</span>`;
+                    }
+
+                    return `
+                        <button type="button" class="${btnCls}" data-team="${t.id}" data-squad="${squad}" ${isRunning || isBusy ? 'disabled' : ''}>
+                            <div>
+                                <div class="display text-xs font-extrabold tracking-wide">${isRunning ? 'TIM ' + squad : 'START TIM ' + squad}</div>
+                                <div class="mono text-[10px] opacity-65 mt-0.5">Player ${rangeLabel}</div>
+                            </div>
+                            ${chipHtml}
+                        </button>
+                    `;
+                }
 
                 return `
-          <article class="team-card" style="--accent:${c.accent}">
-            <div class="team-head">
-              <span class="display team-title">${c.label}</span>
-              <span class="mono slot-meta">A:${aRange} · B:${bRange}</span>
-            </div>
-            <button type="button" class="start-btn ${clsA}" data-start="${c.id}:A">
-              <span>START TIM A</span>
-              <span class="btn-sub">${subA}</span>
-            </button>
-            <button type="button" class="start-btn ${clsB}" data-start="${c.id}:B">
-              <span>START TIM B</span>
-              <span class="btn-sub">${subB}</span>
-            </button>
-          </article>
-        `;
+                    <article class="team-card ${hasRunning ? 'has-running' : ''}" style="--accent:${t.accent}">
+                        <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-6 rounded-full" style="background:${t.accent}"></span>
+                                <h2 class="display text-base font-black text-slate-900">${t.name}</h2>
+                            </div>
+                            <span class="mono text-[10px] font-bold text-slate-400">A:${t.rangeA} · B:${t.rangeB}</span>
+                        </div>
+                        <div class="flex flex-col gap-2.5">
+                            ${renderBtn('A', t.rangeA, runA)}
+                            ${renderBtn('B', t.rangeB, runB)}
+                        </div>
+                    </article>
+                `;
             }).join('');
+
+            const grid = document.getElementById('teamGrid');
+            grid.innerHTML = html;
+            grid.querySelectorAll('button[data-team][data-squad]').forEach(btn => {
+                btn.addEventListener('click', () => startRun(btn.dataset.team, btn.dataset.squad));
+            });
+            tickLiveTimers();
         }
 
-        document.getElementById('teamCards').addEventListener('click', e => {
-            const btn = e.target.closest('[data-start]');
-            if (!btn) return;
-            const [teamId, batch] = btn.dataset.start.split(':');
-            startGlobalBatch(teamId, batch);
-        });
+        async function startRun(team, squad) {
+            const label = `${team.toUpperCase()}-${squad}`;
+            if (!confirm(`Mulai waktu global untuk ${label}?`)) return;
+            busyKey = `${team}-${squad}`;
+            renderGrid(true);
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({ action: 'startRun', team: team, squad: squad })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                if (!json || !json.success) throw new Error((json && json.message) || 'Gagal memulai run');
+                showToast(`${label} berhasil dimulai!`, false);
+                await fetchSnapshot();
+            } catch (err) {
+                showToast(`Gagal start ${label}: ${err.message}`, true);
+            } finally {
+                busyKey = '';
+                renderGrid(true);
+            }
+        }
 
-        window.addEventListener('arena:updated', renderCards);
-        setInterval(renderCards, 1000);
-        renderCards();
+        async function fetchSnapshot() {
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({ action: 'getSnapshot' })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                if (!json || !json.success || !json.data) throw new Error('Bad JSON');
+                snapshot = json.data;
+                failCount = 0;
+                setSync(true, 'LIVE');
+                renderGrid(false);
+            } catch (_) {
+                failCount++;
+                if (failCount >= 2) setSync(false, 'SYNC ERR');
+            }
+        }
+
+        renderGrid(true);
+        fetchSnapshot();
+        setInterval(tickLiveTimers, 1000);
+        setInterval(() => { if (!document.hidden) fetchSnapshot(); }, POLL_MS);
     </script>
 </body>
 
