@@ -221,7 +221,7 @@
 </head>
 
 <body>
-    <!-- ACCESS GATE (shared with Admin Dashboard) -->
+    <!-- ACCESS GATE (shared with Admin Dashboard via /operator/operator-auth.js) -->
     <section id="authGate" class="relative z-10 min-h-screen w-full px-4 py-10 flex items-center justify-center">
         <form id="authForm" class="dock rounded-[22px] w-full max-w-sm p-6 sm:p-7 flex flex-col gap-4">
             <div class="flex items-center gap-3">
@@ -302,10 +302,9 @@
         <div id="toast" class="toast-pop" style="display:none;" role="status" aria-live="polite"></div>
     </div>
 
+    <script src="/operator/operator-auth.js"></script>
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
-        const ADMIN_ACCESS_KEY = '2787';
-        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
         const POLL_MS = 3000;
 
         const TEAMS = [
@@ -328,7 +327,7 @@
         let tickTimer = null;
 
         function isAuthenticated() {
-            return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+            return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
         }
 
         function setAuthenticated(authed) {
@@ -336,7 +335,6 @@
             const app = document.getElementById('operatorApp');
 
             if (authed) {
-                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
                 gate.classList.add('hidden');
                 app.classList.remove('hidden');
                 app.classList.add('flex');
@@ -344,7 +342,6 @@
                 fetchSnapshot();
                 startLoops();
             } else {
-                sessionStorage.removeItem(AUTH_SESSION_KEY);
                 stopLoops();
                 app.classList.add('hidden');
                 app.classList.remove('flex');
@@ -573,7 +570,7 @@
         document.getElementById('authForm').addEventListener('submit', e => {
             e.preventDefault();
             const val = String(document.getElementById('accessKeyInput').value || '').trim();
-            if (val === ADMIN_ACCESS_KEY) {
+            if (window.OperatorAuth && window.OperatorAuth.unlockWithKey(val)) {
                 setAuthenticated(true);
             } else {
                 document.getElementById('authError').classList.remove('hidden');
@@ -581,17 +578,17 @@
         });
 
         document.getElementById('lockBtn').addEventListener('click', () => {
+            if (window.OperatorAuth) window.OperatorAuth.lock();
             setAuthenticated(false);
             showToast('Sesi operator dikunci', false);
         });
 
-        window.addEventListener('storage', e => {
-            if (e.key === AUTH_SESSION_KEY && e.newValue !== '1' && isAuthenticated()) {
-                setAuthenticated(false);
-            }
-        });
-
-        setAuthenticated(isAuthenticated());
+        if (window.OperatorAuth) {
+            window.OperatorAuth.bindSync(setAuthenticated);
+            setAuthenticated(window.OperatorAuth.isAuthenticated());
+        } else {
+            setAuthenticated(false);
+        }
     </script>
 </body>
 

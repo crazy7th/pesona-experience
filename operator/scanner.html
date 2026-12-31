@@ -459,11 +459,14 @@
                 <div class="portal-pulse"></div>
                 <div class="portal">
                     <div class="text-center px-4">
-                        <div id="portalValue" class="mono text-[11px] tracking-[.28em] uppercase text-[#fff3e4]/65 mb-1">
+                        <div id="portalValue"
+                            class="mono text-[11px] tracking-[.28em] uppercase text-[#fff3e4]/65 mb-1">
                             POWER</div>
-                        <div id="portalText" class="display text-3xl sm:text-4xl font-bold" style="color: var(--cp-accent)">
+                        <div id="portalText" class="display text-3xl sm:text-4xl font-bold"
+                            style="color: var(--cp-accent)">
                             WAIT START</div>
-                        <div id="portalSub" class="mono text-[11px] tracking-[.22em] text-[#fff3e4]/75 mt-1.5">CP1_A · BATCH
+                        <div id="portalSub" class="mono text-[11px] tracking-[.22em] text-[#fff3e4]/75 mt-1.5">CP1_A ·
+                            BATCH
                             A</div>
                     </div>
                 </div>
@@ -485,6 +488,7 @@
     <div id="toast" role="status"></div>
 
     <script src="../shared/arena-store.js"></script>
+    <script src="/operator/operator-auth.js"></script>
     <script>
         const CHECKPOINT_META = {
             CP1: { zone: 'power', value: 'POWER', glow: 'rgba(217,83,30,.30)', accent: '#ffbe76', ring: 'rgba(255,190,118,.88)', sweepA: 'rgba(255,170,82,.36)', sweepB: 'rgba(255,120,48,.08)' },
@@ -497,8 +501,6 @@
             Z3_TRUST: 'CP3', TRUST: 'CP3', CP3: 'CP3'
         };
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-        const ADMIN_ACCESS_KEY = '2787';
-        const AUTH_STORAGE_KEY = 'POTW_ADMIN_AUTH_V1';
 
         const params = new URLSearchParams(location.search);
         const rawZoneOrCp = String(params.get('zone') || params.get('cp') || 'CP1').trim().toUpperCase();
@@ -522,22 +524,18 @@
         const tagCache = new Map();
 
         function isAuthenticated() {
-            return localStorage.getItem(AUTH_STORAGE_KEY) === '1' || sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
+            return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
         }
 
         function setAuthenticated(authed) {
             const gate = document.getElementById('authGate');
             const app = document.getElementById('scannerApp');
             if (authed) {
-                localStorage.setItem(AUTH_STORAGE_KEY, '1');
-                sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
                 gate.classList.add('hidden');
                 app.classList.remove('hidden');
                 applyThemeAndPills();
                 checkGateRunning();
             } else {
-                localStorage.removeItem(AUTH_STORAGE_KEY);
-                sessionStorage.removeItem(AUTH_STORAGE_KEY);
                 clearTimeout(returnTimer);
                 clearTimeout(scanTimer);
                 scanBusy = false;
@@ -746,7 +744,7 @@
         document.getElementById('authForm').addEventListener('submit', e => {
             e.preventDefault();
             const val = String(document.getElementById('accessKeyInput').value || '').trim();
-            if (val === ADMIN_ACCESS_KEY) {
+            if (window.OperatorAuth && window.OperatorAuth.unlockWithKey(val)) {
                 setAuthenticated(true);
             } else {
                 document.getElementById('authError').classList.remove('hidden');
@@ -754,18 +752,9 @@
         });
 
         document.getElementById('lockBtn').addEventListener('click', () => {
+            if (window.OperatorAuth) window.OperatorAuth.lock();
             setAuthenticated(false);
             toast('Sesi operator dikunci');
-        });
-
-        window.addEventListener('storage', e => {
-            if (e.key === AUTH_STORAGE_KEY) {
-                if (e.newValue === '1' && !isAuthenticated()) {
-                    setAuthenticated(true);
-                } else if (e.newValue !== '1' && isAuthenticated()) {
-                    setAuthenticated(false);
-                }
-            }
         });
 
         document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { cp = b.dataset.cp; applyThemeAndPills(); checkGateRunning(); }));
@@ -778,7 +767,12 @@
         document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button')) setTimeout(focusInput, 20); });
         window.addEventListener('arena:updated', checkGateRunning);
 
-        setAuthenticated(isAuthenticated());
+        if (window.OperatorAuth) {
+            window.OperatorAuth.bindSync(setAuthenticated);
+            setAuthenticated(window.OperatorAuth.isAuthenticated());
+        } else {
+            setAuthenticated(false);
+        }
     </script>
 </body>
 

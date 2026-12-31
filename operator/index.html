@@ -153,25 +153,6 @@
             color: #ffffff;
         }
 
-        .filter-tab {
-            font-family: "Orbitron", sans-serif;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: .12em;
-            padding: 6px 12px;
-            border-radius: 10px;
-            border: 1px solid #e2e8f0;
-            background: #ffffff;
-            color: #475569;
-            cursor: pointer;
-        }
-
-        .filter-tab.active {
-            background: #0f172a;
-            border-color: #0f172a;
-            color: #ffffff;
-        }
-
         .ctrl-select {
             border: 1px solid #cbd5e1;
             background: #ffffff;
@@ -220,7 +201,7 @@
             </div>
 
             <p class="text-xs text-slate-500 leading-relaxed">
-                Enter the admin access code to open operator tools, player views, and deep-link presets.
+                Enter the admin access code to open operator tools, player views, and scanner deep links.
             </p>
 
             <div class="flex flex-col gap-1.5">
@@ -365,47 +346,29 @@
             </div>
         </section>
 
-        <!-- DEEP-LINK PRESETS (OPERATOR & SHOWDOWN) -->
+        <!-- SCANNER DEEP LINKS -->
         <section class="surface-panel p-5 flex flex-col gap-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Query Presets</div>
-                    <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Direct Deep Links</h2>
+                    <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Scanner Deep Links</h2>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex items-center gap-1.5" role="tablist" aria-label="Filter preset group">
-                        <button type="button" class="filter-tab active" data-tab="ALL">All</button>
-                        <button type="button" class="filter-tab" data-tab="START">Start</button>
-                        <button type="button" class="filter-tab" data-tab="CONTROL">Control</button>
-                        <button type="button" class="filter-tab" data-tab="SCANNER">Scanner</button>
-                        <button type="button" class="filter-tab" data-tab="SHOWDOWN">Showdown</button>
-                    </div>
-
-                    <select id="teamFilter" class="ctrl-select" aria-label="Default team param">
-                        <option value="">Team: Any</option>
-                        <option value="macan">Macan</option>
-                        <option value="buaya">Buaya</option>
-                        <option value="ular">Ular</option>
-                        <option value="harimau">Harimau</option>
-                    </select>
-
-                    <select id="squadFilter" class="ctrl-select" aria-label="Default squad param">
-                        <option value="">Squad: Any</option>
-                        <option value="A">Squad A</option>
-                        <option value="B">Squad B</option>
-                    </select>
-                </div>
+                <select id="teamFilter" class="ctrl-select" aria-label="Default team param">
+                    <option value="">Team: Any</option>
+                    <option value="macan">Macan</option>
+                    <option value="buaya">Buaya</option>
+                    <option value="ular">Ular</option>
+                    <option value="harimau">Harimau</option>
+                </select>
             </div>
 
-            <div id="presetGroups" class="flex flex-col gap-4"></div>
+            <div id="presetGroups" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
         </section>
     </main>
 
+    <script src="/operator/operator-auth.js"></script>
     <script>
-        const ADMIN_ACCESS_KEY = '2787';
-        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
-
         const BASE_URLS = {
             start: 'https://pesona-experience.netlify.app/operator/start.html',
             control: 'https://pesona-experience.netlify.app/operator/control.html',
@@ -419,21 +382,7 @@
             { code: 'Z3_TRUST', label: 'Z3 · Trust' }
         ];
 
-        const TEAMS = [
-            { code: 'macan', label: 'Macan' },
-            { code: 'buaya', label: 'Buaya' },
-            { code: 'ular', label: 'Ular' },
-            { code: 'harimau', label: 'Harimau' }
-        ];
-
         const READERS = ['R1', 'R2'];
-        const SHOWDOWN_VIEWS = [
-            { code: 'showdown', label: 'Showdown Mode' },
-            { code: 'bracket', label: 'Bracket View' },
-            { code: 'live', label: 'Live Arena' }
-        ];
-
-        let activeTab = 'ALL';
 
         function showToast(msg) {
             const el = document.getElementById('toast');
@@ -453,11 +402,10 @@
 
         function syncHeaderShortcuts() {
             const team = document.getElementById('teamFilter').value;
-            const squad = document.getElementById('squadFilter').value;
             const defaultZone = ZONES[0].code;
 
             const startUrl = buildUrl(BASE_URLS.start, { zone: defaultZone, team });
-            const controlUrl = buildUrl(BASE_URLS.control, { team, squad });
+            const controlUrl = buildUrl(BASE_URLS.control, { team });
             const scannerUrl = buildUrl(BASE_URLS.scanner, { zone: defaultZone, reader: 'R1', team });
             const showdownUrl = buildUrl(BASE_URLS.showdown, { view: 'showdown', team });
 
@@ -476,92 +424,31 @@
             setLink('playerShowdownLink', 'playerShowdownSub', showdownUrl);
         }
 
-        function renderPresetCard(badge, title, url) {
-            const shortPath = new URL(url).pathname + new URL(url).search;
-            return `
-                <div class="preset-card">
-                    <a href="${url}" target="_blank" rel="noopener"
-                        class="flex items-center gap-2.5 min-w-0 flex-1 no-underline text-inherit">
-                        <span class="mono text-[10px] font-semibold px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
-                            ${badge}
-                        </span>
-                        <div class="min-w-0">
-                            <div class="display text-xs font-extrabold text-slate-900 truncate">${title}</div>
-                            <div class="mono text-[10px] text-slate-400 truncate">${shortPath}</div>
-                        </div>
-                    </a>
-                    <button type="button" class="copy-btn" data-copy="${url}">Copy</button>
-                </div>
-            `;
-        }
-
         function renderPresets() {
             const team = document.getElementById('teamFilter').value;
-            const squad = document.getElementById('squadFilter').value;
             const container = document.getElementById('presetGroups');
-            const sections = [];
 
-            if (activeTab === 'ALL' || activeTab === 'START') {
-                sections.push(`
-                    <div class="flex flex-col gap-2">
-                        <div class="flex items-center justify-between">
-                            <span class="display text-xs font-extrabold text-slate-700">Game Start (?zone / ?team)</span>
-                            <span class="mono text-[10px] text-slate-400">/operator/start.html</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                            ${ZONES.map(z => renderPresetCard('START', z.label, buildUrl(BASE_URLS.start, { zone: z.code, team }))).join('')}
-                        </div>
+            const items = ZONES.flatMap(z => READERS.map(r => {
+                const url = buildUrl(BASE_URLS.scanner, { zone: z.code, reader: r, team });
+                const shortPath = new URL(url).pathname + new URL(url).search;
+                return `
+                    <div class="preset-card">
+                        <a href="${url}" target="_blank" rel="noopener"
+                            class="flex items-center gap-2.5 min-w-0 flex-1 no-underline text-inherit">
+                            <span class="mono text-[10px] font-semibold px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                                SCAN
+                            </span>
+                            <div class="min-w-0">
+                                <div class="display text-xs font-extrabold text-slate-900 truncate">${z.code.replace('_', ' ')} · ${r}</div>
+                                <div class="mono text-[10px] text-slate-400 truncate">${shortPath}</div>
+                            </div>
+                        </a>
+                        <button type="button" class="copy-btn" data-copy="${url}">Copy</button>
                     </div>
-                `);
-            }
+                `;
+            }));
 
-            if (activeTab === 'ALL' || activeTab === 'CONTROL') {
-                const targets = team ? TEAMS.filter(t => t.code === team) : TEAMS;
-                sections.push(`
-                    <div class="flex flex-col gap-2">
-                        <div class="flex items-center justify-between">
-                            <span class="display text-xs font-extrabold text-slate-700">Game Control (?team / ?squad)</span>
-                            <span class="mono text-[10px] text-slate-400">/operator/control.html</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                            ${targets.map(t => renderPresetCard('CTRL', `${t.label}${squad ? ' · ' + squad : ''}`, buildUrl(BASE_URLS.control, { team: t.code, squad }))).join('')}
-                        </div>
-                    </div>
-                `);
-            }
-
-            if (activeTab === 'ALL' || activeTab === 'SCANNER') {
-                const items = ZONES.flatMap(z => READERS.map(r =>
-                    renderPresetCard('SCAN', `${z.code.replace('_', ' ')} · ${r}`, buildUrl(BASE_URLS.scanner, { zone: z.code, reader: r, team }))
-                ));
-                sections.push(`
-                    <div class="flex flex-col gap-2">
-                        <div class="flex items-center justify-between">
-                            <span class="display text-xs font-extrabold text-slate-700">Game Scanner (?zone / ?reader)</span>
-                            <span class="mono text-[10px] text-slate-400">/operator/scanner.html</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                            ${items.join('')}
-                        </div>
-                    </div>
-                `);
-            }
-
-            if (activeTab === 'ALL' || activeTab === 'SHOWDOWN') {
-                sections.push(`
-                    <div class="flex flex-col gap-2">
-                        <div class="flex items-center justify-between">
-                            <span class="display text-xs font-extrabold text-slate-700">Game Showdown (?view / ?team)</span>
-                            <span class="mono text-[10px] text-slate-400">/showdown.html</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                            ${SHOWDOWN_VIEWS.map(v => renderPresetCard('VIEW', v.label, buildUrl(BASE_URLS.showdown, { view: v.code, team }))).join('')}
-                        </div>
-                    </div>
-                `);
-            }
-
-            container.innerHTML = sections.join('');
+            container.innerHTML = items.join('');
 
             container.querySelectorAll('.copy-btn').forEach(btn => {
                 btn.addEventListener('click', async () => {
@@ -591,14 +478,12 @@
             const gate = document.getElementById('authGate');
             const main = document.getElementById('dashboardMain');
             if (authed) {
-                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
                 gate.classList.add('hidden');
                 main.classList.remove('hidden');
                 main.classList.add('flex');
                 syncHeaderShortcuts();
                 renderPresets();
             } else {
-                sessionStorage.removeItem(AUTH_SESSION_KEY);
                 main.classList.add('hidden');
                 main.classList.remove('flex');
                 gate.classList.remove('hidden');
@@ -612,7 +497,7 @@
         document.getElementById('authForm').addEventListener('submit', e => {
             e.preventDefault();
             const val = String(document.getElementById('accessKeyInput').value || '').trim();
-            if (val === ADMIN_ACCESS_KEY) {
+            if (window.OperatorAuth && window.OperatorAuth.unlockWithKey(val)) {
                 setAuthenticated(true);
             } else {
                 document.getElementById('authError').classList.remove('hidden');
@@ -620,16 +505,9 @@
         });
 
         document.getElementById('lockBtn').addEventListener('click', () => {
+            if (window.OperatorAuth) window.OperatorAuth.lock();
             setAuthenticated(false);
             showToast('Dashboard locked');
-        });
-
-        document.querySelectorAll('.filter-tab').forEach(btn => {
-            btn.addEventListener('click', () => {
-                activeTab = btn.dataset.tab;
-                document.querySelectorAll('.filter-tab').forEach(b => b.classList.toggle('active', b === btn));
-                renderPresets();
-            });
         });
 
         document.getElementById('teamFilter').addEventListener('change', () => {
@@ -637,12 +515,12 @@
             renderPresets();
         });
 
-        document.getElementById('squadFilter').addEventListener('change', () => {
-            syncHeaderShortcuts();
-            renderPresets();
-        });
-
-        setAuthenticated(sessionStorage.getItem(AUTH_SESSION_KEY) === '1');
+        if (window.OperatorAuth) {
+            window.OperatorAuth.bindSync(setAuthenticated);
+            setAuthenticated(window.OperatorAuth.isAuthenticated());
+        } else {
+            setAuthenticated(false);
+        }
     </script>
 </body>
 

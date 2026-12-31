@@ -304,7 +304,7 @@
 </head>
 
 <body>
-    <!-- ACCESS GATE (shared with Admin Dashboard, Start, Scanner, Control) -->
+    <!-- ACCESS GATE (shared with Admin Dashboard, Start, Scanner, Control via /operator/operator-auth.js) -->
     <section id="authGate" class="min-h-screen w-full px-4 py-10 flex items-center justify-center">
         <form id="authForm" class="panel p-6 sm:p-7 w-full max-w-sm flex flex-col gap-4">
             <div>
@@ -534,10 +534,9 @@
         <span id="toast-message"></span>
     </div>
 
+    <script src="/operator/operator-auth.js"></script>
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
-        const ADMIN_ACCESS_KEY = '2787';
-        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
 
         const TEAM_META = {
             macan: { label: 'MACAN', color: '#ef4444' },
@@ -565,19 +564,17 @@
         let toastTimer;
 
         function isAuthenticated() {
-            return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+            return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
         }
 
         function setAuthenticated(authed) {
             if (authed) {
-                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
                 authGate.classList.add('hidden');
                 wristbandApp.classList.remove('hidden');
                 updateButtonState();
                 loadRecent();
                 setTimeout(() => rfidInput.focus(), 100);
             } else {
-                sessionStorage.removeItem(AUTH_SESSION_KEY);
                 wristbandApp.classList.add('hidden');
                 authGate.classList.remove('hidden');
                 accessKeyInput.value = '';
@@ -806,7 +803,7 @@
         authForm.addEventListener('submit', e => {
             e.preventDefault();
             const val = String(accessKeyInput.value || '').trim();
-            if (val === ADMIN_ACCESS_KEY) {
+            if (window.OperatorAuth && window.OperatorAuth.unlockWithKey(val)) {
                 setAuthenticated(true);
             } else {
                 authError.classList.remove('hidden');
@@ -814,14 +811,9 @@
         });
 
         lockBtn.addEventListener('click', () => {
+            if (window.OperatorAuth) window.OperatorAuth.lock();
             setAuthenticated(false);
             showToast('Sesi operator dikunci', 'info');
-        });
-
-        window.addEventListener('storage', e => {
-            if (e.key === AUTH_SESSION_KEY && e.newValue !== '1' && isAuthenticated()) {
-                setAuthenticated(false);
-            }
         });
 
         rfidInput.addEventListener('input', () => { clearStatus(); updateButtonState(); });
@@ -837,7 +829,12 @@
             }
         });
 
-        setAuthenticated(isAuthenticated());
+        if (window.OperatorAuth) {
+            window.OperatorAuth.bindSync(setAuthenticated);
+            setAuthenticated(window.OperatorAuth.isAuthenticated());
+        } else {
+            setAuthenticated(false);
+        }
     </script>
 </body>
 
