@@ -370,8 +370,8 @@
             const badge = document.getElementById('runStatusBadge');
             badge.textContent = runStatus;
             badge.className = `mono text-[10px] font-bold px-2 py-0.5 rounded-full ${runStatus === 'RUNNING' ? 'bg-emerald-100 text-emerald-800' :
-                    runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
-                        'bg-slate-200 text-slate-700'
+                runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
+                    'bg-slate-200 text-slate-700'
                 }`;
             document.getElementById('teamStats').textContent =
                 `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
@@ -442,7 +442,12 @@
 
         async function fetchSnapshot() {
             try {
-                const res = await fetch(`${API_URL}?action=getSnapshot`, { cache: 'no-store' });
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({ action: 'getSnapshot' })
+                });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const json = await res.json();
                 if (!json || !json.success || !json.data) throw new Error('Bad JSON');
