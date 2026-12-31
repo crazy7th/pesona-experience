@@ -42,7 +42,6 @@
             display: none !important;
         }
 
-        /* Auth Gate (standalone CSS, no Tailwind dependency) */
         .auth-gate {
             min-height: calc(100vh - 24px);
             display: flex;
@@ -132,7 +131,7 @@
         }
 
         .wrap {
-            max-width: 1060px;
+            max-width: 1120px;
             margin: 0 auto;
             display: grid;
             gap: 10px;
@@ -261,6 +260,23 @@
         .chip.pts {
             background: #e0e7ff;
             color: #1e3a8a;
+        }
+
+        .btn-tool {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-family: "Orbitron", sans-serif;
+            font-size: 9px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-tool:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         .btn-stop {
@@ -449,7 +465,7 @@
 
         .modal-box {
             width: 100%;
-            max-width: 400px;
+            max-width: 440px;
             background: #ffffff;
             border-radius: 18px;
             padding: 18px;
@@ -461,6 +477,7 @@
             color: #475569;
             margin: 10px 0 16px;
             line-height: 1.5;
+            white-space: pre-wrap;
         }
 
         .modal-actions {
@@ -566,6 +583,7 @@
                     <span class="chip" id="progressChip">0/30</span>
                     <span class="chip pts" id="pointsChip">PTS: 0</span>
                     <span class="chip warn" id="penaltyChip" style="display:none;">PEN: 0</span>
+                    <span class="chip" id="avgChip">AVG Z3: --:--</span>
                     <span class="chip" id="clockChip" style="display:none;">00:00</span>
                 </div>
                 <div class="head-actions">
@@ -579,6 +597,12 @@
                         </svg>
                         <span>SYNC</span>
                     </button>
+                    <button type="button" class="btn-tool" id="recalcBtn"
+                        title="Hitung ulang Summary, TeamPenalties & AVG Z3">RECALC</button>
+                    <button type="button" class="btn-tool" id="closePendingBtn"
+                        title="Tutup sisa slot PENDING run ini menjadi TIMEOUT">CLOSE PENDING</button>
+                    <button type="button" class="btn-tool" id="repairBtn"
+                        title="Audit & perbaiki data sheet">AUDIT/REPAIR</button>
                     <button type="button" class="btn-stop" id="stopBtn" disabled>STOP RUN</button>
                     <button type="button" class="btn-reset" id="resetBtn">RESET</button>
                 </div>
@@ -785,6 +809,7 @@
                 return {
                     total: Number(summaryRow.final_total) || 0,
                     penalty: Math.abs(Number(summaryRow.penalty_pts) || penFromRows || 0),
+                    avgSec: Number(summaryRow.avg_time_sec) || 0,
                     fromSummary: true
                 };
             }
@@ -802,6 +827,7 @@
             return {
                 total: basePts + penFromRows,
                 penalty: Math.abs(penFromRows),
+                avgSec: 0,
                 fromSummary: false
             };
         }
@@ -996,6 +1022,7 @@
             } else {
                 penEl.style.display = 'none';
             }
+            $('avgChip').textContent = pts.avgSec > 0 ? `AVG Z3: ${fmtSec(pts.avgSec)}` : 'AVG Z3: --:--';
 
             tickClock();
         }
@@ -1097,11 +1124,68 @@
             }
         });
 
+        $('recalcBtn').addEventListener('click', async () => {
+            try {
+                $('recalcBtn').disabled = true;
+                const res = await apiCall({ action: 'recalculateAll' });
+                showToast(`Recalc OK · Fastest: ${res.fastestTeam || '-'}`, false);
+                await fetchSnapshot();
+            } catch (err) {
+                showToast(`Recalc gagal: ${err.message}`, true);
+            } finally {
+                $('recalcBtn').disabled = false;
+            }
+        });
+
+        $('closePendingBtn').addEventListener('click', () => {
+            const runId = `${team.toUpperCase()}-${batch}`;
+            openConfirm(
+                `Close Pending ${runId}?`,
+                `Tutup seluruh slot PENDING pada ${runId} menjadi TIMEOUT lalu hitung ulang Summary & TeamPenalties.`,
+                'Close Pending',
+                async () => {
+                    try {
+                        const res = await apiCall({ action: 'closePendingRun', runId, defaultStatus: 'TIMEOUT' });
+                        showToast(`${runId}: ${res.updated || 0} slot ditutup TIMEOUT`, false);
+                        await fetchSnapshot();
+                    } catch (err) {
+                        showToast(`Gagal close pending: ${err.message}`, true);
+                    }
+                }
+            );
+        });
+
+        $('repairBtn').addEventListener('click', async () => {
+            try {
+                $('repairBtn').disabled = true;
+                const dry = await apiCall({ action: 'repairSheet', dryRun: true });
+                const issueCount = (dry.issues || []).length;
+                openConfirm(
+                    'Audit & Repair Sheet',
+                    `Ditemukan ${issueCount} isu.\nJalankan perbaikan otomatis (UID format, skor, end_time & recalculateAll)?`,
+                    'Apply Repair',
+                    async () => {
+                        try {
+                            const applied = await apiCall({ action: 'repairSheet', dryRun: false });
+                            showToast(`Repair selesai (${(applied.issues || []).length} isu diperiksa)`, false);
+                            await fetchSnapshot();
+                        } catch (err) {
+                            showToast(`Repair gagal: ${err.message}`, true);
+                        }
+                    }
+                );
+            } catch (err) {
+                showToast(`Audit gagal: ${err.message}`, true);
+            } finally {
+                $('repairBtn').disabled = false;
+            }
+        });
+
         $('stopBtn').addEventListener('click', () => {
             const runId = `${team.toUpperCase()}-${batch}`;
             openConfirm(
                 `Stop ${runId}?`,
-                `Hentikan run ${runId} sekarang (status menjadi STOPPED) dan hitung ulang Summary serta TeamPenalties.`,
+                `Hentikan run ${runId} sekarang (status menjadi STOPPED), tutup PENDING, dan hitung ulang Summary serta TeamPenalties.`,
                 'Stop Run',
                 async () => {
                     try {
