@@ -336,8 +336,7 @@
                 <div class="mb-6">
                     <div class="text-[10px] font-extrabold tracking-[.16em] text-cyan-700 mb-1">NEW REGISTRATION</div>
                     <h2 class="heading text-3xl sm:text-4xl font-black text-slate-900">REGISTER WRISTBAND</h2>
-                    <p class="text-xs text-slate-500 mt-1">Scan RFID, pilih tim & squad (A/B), lalu simpan ke tab
-                        Participants.</p>
+                    <p class="text-xs text-slate-500 mt-1">Scan RFID, pilih tim, lalu simpan ke tab Participants.</p>
                 </div>
 
                 <div class="mb-6">
@@ -412,12 +411,11 @@
 
                 <div class="mb-6">
                     <div class="flex items-center gap-2 mb-2.5">
-                        <label class="text-[10px] font-extrabold tracking-widest text-slate-500">SELECT SQUAD</label>
-                        <span class="text-[9px] font-extrabold text-rose-500">- MANDATORY</span>
+                        <label class="text-[10px] font-extrabold tracking-widest text-slate-500">SQUAD</label>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <label class="squad-option relative">
-                            <input type="radio" name="squad" value="A" checked>
+                            <input type="radio" name="squad" value="A">
                             <div class="squad-card">SQUAD A</div>
                         </label>
                         <label class="squad-option relative">
@@ -564,7 +562,7 @@
 
         function getSelectedSquad() {
             const el = document.querySelector('input[name="squad"]:checked');
-            return el ? el.value : 'A';
+            return el ? el.value : '';
         }
 
         function updateButtonState() {
@@ -587,8 +585,7 @@
             playerNoInput.value = '';
             playerNameInput.value = '';
             document.querySelectorAll('input[name="team"]').forEach(i => { i.checked = false; });
-            const squadA = document.querySelector('input[name="squad"][value="A"]');
-            if (squadA) squadA.checked = true;
+            document.querySelectorAll('input[name="squad"]').forEach(i => { i.checked = false; });
             updateButtonState();
             rfidInput.focus();
         }
@@ -607,6 +604,7 @@
             const st = styles[type] || styles.info;
 
             toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border text-sm font-semibold max-w-[calc(100%-32px)] ${st.cls}`;
+            toast.classList.remove('hidden');
             icon.textContent = st.icon;
             text.textContent = message;
 
@@ -631,7 +629,7 @@
             recentBody.innerHTML = records.slice(0, 15).map(item => {
                 const team = normalizeTeam(item.team);
                 const meta = TEAM_META[team] || { label: (item.team || '-').toUpperCase(), color: '#64748b' };
-                const squad = String(item.squad || 'A').toUpperCase();
+                const squad = String(item.squad || '').trim().toUpperCase();
                 const uid = normalizeUid(item.rfid_uid || item.rfidId);
                 const name = item.name || item.playerName || '-';
                 const no = item.player_no || item.playerId || '';
@@ -643,7 +641,7 @@
                         <td class="mono font-bold tracking-wider text-cyan-700">${escapeHTML(uid)}</td>
                         <td>
                             <span class="team-pill" style="color:${meta.color};background:${meta.color}18">
-                                ${escapeHTML(meta.label)} · ${escapeHTML(squad)}
+                                ${escapeHTML(meta.label)}${squad ? ' · ' + escapeHTML(squad) : ''}
                             </span>
                         </td>
                         <td>
@@ -681,14 +679,15 @@
                     playerNameInput.value = rec.name || rec.playerName || '';
                     const t = normalizeTeam(rec.team);
                     document.querySelectorAll('input[name="team"]').forEach(i => { i.checked = i.value === t; });
-                    const sq = String(rec.squad || 'A').toUpperCase();
-                    document.querySelectorAll('input[name="squad"]').forEach(i => { i.checked = i.value === sq; });
+                    const sq = String(rec.squad || '').trim().toUpperCase();
+                    document.querySelectorAll('input[name="squad"]').forEach(i => { i.checked = sq !== '' && i.value === sq; });
                     showToast('RFID ditemukan. Data sebelumnya dimuat.', 'info');
                 } else {
                     playerNoInput.value = '';
                     playerNameInput.value = '';
                     document.querySelectorAll('input[name="team"]').forEach(i => { i.checked = false; });
-                    showToast('RFID baru. Pilih tim & squad lalu simpan.', 'info');
+                    document.querySelectorAll('input[name="squad"]').forEach(i => { i.checked = false; });
+                    showToast('RFID baru. Pilih tim lalu simpan.', 'info');
                 }
             } catch (err) {
                 showToast(err.message || 'Gagal memeriksa RFID.', 'error');
@@ -720,12 +719,12 @@
                     playerName: playerNameInput.value.trim()
                 });
 
+                const savedSquad = String((res && res.squad) ?? squad ?? '').trim().toUpperCase();
+                const label = `${TEAM_META[team].label}${savedSquad ? '-' + savedSquad : ''}`;
+
                 clearForm();
-                showStatus(
-                    (res && res.updated ? 'Diperbarui: ' : 'Terdaftar: ') + `${rfidUid} → ${TEAM_META[team].label}-${squad}`,
-                    'success'
-                );
-                showToast(`RFID ${rfidUid} tersimpan (${TEAM_META[team].label}-${squad}).`, 'success');
+                showStatus((res && res.updated ? 'Diperbarui: ' : 'Terdaftar: ') + `${rfidUid} → ${label}`, 'success');
+                showToast(`RFID ${rfidUid} tersimpan (${label}).`, 'success');
                 await loadRecent();
             } catch (err) {
                 const msg = err.message || 'Registrasi gagal.';
