@@ -1,15 +1,17 @@
 /*
- * NITI Warrior v2 - Google Apps Script Backend
- * Supports:
- * - 4 teams: macan, buaya, ular, harimau
- * - 2 squads per team: A, B (+ CADANGAN swap)
- * - 3 zones: Z1_POWER, Z2_RESPECT, Z3_TRUST
- * - Pre-seeded 240 ZoneLogs slots (safe for manual GSheet force-fill)
- * - Anti double-tap per (run_id, zone, rfid_uid) with leading zeros preserved
- * - Cumulative zone timeout gates (15 / 30 / 45 min) & auto-stop at 45 min / full slots
- * - Global-time bonus cutoffs (<5m Z1, <10m Z2, <15m Z3)
- * - Recalculable TeamPenalties (-100 per zone per squad once)
- * - Roulette turn order 1-4 (auto-assign 4th team)
+- NITI Warrior v2 - Google Apps Script Backend
+- Supports:
+- - 4 teams: macan, buaya, ular, harimau
+- - 2 squads per team: A, B (+ CADANGAN swap)
+- - 3 zones: Z1_POWER, Z2_RESPECT, Z3_TRUST
+- - Pre-seeded 240 ZoneLogs slots (safe for manual GSheet force-fill)
+- - Anti double-tap per (run_id, zone, rfid_uid) with leading zeros preserved
+- - Cumulative zone timeout gates (15 / 30 / 45 min) & auto-stop at 45 min / full slots
+- - Global-time bonus cutoffs (<5m Z1, <10m Z2, <15m Z3)
+- - Recalculable TeamPenalties (-100 per zone per squad once, termasuk PENDING saat STOPPED/FINISHED)
+- - AVG & fastestTeam dihitung hanya dari Z3_TRUST
+- - Roulette turn order 1-4 (auto-assign 4th team)
+- - Force-finish RFID resolution: reuse existing slot RFID across zones/Participants, or FRC-... fallback
  */
 
 const TEAMS = ['macan', 'buaya', 'ular', 'harimau'];
@@ -256,6 +258,7 @@ function normalizeZone_(raw) {
     return ZONE_ALIASES[z] || '';
 }
 
+// [UPDATE] Tambah action recalculateAll, closePendingRun, dan repairSheet untuk dipicu dari control.html
 function handleRequest_(rawPayload) {
     const payload = unwrapPayload_(rawPayload);
     const lock = LockService.getScriptLock();
@@ -298,6 +301,21 @@ function handleRequest_(rawPayload) {
             case 'recalculateAll':
                 data = recalculateAll();
                 break;
+            case 'closePendingRun': {
+                const t = normalizeTeam_(payload.team);
+                const sq = normalizeSquad_(payload.squad) || 'A';
+                const runId = String(payload.runId || `${t.toUpperCase()}-${sq}`).trim().toUpperCase();
+                data = closePendingSlotsForRun(runId, payload.defaultStatus || 'TIMEOUT');
+                break;
+            }
+            case 'repairSheet':
+                data = auditAndRepairSheetV2({
+                    dryRun: Boolean(payload.dryRun),
+                    fixManualUids: true,
+                    fixScores: true,
+                    fixRunEndTimes: true
+                });
+                break;
             case 'lookupWristband':
                 data = lookupWristband_(normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid));
                 break;
@@ -323,10 +341,89 @@ function jsonOut_(obj) {
         .setMimeType(ContentService.MimeType.JSON);
 }
 
-// Pertahankan leading zero (contoh: "0003606956" tetap "0003606956")
 function normalizeUid_(val) {
     if (val === null || val === undefined) return '';
     return String(val).replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
+}
+
+function isPlaceholderManualUid_(uid) {
+    const u = normalizeUid_(uid);
+    return !u || u.indexOf('MANUAL-') === 0;
+}
+
+function isForcedRfid_(uid) {
+    return normalizeUid_(uid).indexOf('FRC-') === 0;
+}
+
+function buildForcedRfid_(runId, zone, slotSuffix) {
+    const cleanRun = String(runId || 'RUN').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const zoneTag = {
+        Z1_POWER: 'Z1',
+        Z2_RESPECT: 'Z2',
+        Z3_TRUST: 'Z3'
+    }[normalizeZone_(zone) || zone] || String(zone || 'ZX').toUpperCase();
+    const slotTag = String(slotSuffix || 'P00').trim().toUpperCase().replace(/^_/, '');
+    return `FRC-${cleanRun}-${slotTag}-${zoneTag}`;
+}
+
+function findParticipantRfidForSlot_(ss, team, squad, slotNum) {
+    const sh = ss.getSheetByName('Participants');
+    if (!sh) return '';
+    const rows = sh.getDataRange().getValues().slice(1);
+    const targetNo = String(slotNum || '').trim();
+    for (let i = 0; i < rows.length; i++) {
+        const uid = normalizeUid_(rows[i][0]);
+        const pNo = String(rows[i][1] || '').trim();
+        const pTeam = normalizeTeam_(rows[i][3]);
+        const pSquad = normalizeSquad_(rows[i][4]);
+        const status = String(rows[i][5] || 'ACTIVE').trim().toUpperCase();
+        if (uid && !isPlaceholderManualUid_(uid) && status !== 'REPLACED' &&
+            pTeam === team && pSquad === squad && targetNo && pNo === targetNo) {
+            return uid;
+        }
+    }
+    return '';
+}
+
+function resolveSlotRfidForForce_(ss, logRows, currentRowIdx, payload) {
+    const explicit = normalizeUid_(payload && (payload.rfidUid || payload.rfidId || payload.rfid));
+    if (explicit && !isPlaceholderManualUid_(explicit)) return explicit;
+
+    const currentRow = logRows[currentRowIdx];
+    const currentUid = normalizeUid_(currentRow[6]);
+    if (currentUid && !isPlaceholderManualUid_(currentUid)) return currentUid;
+
+    const slotKey = String(currentRow[0] || '').trim();
+    const runId = String(currentRow[1] || '').trim();
+    const team = normalizeTeam_(currentRow[2]);
+    const squad = normalizeSquad_(currentRow[3]);
+    const match = slotKey.match(/_(P\d+)$/i);
+    const slotSuffix = match ? match[1].toUpperCase() : 'P00';
+    const slotNum = match ? Number(match[1].replace(/\D+/g, '')) : 0;
+
+    const zonePriority = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
+    const byZone = {};
+    for (let i = 1; i < logRows.length; i++) {
+        const rRunId = String(logRows[i][1] || '').trim();
+        const rKey = String(logRows[i][0] || '').trim();
+        if (rRunId === runId && rKey.toUpperCase().endsWith(`_${slotSuffix}`)) {
+            const z = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
+            const uid = normalizeUid_(logRows[i][6]);
+            if (uid && !isPlaceholderManualUid_(uid) && !byZone[z]) {
+                byZone[z] = uid;
+            }
+        }
+    }
+
+    for (let i = 0; i < zonePriority.length; i++) {
+        const z = zonePriority[i];
+        if (byZone[z]) return byZone[z];
+    }
+
+    const participantUid = findParticipantRfidForSlot_(ss, team, squad, slotNum);
+    if (participantUid) return participantUid;
+
+    return buildForcedRfid_(runId, currentRow[4], slotSuffix);
 }
 
 function getZoneTimeoutSec_(cfg, zone) {
@@ -362,6 +459,33 @@ function getRunMeta_(ss, runId) {
     };
 }
 
+function finalizeStoppedRunSlots_(ss, runId, cfg) {
+    const logSh = ss.getSheetByName('ZoneLogs');
+    if (!logSh || logSh.getLastRow() < 2) return;
+    const logRows = logSh.getDataRange().getValues();
+    const nowIso = new Date().toISOString();
+    let changed = false;
+
+    for (let i = 1; i < logRows.length; i++) {
+        if (String(logRows[i][1] || '').trim() !== runId) continue;
+        const st = String(logRows[i][9] || 'PENDING').trim().toUpperCase();
+        if (st !== 'PENDING') continue;
+
+        const zone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
+        const elapsedSec = getZoneTimeoutSec_(cfg, zone);
+        const rfidVal = resolveSlotRfidForForce_(ss, logRows, i, {});
+        const cell = logSh.getRange(i + 1, 7, 1, 1);
+        cell.setNumberFormat('@');
+        logSh.getRange(i + 1, 7, 1, 8).setValues([[
+            rfidVal, nowIso, elapsedSec, 'TIMEOUT', 0, 0, 'AUTO_STOP', nowIso
+        ]]);
+        logRows[i][6] = rfidVal;
+        logRows[i][9] = 'TIMEOUT';
+        changed = true;
+    }
+    if (changed) SpreadsheetApp.flush();
+}
+
 function checkAutoStopRun_(ss, runId, cfg) {
     const runMeta = getRunMeta_(ss, runId);
     if (!runMeta || runMeta.status !== 'RUNNING') return false;
@@ -378,6 +502,8 @@ function checkAutoStopRun_(ss, runId, cfg) {
         const nowIso = new Date().toISOString();
         ss.getSheetByName('GameRuns').getRange(runMeta.rowNumber, 4, 1, 5)
             .setValues([['FINISHED', runMeta.startTime ? runMeta.startTime.toISOString() : nowIso, nowIso, false, nowIso]]);
+        finalizeStoppedRunSlots_(ss, runId, cfg);
+        recalculateAll();
         return true;
     }
     return false;
@@ -418,7 +544,8 @@ function setRunState_(team, squad, status, forceStop) {
     if (TEAMS.indexOf(team) === -1 || SQUADS.indexOf(squad) === -1) {
         throw new Error('Invalid team or squad.');
     }
-    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('GameRuns');
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ss.getSheetByName('GameRuns');
     const values = sh.getDataRange().getValues();
     const runId = `${team.toUpperCase()}-${squad}`;
     const now = new Date();
@@ -431,6 +558,11 @@ function setRunState_(team, squad, status, forceStop) {
             sh.getRange(i + 1, 4, 1, 5).setValues([[status, startTime, endTime, flag, now.toISOString()]]);
             break;
         }
+    }
+
+    if (status !== 'RUNNING') {
+        finalizeStoppedRunSlots_(ss, runId, getConfig_());
+        recalculateAll();
     }
     return { runId, status, timestamp: now.toISOString() };
 }
@@ -547,14 +679,12 @@ function recordZoneTap_(payload) {
     const globalElapsedSec = runMeta.startTime ? Math.max(0, Math.round((now - runMeta.startTime) / 1000)) : 0;
 
     if (checkAutoStopRun_(ss, runId, cfg)) {
-        recalculateAll();
         throw new Error(`Run ${runId} sudah berakhir (batas 45 menit / slot penuh).`);
     }
 
     const logSh = ss.getSheetByName('ZoneLogs');
     const data = logSh.getDataRange().getValues();
 
-    // Anti double-tap per (run_id, zone, rfid_uid) dengan leading zero utuh
     for (let i = 1; i < data.length; i++) {
         if (String(data[i][1]) === runId && String(data[i][4]) === zone && normalizeUid_(data[i][6]) === rfidUid) {
             const rowTeam = normalizeTeam_(data[i][2]) || team;
@@ -643,7 +773,7 @@ function manualFinishSlot_(payload) {
             const elapsedSec = isTimeout ? Math.max(globalElapsedSec, timeoutSec) : globalElapsedSec;
 
             const scored = scoreZone_(cfg, zone, globalElapsedSec, isTimeout);
-            const rfidVal = normalizeUid_(payload.rfidUid || payload.rfidId || data[i][6]) || `MANUAL-${data[i][5]}`;
+            const rfidVal = resolveSlotRfidForForce_(ss, data, i, payload);
 
             const cell = logSh.getRange(i + 1, 7, 1, 1);
             cell.setNumberFormat('@');
@@ -656,6 +786,8 @@ function manualFinishSlot_(payload) {
             recalculateAll();
             return {
                 slotKey,
+                rfidUid: rfidVal,
+                forcedRfid: isForcedRfid_(rfidVal),
                 status: isTimeout ? 'TIMEOUT' : 'CLEAR',
                 elapsedSec,
                 basePts: scored.basePts,
@@ -694,42 +826,65 @@ function swapBackupPlayer_(payload) {
     return { swapped: true, activeRfid, backupRfid };
 }
 
+// [UPDATE] Penalti zona termasuk PENDING pada STOPPED/FINISHED; AVG & fastestTeam hanya dari Z3_TRUST
 function recalculateAll() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const cfg = getConfig_();
     const logSh = ss.getSheetByName('ZoneLogs');
     const penSh = ss.getSheetByName('TeamPenalties');
     const sumSh = ss.getSheetByName('Summary');
+    const runSh = ss.getSheetByName('GameRuns');
+
+    const stoppedRuns = new Set();
+    if (runSh && runSh.getLastRow() > 1) {
+        runSh.getDataRange().getValues().slice(1).forEach(r => {
+            const rId = String(r[0] || '').trim().toUpperCase();
+            const st = String(r[3] || '').trim().toUpperCase();
+            if (rId && (st === 'STOPPED' || st === 'FINISHED')) stoppedRuns.add(rId);
+        });
+    }
 
     const logRows = logSh.getDataRange().getValues();
     const zoneTimeoutRuns = new Set();
+    const z3FinishSec = {};
     const teamStats = {};
 
     TEAMS.forEach(t => {
-        teamStats[t] = { squadA: 0, squadB: 0, penalty: 0, totalElapsed: 0, count: 0 };
+        teamStats[t] = { squadA: 0, squadB: 0, penalty: 0 };
     });
 
     for (let i = 1; i < logRows.length; i++) {
-        const [, runId, teamRaw, squadRaw, zoneRaw, , rfidUid, , elapsedRaw, statusRaw] = logRows[i];
+        const [slotKeyRaw, runIdRaw, teamRaw, squadRaw, zoneRaw, , rfidUid, , elapsedRaw, statusRaw] = logRows[i];
+        const runId = String(runIdRaw || '').trim().toUpperCase();
         const team = normalizeTeam_(teamRaw);
         const squad = normalizeSquad_(squadRaw);
         const zone = normalizeZone_(zoneRaw);
-        if (!team || !teamStats[team] || !zone || !normalizeUid_(rfidUid)) continue;
+        if (!team || !teamStats[team] || !zone) continue;
 
-        const status = String(statusRaw || '').toUpperCase();
+        const status = String(statusRaw || 'PENDING').trim().toUpperCase();
         const isTimeout = status === 'TIMEOUT';
+        const hasUid = Boolean(normalizeUid_(rfidUid));
         const elapsedSec = elapsedRaw === '' ? 0 : Number(elapsedRaw) || 0;
-        const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
 
+        if (isTimeout || (stoppedRuns.has(runId) && status === 'PENDING')) {
+            zoneTimeoutRuns.add(`${runId}_${zone}`);
+        }
+
+        if (zone === 'Z3_TRUST' && status === 'CLEAR' && hasUid) {
+            const m = String(slotKeyRaw || '').match(/_P0?(\d+)$/i);
+            if (m && squad) {
+                z3FinishSec[`${team}|${squad}|${Number(m[1])}`] = elapsedSec;
+            }
+        }
+
+        if (!hasUid) continue;
+
+        const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
         logSh.getRange(i + 1, 11, 1, 2).setValues([[scored.basePts, scored.bonusPts]]);
 
         const pts = scored.basePts + scored.bonusPts;
         if (squad === 'A') teamStats[team].squadA += pts;
         if (squad === 'B') teamStats[team].squadB += pts;
-        teamStats[team].totalElapsed += elapsedSec;
-        teamStats[team].count += 1;
-
-        if (isTimeout) zoneTimeoutRuns.add(`${runId}_${zone}`);
     }
 
     const nowIso = new Date().toISOString();
@@ -751,29 +906,50 @@ function recalculateAll() {
         penSh.getRange(2, 1, penRows.length, 8).setValues(penRows);
     }
 
+    const globalTimeoutSec = (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
     let fastestTeam = null;
     let bestAvg = Infinity;
+    const teamAvgSec = {};
+
     TEAMS.forEach(t => {
-        const st = teamStats[t];
-        if (st.count >= 20) {
-            const avg = st.totalElapsed / st.count;
-            if (avg < bestAvg) {
-                bestAvg = avg;
-                fastestTeam = t;
+        let sumZ3 = 0;
+        let totalSlots = 0;
+        let clearedCount = 0;
+
+        SQUADS.forEach(sq => {
+            const offset = sq === 'A' ? 0 : 10;
+            for (let s = 1; s <= SLOTS_PER_SQUAD; s++) {
+                const slotNum = offset + s;
+                const key = `${t}|${sq}|${slotNum}`;
+                if (z3FinishSec[key] !== undefined) {
+                    sumZ3 += z3FinishSec[key];
+                    clearedCount += 1;
+                } else {
+                    sumZ3 += globalTimeoutSec;
+                }
+                totalSlots += 1;
             }
+        });
+
+        const avgSec = totalSlots ? Math.round(sumZ3 / totalSlots) : 0;
+        teamAvgSec[t] = avgSec;
+
+        if (clearedCount >= 1 && avgSec < bestAvg) {
+            bestAvg = avgSec;
+            fastestTeam = t;
         }
     });
 
     const summaryRows = TEAMS.map(t => {
         const st = teamStats[t];
-        const avgSec = st.count ? Math.round(st.totalElapsed / st.count) : 0;
+        const avgSec = teamAvgSec[t] || 0;
         const winBonus = t === fastestTeam ? cfg.POINTS_TEAM_AVG_WINNER : 0;
         const finalTotal = st.squadA + st.squadB + st.penalty + winBonus;
         return [t, st.squadA, st.squadB, st.penalty, avgSec, winBonus, finalTotal, nowIso];
     });
     sumSh.getRange(2, 1, summaryRows.length, 8).setValues(summaryRows);
 
-    return { updatedAt: nowIso, fastestTeam };
+    return { updatedAt: nowIso, fastestTeam, penaltiesCount: penRows.length };
 }
 
 function getSnapshot_() {
@@ -817,10 +993,11 @@ function getDrawData_() {
         const squad = normalizeSquad_(r[4]);
         const status = String(r[5] || 'ACTIVE').trim().toUpperCase();
 
-        if (!team || status === 'REPLACED') return;
+        if (!team || !name || status === 'REPLACED') return;
 
         players.push({
             playerId: playerNo || rfidUid || name,
+            playerName: name,
             slotLabel: formatSlotLabel_(team, squad, playerNo || 1),
             rfidUid,
             team,
@@ -906,4 +1083,188 @@ function getRecentWristbands_(limit) {
         });
     }
     return out;
+}
+
+function repairAllDryRun() {
+    return auditAndRepairSheetV2({ dryRun: true, fixManualUids: true, fixScores: true, fixRunEndTimes: true });
+}
+
+function repairAllApply() {
+    return auditAndRepairSheetV2({ dryRun: false, fixManualUids: true, fixScores: true, fixRunEndTimes: true });
+}
+
+function auditAndRepairSheetV2(options) {
+    const opts = Object.assign({
+        dryRun: true,
+        fixManualUids: true,
+        fixScores: true,
+        fixRunEndTimes: true
+    }, options || {});
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfg = getConfig_();
+    const report = {
+        dryRun: Boolean(opts.dryRun),
+        checkedAt: new Date().toISOString(),
+        issues: [],
+        repairs: {
+            uidFormatFixed: 0,
+            manualOrMissingRfidFixed: 0,
+            scoresFixed: 0,
+            runEndTimesFixed: 0,
+            duplicateRfidInSameZone: [],
+            crossZoneSameRfid: [],
+            recalculated: false
+        }
+    };
+
+    if (!opts.dryRun) {
+        formatUidColumnsAsText_(ss);
+        report.repairs.uidFormatFixed = 1;
+    }
+
+    const runSh = ss.getSheetByName('GameRuns');
+    if (runSh && runSh.getLastRow() > 1) {
+        const runRows = runSh.getDataRange().getValues();
+        const nowIso = new Date().toISOString();
+        for (let i = 1; i < runRows.length; i++) {
+            const runId = String(runRows[i][0] || '').trim();
+            const status = String(runRows[i][3] || '').trim().toUpperCase();
+            const startTime = runRows[i][4];
+            const endTime = runRows[i][5];
+
+            if ((status === 'STOPPED' || status === 'FINISHED') && !endTime) {
+                report.issues.push(`GameRuns ${runId}: status ${status} tanpa end_time`);
+                if (!opts.dryRun && opts.fixRunEndTimes) {
+                    runSh.getRange(i + 1, 6, 1, 3).setValues([[nowIso, status === 'STOPPED', nowIso]]);
+                    report.repairs.runEndTimesFixed += 1;
+                }
+            }
+            if (status === 'RUNNING' && !startTime) {
+                report.issues.push(`GameRuns ${runId}: status RUNNING tanpa start_time`);
+            }
+        }
+    }
+
+    const logSh = ss.getSheetByName('ZoneLogs');
+    if (logSh && logSh.getLastRow() > 1) {
+        const logRows = logSh.getDataRange().getValues();
+        const seenZoneRfid = {};
+        const seenRunRfidZones = {};
+
+        for (let i = 1; i < logRows.length; i++) {
+            const slotKey = String(logRows[i][0] || '').trim();
+            const runId = String(logRows[i][1] || '').trim();
+            const zone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
+            const status = String(logRows[i][9] || 'PENDING').trim().toUpperCase();
+            const rawUid = String(logRows[i][6] || '').trim();
+            const normUid = normalizeUid_(rawUid);
+            const elapsedSec = logRows[i][8] === '' ? 0 : Number(logRows[i][8]) || 0;
+
+            if (status !== 'PENDING' && isPlaceholderManualUid_(normUid)) {
+                report.issues.push(`ZoneLogs ${slotKey}: status ${status} memakai UID kosong/MANUAL`);
+                if (!opts.dryRun && opts.fixManualUids) {
+                    const replacementUid = resolveSlotRfidForForce_(ss, logRows, i, {});
+                    const cell = logSh.getRange(i + 1, 7, 1, 1);
+                    cell.setNumberFormat('@');
+                    cell.setValue(replacementUid);
+                    logRows[i][6] = replacementUid;
+                    report.repairs.manualOrMissingRfidFixed += 1;
+                }
+            }
+
+            const finalUid = normalizeUid_(logRows[i][6]);
+            if (finalUid && !isPlaceholderManualUid_(finalUid)) {
+                const zoneKey = `${runId}|${zone}|${finalUid}`;
+                if (seenZoneRfid[zoneKey]) {
+                    report.repairs.duplicateRfidInSameZone.push({
+                        slotKey,
+                        duplicateOf: seenZoneRfid[zoneKey],
+                        rfid: finalUid
+                    });
+                } else {
+                    seenZoneRfid[zoneKey] = slotKey;
+                }
+
+                const runRfidKey = `${runId}|${finalUid}`;
+                if (!seenRunRfidZones[runRfidKey]) seenRunRfidZones[runRfidKey] = [];
+                seenRunRfidZones[runRfidKey].push({ slotKey, zone, status });
+            }
+
+            if (status === 'CLEAR' || status === 'TIMEOUT') {
+                const isTimeout = status === 'TIMEOUT';
+                const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
+                const curBase = Number(logRows[i][10]) || 0;
+                const curBonus = Number(logRows[i][11]) || 0;
+                if (curBase !== scored.basePts || curBonus !== scored.bonusPts) {
+                    report.issues.push(
+                        `ZoneLogs ${slotKey}: skor ${curBase}+${curBonus} != ${scored.basePts}+${scored.bonusPts}`
+                    );
+                    if (!opts.dryRun && opts.fixScores) {
+                        logSh.getRange(i + 1, 11, 1, 2).setValues([[scored.basePts, scored.bonusPts]]);
+                        report.repairs.scoresFixed += 1;
+                    }
+                }
+            }
+        }
+
+        Object.keys(seenRunRfidZones).forEach(k => {
+            const entries = seenRunRfidZones[k];
+            const distinctZones = new Set(entries.map(e => e.zone));
+            if (distinctZones.size > 1) {
+                report.repairs.crossZoneSameRfid.push({ key: k, entries });
+            }
+        });
+    }
+
+    if (!opts.dryRun) {
+        recalculateAll();
+        report.repairs.recalculated = true;
+    }
+
+    Logger.log(JSON.stringify(report, null, 2));
+    return report;
+}
+
+function closePendingSlotsForRun(runId, defaultStatus) {
+    const targetRunId = String(runId || '').trim().toUpperCase();
+    const finalStatus = String(defaultStatus || 'TIMEOUT').trim().toUpperCase();
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const logSh = ss.getSheetByName('ZoneLogs');
+    if (!logSh || logSh.getLastRow() < 2) return { updated: 0 };
+
+    const cfg = getConfig_();
+    const logRows = logSh.getDataRange().getValues();
+    const nowIso = new Date().toISOString();
+    let updated = 0;
+
+    for (let i = 1; i < logRows.length; i++) {
+        const rId = String(logRows[i][1] || '').trim().toUpperCase();
+        const status = String(logRows[i][9] || 'PENDING').trim().toUpperCase();
+        if (rId !== targetRunId || status !== 'PENDING') continue;
+
+        const zone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
+        const elapsedSec = getZoneTimeoutSec_(cfg, zone);
+        const isTimeout = finalStatus === 'TIMEOUT';
+        const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
+        const rfidVal = resolveSlotRfidForForce_(ss, logRows, i, {});
+
+        const cell = logSh.getRange(i + 1, 7, 1, 1);
+        cell.setNumberFormat('@');
+        logSh.getRange(i + 1, 7, 1, 8).setValues([[
+            rfidVal, nowIso, elapsedSec, isTimeout ? 'TIMEOUT' : 'CLEAR',
+            scored.basePts, scored.bonusPts, 'AUTO_CLOSE', nowIso
+        ]]);
+        logRows[i][6] = rfidVal;
+        logRows[i][9] = isTimeout ? 'TIMEOUT' : 'CLEAR';
+        updated += 1;
+    }
+
+    recalculateAll();
+    return { runId: targetRunId, updated, status: finalStatus };
+}
+
+// force update
+function closeUlarAPendingTimeout() {
+    return closePendingSlotsForRun('ULAR-A', 'TIMEOUT');
 }
