@@ -4,22 +4,24 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#f4f6fb">
-    <title>NITI Warrior · Draw Player</title>
-
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="theme-color" content="#140603">
+    <title>NITI Warrior · Player Draw</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&display=swap"
         rel="stylesheet">
-
     <style>
         :root {
-            color-scheme: light;
-            --bg-base: #f4f6fb;
-            --ink: #0f172a;
-            --copper: #8f2d0e;
+            color-scheme: dark;
+            --bg: #140603;
+            --gold: #ffbe76;
+            --gold-bright: #fff1df;
+            --white: #fff3e4;
+            --red: #ff746b;
+            --blue: #65baff;
+            --yellow: #f4c66b;
+            --green: #5ac99c;
         }
 
         * {
@@ -29,561 +31,627 @@
         html,
         body {
             margin: 0;
-            min-height: 100%;
-            background: var(--bg-base);
-            color: var(--ink);
-            font-family: "Plus Jakarta Sans", sans-serif;
-            overflow-x: hidden;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            background:
-                radial-gradient(ellipse at 50% 0%, rgba(255, 244, 236, 0.8), transparent 52%),
-                radial-gradient(ellipse at 85% 95%, rgba(143, 45, 14, 0.16), transparent 58%),
-                linear-gradient(155deg, #fcf4ef 0%, #f4f6fb 48%, #e9eef6 100%);
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        .display {
-            font-family: "Orbitron", sans-serif;
-            text-transform: uppercase;
-        }
-
-        .mono {
-            font-family: "DM Mono", monospace;
-        }
-
-        .surface-panel {
-            position: relative;
-            z-index: 2;
-            border-radius: 24px;
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid rgba(15, 23, 42, 0.08);
-            box-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.18);
-        }
-
-        .team-chip {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 12px 14px;
-            border-radius: 16px;
-            border: 1.5px solid #e2e8f0;
-            background: #ffffff;
-            cursor: pointer;
-            transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
-        }
-
-        .team-chip:hover:not(:disabled) {
-            transform: translateY(-1px);
-            border-color: var(--accent);
-        }
-
-        .team-chip.selected {
-            border-color: var(--accent);
-            background: color-mix(in srgb, var(--accent) 10%, #ffffff);
-            box-shadow: 0 10px 22px -16px var(--accent);
-        }
-
-        .team-chip:disabled {
-            opacity: 0.72;
-            cursor: default;
-        }
-
-        .wheel-wrap {
-            position: relative;
-            width: 300px;
-            height: 300px;
-            max-width: 78vw;
-            max-height: 78vw;
-            flex-shrink: 0;
-            display: grid;
-            place-items: center;
-        }
-
-        .wheel-pointer {
-            position: absolute;
-            top: -12px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 20;
-            width: 0;
-            height: 0;
-            border-left: 14px solid transparent;
-            border-right: 14px solid transparent;
-            border-top: 26px solid #0f172a;
-            filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.25));
-        }
-
-        .wheel-svg {
             width: 100%;
             height: 100%;
-            display: block;
-            border-radius: 50%;
-            background: #ffffff;
-            box-shadow:
-                0 20px 44px -18px rgba(15, 23, 42, 0.3),
-                0 0 0 6px #ffffff,
-                0 0 0 8px rgba(143, 45, 14, 0.22);
-            transition: transform 3.4s cubic-bezier(0.14, 0.88, 0.22, 1);
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--white);
+            font-family: "DM Sans", sans-serif;
         }
 
-        .wheel-hub {
+        body {
+            min-height: 100svh;
+            background:
+                radial-gradient(ellipse at 50% 43%, rgba(168, 56, 18, .34), transparent 52%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 62%),
+                linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100svh;
+        }
+
+        .draw-screen,
+        .team-screen {
             position: absolute;
-            z-index: 15;
-            width: 86px;
-            height: 86px;
-            border-radius: 50%;
-            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
-            border: 2px solid rgba(143, 45, 14, 0.24);
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(18px, 3vw, 44px);
+        }
+
+        .bg-name-cloud {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-ghost-name {
+            position: absolute;
+            font-family: "Orbitron", sans-serif;
+            font-weight: 700;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: rgba(255, 214, 168, .22);
+            white-space: nowrap;
+            animation: ghostPop 1.8s ease-out forwards;
+        }
+
+        @keyframes ghostPop {
+            0% {
+                opacity: 0;
+                transform: translateY(10px) scale(.86);
+            }
+
+            25% {
+                opacity: .75;
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-18px) scale(1.06);
+            }
+        }
+
+        .draw-content {
+            position: relative;
+            width: min(1000px, 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            pointer-events: none;
+            text-align: center;
         }
 
-        .btn-spin {
-            background: linear-gradient(135deg, #8f2d0e 0%, #b84a1e 55%, #d97706 100%);
-            color: #ffffff;
-            box-shadow: 0 12px 26px -10px rgba(143, 45, 14, 0.55);
-            transition: transform .14s ease, opacity .14s ease;
+        h1 {
+            margin: 0;
+            font: 900 clamp(54px, 9.6vw, 132px)/.94 "Orbitron";
+            color: #fff4e8;
         }
 
-        .btn-spin:hover:not(:disabled) {
-            transform: translateY(-1px);
+        h1 span {
+            color: var(--gold);
         }
 
-        .btn-spin:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-            box-shadow: none;
+        .draw-note {
+            margin: 18px 0 0;
+            color: rgba(255, 225, 195, .75);
+            font-size: clamp(13px, 1.55vw, 18px);
         }
 
-        .order-slot {
+        .draw-cta {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-radius: 16px;
-            background: #f8fafc;
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            justify-content: center;
+            gap: 18px;
+            min-width: min(370px, 90vw);
+            margin-top: 44px;
+            padding: 21px 30px;
+            border: 1px solid rgba(255, 241, 223, .9);
+            border-radius: 6px;
+            color: #1b0803;
+            background: linear-gradient(110deg, #f2a65e, #ffe4c2 48%, #d97838);
+            cursor: pointer;
+            font: 900 clamp(14px, 1.5vw, 18px) "Orbitron";
+            letter-spacing: .17em;
         }
 
-        #toast {
+        .draw-cta:disabled {
+            opacity: .55;
+            cursor: wait;
+        }
+
+        .data-status {
+            margin-top: 18px;
+            color: rgba(255, 210, 165, .58);
+            font: 10px "DM Mono";
+            letter-spacing: .16em;
+        }
+
+        .shuffle-area {
+            width: min(760px, 94%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .dice-cube {
+            width: 84px;
+            height: 84px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            font-size: 46px;
+            background: rgba(45, 14, 5, .92);
+            border: 1.5px solid rgba(255, 224, 185, .75);
+        }
+
+        .dice-cube.rolling {
+            animation: diceTumble .55s infinite;
+        }
+
+        @keyframes diceTumble {
+            0% {
+                transform: rotate(0);
+            }
+
+            50% {
+                transform: rotate(180deg) scale(.94);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .rolling-name {
+            min-height: 70px;
+            display: grid;
+            place-items: center;
+            font: 900 clamp(28px, 4.4vw, 48px) "Orbitron";
+        }
+
+        .progress-wrap {
+            width: min(560px, 92%);
+        }
+
+        .progress-track {
+            height: 10px;
+            border-radius: 99px;
+            overflow: hidden;
+            background: rgba(255, 190, 118, .13);
+            border: 1px solid rgba(255, 190, 118, .28);
+        }
+
+        .progress-fill {
+            width: 0;
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #a93d17, #f2a65e, #fff1df);
+            transition: width .08s linear;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(255, 225, 195, .78);
+            font: 12px "DM Mono";
+            margin-top: 12px;
+        }
+
+        .team-screen {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 8px 12px;
+        }
+
+        .factions {
+            width: 100%;
+            max-width: 1840px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .faction {
+            --accent: var(--gold);
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--edge);
+            border-radius: 10px;
+            background: linear-gradient(155deg, var(--surface), rgba(17, 6, 4, .97) 78%);
+        }
+
+        .faction:before {
+            content: "";
+            height: 3px;
+            background: var(--accent);
+        }
+
+        .faction-head {
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+        }
+
+        .faction-symbol {
+            width: 26px;
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            color: var(--accent);
+            font: 800 12px "Orbitron";
+        }
+
+        .faction-name {
+            color: var(--accent);
+            font: 800 14px "Orbitron";
+        }
+
+        .faction-count {
+            margin-left: auto;
+            min-width: 26px;
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+            border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+            border-radius: 50%;
+            font: 700 12px "Orbitron";
+        }
+
+        .member-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 6px 8px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .member {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+            border-radius: 5px;
+            background: rgba(255, 239, 218, .04);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .member .pid {
+            margin-left: auto;
+            color: rgba(255, 230, 205, .65);
+            font: 12px "DM Mono";
+        }
+
+        .replay-btn {
             position: fixed;
+            right: 20px;
             bottom: 20px;
+            z-index: 5;
+            border: 1px solid rgba(255, 190, 118, .48);
+            border-radius: 8px;
+            background: rgba(35, 10, 4, .92);
+            color: var(--gold-bright);
+            padding: 12px 18px;
+            font: 700 12px "DM Mono";
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            z-index: 20;
             left: 50%;
-            transform: translateX(-50%) translateY(10px);
-            z-index: 50;
-            padding: 10px 16px;
-            border-radius: 12px;
-            background: #0f172a;
-            color: #ffffff;
-            font-size: 12px;
+            bottom: 24px;
+            transform: translate(-50%, 15px);
             opacity: 0;
             pointer-events: none;
-            transition: opacity .2s ease, transform .2s ease;
+            padding: 12px 18px;
+            border-radius: 6px;
+            background: #2b0c04;
+            color: var(--white);
+            font-size: 13px;
+            transition: .2s;
         }
 
-        #toast.show {
+        .toast.show {
             opacity: 1;
-            transform: translateX(-50%) translateY(0);
+            transform: translate(-50%, 0);
+        }
+
+        @media (max-width: 1024px) {
+            .factions {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
     </style>
 </head>
 
 <body>
-    <div id="toast" role="status"></div>
-
-    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-5">
-        <header class="surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-[#8f2d0e] to-amber-500 shrink-0"></span>
-                <div>
-                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">NITI Warrior</div>
-                    <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Turn Order Roulette</h1>
+    <div class="bg-name-cloud" id="bgNameCloud" aria-hidden="true"></div>
+    <main class="shell">
+        <section class="draw-screen" id="drawScreen">
+            <div class="draw-content">
+                <div id="drawTitleWrap">
+                    <h1>READY TO<br><span>PLAY?</span></h1>
+                    <p class="draw-note">Four teams. One arena. NITI Warrior roster draw.</p>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span id="drawProgress"
-                    class="mono text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                    0 / 4 Drawn
-                </span>
-                <button id="refreshBtn" type="button"
-                    class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
-                    Sync
-                </button>
-                <button id="resetLocalBtn" type="button"
-                    class="mono text-xs font-semibold px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">
-                    Reset Local
-                </button>
-            </div>
-        </header>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <section class="lg:col-span-7 surface-panel p-5 sm:p-6 flex flex-col gap-5">
-                <div>
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Step 1 · Flexible
-                                Pick</div>
-                            <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Who Spins
-                                Next?</h2>
+                <div class="shuffle-area hidden" id="shuffleArea">
+                    <div class="dice-cube" id="diceCube">⚄</div>
+                    <div class="rolling-name" id="rollingName">GET READY</div>
+                    <div class="progress-wrap">
+                        <div class="progress-track">
+                            <div class="progress-fill" id="progressFill"></div>
                         </div>
-                        <span class="mono text-[10px] text-slate-400">Click any ready team</span>
+                        <div class="progress-meta"><span>THE DRAW IS IN MOTION</span><strong
+                                id="progressCount">0%</strong></div>
                     </div>
-                    <div id="teamChips" class="grid grid-cols-2 gap-2.5 mt-3"></div>
                 </div>
+                <button class="draw-cta" id="startBtn" disabled>
+                    <span>✦</span>
+                    <span id="startLabel">PREPARING THE ARENA...</span>
+                    <span>→</span>
+                </button>
+                <div class="data-status" id="dataStatus">CONNECTING TO WRISTBAND DATABASE</div>
+            </div>
+        </section>
 
-                <div class="flex flex-col items-center justify-center py-2 gap-4">
-                    <div class="wheel-wrap">
-                        <div class="wheel-pointer" aria-hidden="true"></div>
-
-                        <svg id="wheelSvg" class="wheel-svg" viewBox="0 0 320 320" aria-label="Roulette numbers 1 to 4">
-                            <path id="slice1" d="M160,160 L160,12 A148,148 0 0,1 308,160 Z" fill="#fff7ed"
-                                stroke="#ffffff" stroke-width="3" />
-                            <path id="slice2" d="M160,160 L308,160 A148,148 0 0,1 160,308 Z" fill="#fef3c7"
-                                stroke="#ffffff" stroke-width="3" />
-                            <path id="slice3" d="M160,160 L160,308 A148,148 0 0,1 12,160 Z" fill="#fff7ed"
-                                stroke="#ffffff" stroke-width="3" />
-                            <path id="slice4" d="M160,160 L12,160 A148,148 0 0,1 160,12 Z" fill="#fef3c7"
-                                stroke="#ffffff" stroke-width="3" />
-
-                            <text id="label1" x="218" y="112" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
-                                fill="#0f172a">1</text>
-                            <text id="label2" x="218" y="218" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
-                                fill="#0f172a">2</text>
-                            <text id="label3" x="102" y="218" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
-                                fill="#0f172a">3</text>
-                            <text id="label4" x="102" y="112" text-anchor="middle" dominant-baseline="middle"
-                                font-family="Orbitron, sans-serif" font-weight="900" font-size="34"
-                                fill="#0f172a">4</text>
-                        </svg>
-
-                        <div class="wheel-hub">
-                            <span class="mono text-[9px] uppercase tracking-[.2em] text-slate-400">Order</span>
-                            <span id="hubValue" class="display text-2xl font-black text-slate-900">—</span>
-                        </div>
+        <section class="team-screen hidden" id="teamScreen">
+            <section class="factions" id="factions">
+                <article class="faction" data-team="tiger"
+                    style="--accent:var(--red);--surface:rgba(72,18,18,.94);--edge:rgba(255,116,107,.5)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">M</div>
+                        <div class="faction-name">MACAN · MERAH</div>
+                        <div class="faction-count"><span class="count">0</span></div>
                     </div>
-
-                    <div id="statusNote" class="text-xs sm:text-sm font-medium text-slate-600 text-center min-h-[20px]">
-                        Pick any team representative to spin 1–4.
+                    <div class="member-list"></div>
+                </article>
+                <article class="faction" data-team="cobra"
+                    style="--accent:var(--blue);--surface:rgba(13,35,64,.96);--edge:rgba(101,186,255,.48)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">U</div>
+                        <div class="faction-name">ULAR · BIRU</div>
+                        <div class="faction-count"><span class="count">0</span></div>
                     </div>
-
-                    <button id="spinBtn" type="button"
-                        class="btn-spin display text-xs sm:text-sm font-black tracking-[.18em] px-8 py-3.5 rounded-2xl cursor-pointer">
-                        Spin Order
-                    </button>
-                </div>
+                    <div class="member-list"></div>
+                </article>
+                <article class="faction" data-team="crocodile"
+                    style="--accent:var(--green);--surface:rgba(12,48,38,.96);--edge:rgba(90,201,156,.48)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">B</div>
+                        <div class="faction-name">BUAYA · HIJAU</div>
+                        <div class="faction-count"><span class="count">0</span></div>
+                    </div>
+                    <div class="member-list"></div>
+                </article>
+                <article class="faction" data-team="leopard"
+                    style="--accent:var(--yellow);--surface:rgba(61,42,13,.96);--edge:rgba(244,198,107,.48)">
+                    <div class="faction-head">
+                        <div class="faction-symbol">H</div>
+                        <div class="faction-name">HARIMAU · KUNING</div>
+                        <div class="faction-count"><span class="count">0</span></div>
+                    </div>
+                    <div class="member-list"></div>
+                </article>
             </section>
-
-            <section class="lg:col-span-5 surface-panel p-5 sm:p-6 flex flex-col gap-4">
-                <div>
-                    <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Official Sequence</div>
-                    <h2 class="display text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Turn Order (1–4)</h2>
-                </div>
-
-                <div id="orderSlots" class="flex flex-col gap-2.5"></div>
-
-                <div
-                    class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-600 leading-relaxed">
-                    Spin order is flexible—whichever team comes forward first can be selected. Taken numbers stay
-                    disabled on the wheel, and the 4th team is auto-assigned the last slot.
-                </div>
-            </section>
-        </div>
+            <button class="replay-btn hidden" id="replayBtn">↻ REPLAY DRAW</button>
+        </section>
     </main>
+
+    <div class="toast" id="toast"></div>
 
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-        const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
+        const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
+        const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        const ENABLE_DEMO_FALLBACK = false;
 
-        const TEAMS = [
-            { key: 'macan', label: 'Macan', accent: '#dc2626' },
-            { key: 'buaya', label: 'Buaya', accent: '#059669' },
-            { key: 'ular', label: 'Ular', accent: '#2563eb' },
-            { key: 'harimau', label: 'Harimau', accent: '#d97706' }
-        ];
+        const TEAM_ALIASES = {
+            macan: 'tiger', merah: 'tiger', tiger: 'tiger',
+            buaya: 'crocodile', hijau: 'crocodile', crocodile: 'crocodile',
+            ular: 'cobra', biru: 'cobra', cobra: 'cobra',
+            harimau: 'leopard', kuning: 'leopard', leopard: 'leopard'
+        };
 
-        const SEGMENT_CENTER = { 1: 45, 2: 135, 3: 225, 4: 315 };
+        const $ = id => document.getElementById(id);
+        let sourceData = null;
+        let isDrawing = false;
+        let ghostTimer = null;
 
-        let drawMap = {};
-        let selectedTeam = null;
-        let currentRotation = 0;
-        let isSpinning = false;
-        let hubTicker = null;
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const shuffleArray = arr => {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        };
 
         function showToast(msg) {
-            const el = document.getElementById('toast');
+            const el = $('toast');
             el.textContent = msg;
             el.classList.add('show');
-            clearTimeout(showToast.t);
-            showToast.t = setTimeout(() => el.classList.remove('show'), 2200);
+            setTimeout(() => el.classList.remove('show'), 3000);
         }
 
-        function readLocalDraw() {
-            try {
-                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-                return raw && typeof raw === 'object' ? raw : {};
-            } catch (_) {
-                return {};
-            }
+        function normalizeTeamKey(raw) {
+            return TEAM_ALIASES[String(raw || '').trim().toLowerCase()] || '';
         }
 
-        function writeLocalDraw(map) {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-            } catch (_) { }
-        }
-
-        async function api(action, payload = {}) {
-            if (!API_URL) return null;
-            const res = await fetch(API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(Object.assign({ action }, payload))
+        function buildDemoParticipants() {
+            const list = [];
+            TEAM_ORDER.forEach((team, ti) => {
+                for (let i = 1; i <= 20; i++) {
+                    const num = ti * 20 + i;
+                    list.push({ playerId: String(num).padStart(2, '0'), playerName: `Warrior ${num}`, team });
+                }
             });
-            const json = await res.json();
-            if (!res.ok || !json || json.success !== true) {
-                throw new Error((json && json.error) || `Failed: ${action}`);
-            }
-            return json.data;
+            return { total: list.length, participants: list };
         }
 
-        function getUsedNumbers() {
-            return new Set(Object.values(drawMap).map(n => Number(n)).filter(Boolean));
+        function normalizeDrawData(data) {
+            const participants = [];
+            const seen = new Set();
+            const pushPerson = (p, fallbackTeam) => {
+                if (!p) return;
+                const playerId = String(p.playerId || p.player_id || p.player_no || p.rfid_uid || p.rfidUid || '').trim();
+                const playerName = String(p.playerName || p.player_name || p.name || '').trim();
+                const team = normalizeTeamKey(p.team || fallbackTeam);
+                if (!playerName || !TEAM_ORDER.includes(team)) return;
+                const key = `${team}-${playerId || playerName}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                participants.push({ playerId: playerId || '-', playerName, team });
+            };
+
+            if (data && Array.isArray(data.players)) data.players.forEach(p => pushPerson(p));
+            return { total: participants.length, participants };
         }
 
-        function updateWheelDisabledSegments() {
-            const used = getUsedNumbers();
-            for (let n = 1; n <= 4; n++) {
-                const disabled = used.has(n);
-                const slice = document.getElementById(`slice${n}`);
-                const label = document.getElementById(`label${n}`);
-                if (slice) {
-                    slice.setAttribute('fill', disabled ? '#e2e8f0' : (n % 2 === 1 ? '#fff7ed' : '#fef3c7'));
-                }
-                if (label) {
-                    label.setAttribute('fill', disabled ? '#94a3b8' : '#0f172a');
-                    label.setAttribute('opacity', disabled ? '0.55' : '1');
-                    label.setAttribute('text-decoration', disabled ? 'line-through' : 'none');
-                }
-            }
-        }
-
-        function renderChips() {
-            const el = document.getElementById('teamChips');
-            if (selectedTeam && drawMap[selectedTeam]) selectedTeam = null;
-
-            el.innerHTML = TEAMS.map(t => {
-                const assigned = drawMap[t.key];
-                const isSelected = !assigned && t.key === selectedTeam;
-                return `
-                    <button type="button"
-                        class="team-chip ${isSelected ? 'selected' : ''}"
-                        style="--accent:${t.accent}"
-                        data-team="${t.key}"
-                        ${assigned ? 'disabled' : ''}>
-                        <span class="display text-xs sm:text-sm font-extrabold text-slate-900">${t.label}</span>
-                        <span class="mono text-xs font-bold px-2 py-0.5 rounded-lg ${assigned ? 'bg-slate-900 text-white' : (isSelected ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-500')}">
-                            ${assigned ? `#${assigned}` : (isSelected ? 'PICKED' : 'READY')}
-                        </span>
-                    </button>
-                `;
-            }).join('');
-
-            el.querySelectorAll('.team-chip').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    if (isSpinning || drawMap[btn.dataset.team]) return;
-                    selectedTeam = btn.dataset.team;
-                    renderChips();
-                    renderSlots();
+        async function fetchDrawData() {
+            $('startBtn').disabled = true;
+            $('startLabel').textContent = 'LOADING PARTICIPANTS...';
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'getDrawData' })
                 });
-            });
-        }
-
-        function renderSlots() {
-            const el = document.getElementById('orderSlots');
-            const byOrder = {};
-            Object.entries(drawMap).forEach(([teamKey, order]) => {
-                byOrder[Number(order)] = teamKey;
-            });
-
-            const count = Object.keys(drawMap).length;
-            document.getElementById('drawProgress').textContent = `${count} / 4 Drawn`;
-
-            el.innerHTML = [1, 2, 3, 4].map(slot => {
-                const teamKey = byOrder[slot];
-                const meta = TEAMS.find(t => t.key === teamKey);
-                return `
-                    <div class="order-slot" style="${meta ? `border-left: 4px solid ${meta.accent}` : ''}">
-                        <div class="flex items-center gap-3">
-                            <span class="display text-sm font-black w-8 text-slate-400">#${slot}</span>
-                            <span class="display text-sm sm:text-base font-extrabold ${meta ? 'text-slate-900' : 'text-slate-400'}">
-                                ${meta ? meta.label : 'Waiting Draw'}
-                            </span>
-                        </div>
-                        <span class="mono text-[10px] uppercase tracking-[.16em] ${meta ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">
-                            ${meta ? 'Assigned' : 'Pending'}
-                        </span>
-                    </div>
-                `;
-            }).join('');
-
-            const remaining = TEAMS.filter(t => !drawMap[t.key]);
-            const spinBtn = document.getElementById('spinBtn');
-            const note = document.getElementById('statusNote');
-
-            if (remaining.length === 0) {
-                spinBtn.disabled = true;
-                spinBtn.textContent = 'Draw Complete';
-                note.textContent = 'All 4 teams have their official turn order.';
-            } else if (remaining.length === 1) {
-                spinBtn.disabled = true;
-                spinBtn.textContent = 'Auto-Assigned';
-                note.textContent = `${remaining[0].label} received the final remaining slot automatically.`;
-            } else {
-                const activeMeta = TEAMS.find(t => t.key === selectedTeam && !drawMap[t.key]);
-                spinBtn.disabled = isSpinning || !activeMeta;
-                spinBtn.textContent = isSpinning ? 'Spinning...' : (activeMeta ? `Spin for ${activeMeta.label}` : 'Pick a Team First');
-                note.textContent = activeMeta
-                    ? `Ready to spin for Tim ${activeMeta.label}.`
-                    : 'Click any ready team above to choose who spins first.';
-            }
-        }
-
-        function animateWheelTo(targetNumber, availableNums) {
-            return new Promise(resolve => {
-                const svg = document.getElementById('wheelSvg');
-                const hub = document.getElementById('hubValue');
-                const center = SEGMENT_CENTER[targetNumber] || 45;
-                const desiredMod = (360 - center) % 360;
-                const currentMod = ((currentRotation % 360) + 360) % 360;
-                const delta = (desiredMod - currentMod + 360) % 360;
-                currentRotation += 360 * 5 + delta;
-
-                let idx = 0;
-                clearInterval(hubTicker);
-                hubTicker = setInterval(() => {
-                    hub.textContent = `#${availableNums[idx % availableNums.length]}`;
-                    idx++;
-                }, 95);
-
-                svg.style.transform = `rotate(${currentRotation}deg)`;
-                setTimeout(() => {
-                    clearInterval(hubTicker);
-                    hub.textContent = `#${targetNumber}`;
-                    resolve();
-                }, 3450);
-            });
-        }
-
-        async function handleSpin() {
-            if (isSpinning || !selectedTeam || drawMap[selectedTeam]) return;
-            const remainingTeams = TEAMS.filter(t => !drawMap[t.key]);
-            if (remainingTeams.length <= 1) return;
-
-            const used = getUsedNumbers();
-            const availableNums = [1, 2, 3, 4].filter(n => !used.has(n));
-            if (!availableNums.length) return;
-
-            const spinningTeam = selectedTeam;
-            isSpinning = true;
-            renderSlots();
-
-            let pickedNumber = availableNums[Math.floor(Math.random() * availableNums.length)];
-            const spinPromise = animateWheelTo(pickedNumber, availableNums);
-
-            const apiPromise = API_URL
-                ? api('drawTurnOrder', { team: spinningTeam }).catch(err => {
-                    showToast(err.message || 'Saved locally; sync pending');
-                    return null;
-                })
-                : Promise.resolve(null);
-
-            const [, serverResult] = await Promise.all([spinPromise, apiPromise]);
-
-            if (serverResult && serverResult.turnOrder) {
-                pickedNumber = Number(serverResult.turnOrder);
-                document.getElementById('hubValue').textContent = `#${pickedNumber}`;
-            }
-
-            drawMap[spinningTeam] = pickedNumber;
-            selectedTeam = null;
-
-            const leftTeams = TEAMS.filter(t => !drawMap[t.key]);
-            const leftNums = [1, 2, 3, 4].filter(n => !getUsedNumbers().has(n));
-            if (leftTeams.length === 1 && leftNums.length === 1) {
-                const autoKey = (serverResult && serverResult.autoAssignedTeam)
-                    ? String(serverResult.autoAssignedTeam).toLowerCase()
-                    : leftTeams[0].key;
-                drawMap[autoKey] = leftNums[0];
-                const lastMeta = TEAMS.find(t => t.key === autoKey);
-                if (lastMeta) showToast(`${lastMeta.label} auto-assigned #${leftNums[0]}`);
-            }
-
-            writeLocalDraw(drawMap);
-            isSpinning = false;
-            updateWheelDisabledSegments();
-            renderChips();
-            renderSlots();
-        }
-
-        function renderCurrentState() {
-            const vals = Object.values(drawMap);
-            document.getElementById('hubValue').textContent = vals.length ? `#${vals[vals.length - 1]}` : '—';
-            updateWheelDisabledSegments();
-            renderChips();
-            renderSlots();
-        }
-
-        async function syncSnapshot() {
-            drawMap = readLocalDraw();
-            renderCurrentState();
-
-            if (!API_URL) return;
-            try {
-                const snap = await api('getSnapshot');
-                if (snap && Array.isArray(snap.drawOrder)) {
-                    const next = {};
-                    snap.drawOrder.forEach(row => {
-                        const teamKey = String(row.team || '').toLowerCase();
-                        const order = Number(row.turn_order ?? row.turnOrder);
-                        if (teamKey && order) next[teamKey] = order;
-                    });
-                    if (Object.keys(next).length) {
-                        drawMap = next;
-                        writeLocalDraw(drawMap);
-                        renderCurrentState();
-                    }
+                const json = await res.json();
+                if (!res.ok || !json || json.success !== true || !json.data) {
+                    throw new Error((json && json.error) || 'getDrawData failed');
                 }
-            } catch (_) { }
+                const parsed = normalizeDrawData(json.data);
+                if (parsed.total === 0 && ENABLE_DEMO_FALLBACK) {
+                    sourceData = buildDemoParticipants();
+                    $('dataStatus').textContent = 'DEMO ROSTER READY (SHEET EMPTY)';
+                } else {
+                    sourceData = parsed;
+                    $('dataStatus').textContent = parsed.total ? `${parsed.total} WARRIORS READY` : 'PARTICIPANTS SHEET EMPTY';
+                }
+                $('startBtn').disabled = sourceData.total === 0;
+                $('startLabel').textContent = sourceData.total ? 'START THE DRAW' : 'NO PARTICIPANTS';
+            } catch (err) {
+                if (ENABLE_DEMO_FALLBACK) {
+                    sourceData = buildDemoParticipants();
+                    $('startBtn').disabled = false;
+                    $('startLabel').textContent = 'START THE DRAW';
+                    $('dataStatus').textContent = 'OFFLINE / DEMO ROSTER READY';
+                } else {
+                    $('startLabel').textContent = 'CONNECTION ERROR';
+                    $('dataStatus').textContent = err.message || 'DATABASE CONNECTION FAILED';
+                    showToast(err.message || 'Unable to load participants.');
+                }
+            }
         }
 
-        document.getElementById('spinBtn').addEventListener('click', handleSpin);
-        document.getElementById('refreshBtn').addEventListener('click', syncSnapshot);
-        document.getElementById('resetLocalBtn').addEventListener('click', () => {
-            if (isSpinning) return;
-            drawMap = {};
-            selectedTeam = null;
-            writeLocalDraw(drawMap);
-            renderCurrentState();
-            showToast('Local draw reset');
+        function resetTeams() {
+            document.querySelectorAll('.faction').forEach(card => {
+                card.querySelector('.member-list').innerHTML = '';
+                card.querySelector('.count').textContent = '0';
+            });
+            $('replayBtn').classList.add('hidden');
+        }
+
+        function addParticipant(person) {
+            const card = document.querySelector(`.faction[data-team="${person.team}"]`);
+            if (!card) return;
+            const member = document.createElement('div');
+            member.className = 'member';
+            member.innerHTML = `<span>${person.playerName}</span><span class="pid">#${person.playerId}</span>`;
+            const list = card.querySelector('.member-list');
+            list.appendChild(member);
+            card.querySelector('.count').textContent = list.children.length;
+        }
+
+        function startGhostCloud(queue) {
+            stopGhostCloud();
+            ghostTimer = setInterval(() => {
+                const p = queue[Math.floor(Math.random() * queue.length)];
+                if (!p) return;
+                const el = document.createElement('span');
+                el.className = 'bg-ghost-name';
+                el.textContent = p.playerName;
+                el.style.top = (Math.random() * 88 + 4) + '%';
+                el.style.left = (Math.random() * 84 + 4) + '%';
+                el.style.fontSize = (11 + Math.random() * 11).toFixed(1) + 'px';
+                $('bgNameCloud').appendChild(el);
+                setTimeout(() => el.remove(), 1850);
+            }, 160);
+        }
+
+        function stopGhostCloud() {
+            clearInterval(ghostTimer);
+            ghostTimer = null;
+            $('bgNameCloud').innerHTML = '';
+        }
+
+        async function runDraw() {
+            if (!sourceData || isDrawing || !sourceData.total) return;
+            isDrawing = true;
+            $('startBtn').classList.add('hidden');
+            $('drawTitleWrap').classList.add('hidden');
+            $('shuffleArea').classList.remove('hidden');
+
+            const queue = shuffleArray(sourceData.participants);
+            startGhostCloud(queue);
+            $('diceCube').classList.add('rolling');
+
+            const started = performance.now();
+            const duration = 3400;
+            let idx = 0;
+            while (true) {
+                const ratio = Math.min(1, (performance.now() - started) / duration);
+                const pct = Math.round(ratio * 100);
+                $('progressFill').style.width = pct + '%';
+                $('progressCount').textContent = pct + '%';
+                $('rollingName').textContent = queue[idx % queue.length].playerName.toUpperCase();
+                $('diceCube').textContent = DICE_FACES[idx % DICE_FACES.length];
+                idx++;
+                if (ratio >= 1) break;
+                await sleep(65 + Math.pow(ratio, 2) * 110);
+            }
+
+            $('diceCube').classList.remove('rolling');
+            stopGhostCloud();
+            $('rollingName').textContent = 'DRAW COMPLETE';
+            await sleep(500);
+
+            $('drawScreen').classList.add('hidden');
+            $('teamScreen').classList.remove('hidden');
+            resetTeams();
+
+            for (let i = 0; i < queue.length; i++) {
+                addParticipant(queue[i]);
+                if (i % 4 === 0) await sleep(25);
+            }
+
+            $('replayBtn').classList.remove('hidden');
+            isDrawing = false;
+        }
+
+        $('startBtn').addEventListener('click', runDraw);
+        $('replayBtn').addEventListener('click', () => {
+            if (isDrawing) return;
+            resetTeams();
+            $('teamScreen').classList.add('hidden');
+            $('drawScreen').classList.remove('hidden');
+            $('shuffleArea').classList.add('hidden');
+            $('drawTitleWrap').classList.remove('hidden');
+            $('startBtn').classList.remove('hidden');
+            $('startBtn').disabled = false;
+            $('startLabel').textContent = 'START THE DRAW';
+            $('progressFill').style.width = '0%';
+            $('progressCount').textContent = '0%';
         });
 
-        syncSnapshot();
+        fetchDrawData();
     </script>
 </body>
 

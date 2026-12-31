@@ -95,7 +95,6 @@
             cursor: default;
         }
 
-        /* SVG Roulette Wheel */
         .wheel-wrap {
             position: relative;
             width: 300px;
@@ -205,12 +204,11 @@
     <div id="toast" role="status"></div>
 
     <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col gap-5">
-        <!-- HEADER -->
         <header class="surface-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-[#8f2d0e] to-amber-500 shrink-0"></span>
                 <div>
-                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Power of The Warrior</div>
+                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">NITI Warrior</div>
                     <h1 class="display text-xl sm:text-2xl font-black text-slate-900">Turn Order Roulette</h1>
                 </div>
             </div>
@@ -232,7 +230,6 @@
         </header>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <!-- LEFT: TEAM SELECTOR + WHEEL -->
             <section class="lg:col-span-7 surface-panel p-5 sm:p-6 flex flex-col gap-5">
                 <div>
                     <div class="flex items-center justify-between gap-2">
@@ -292,7 +289,6 @@
                 </div>
             </section>
 
-            <!-- RIGHT: OFFICIAL DRAW ORDER 1-4 -->
             <section class="lg:col-span-5 surface-panel p-5 sm:p-6 flex flex-col gap-4">
                 <div>
                     <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Official Sequence</div>
@@ -312,7 +308,7 @@
 
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-        const STORAGE_KEY = 'POTW_V2_DRAW_ORDER_V1';
+        const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
 
         const TEAMS = [
             { key: 'macan', label: 'Macan', accent: '#dc2626' },
@@ -324,7 +320,7 @@
         const SEGMENT_CENTER = { 1: 45, 2: 135, 3: 225, 4: 315 };
 
         let drawMap = {};
-        let selectedTeam = null; // null = user hasn't explicitly picked yet, or explicitly cleared
+        let selectedTeam = null;
         let currentRotation = 0;
         let isSpinning = false;
         let hubTicker = null;
@@ -356,7 +352,7 @@
             if (!API_URL) return null;
             const res = await fetch(API_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(Object.assign({ action }, payload))
             });
             const json = await res.json();
@@ -389,11 +385,7 @@
 
         function renderChips() {
             const el = document.getElementById('teamChips');
-
-            // Only clear selection if that team already got drawn; do NOT force a fixed default order
-            if (selectedTeam && drawMap[selectedTeam]) {
-                selectedTeam = null;
-            }
+            if (selectedTeam && drawMap[selectedTeam]) selectedTeam = null;
 
             el.innerHTML = TEAMS.map(t => {
                 const assigned = drawMap[t.key];
@@ -467,7 +459,7 @@
                 spinBtn.disabled = isSpinning || !activeMeta;
                 spinBtn.textContent = isSpinning ? 'Spinning...' : (activeMeta ? `Spin for ${activeMeta.label}` : 'Pick a Team First');
                 note.textContent = activeMeta
-                    ? `Ready to spin for Tim ${activeMeta.label}. (Click another ready team to switch)`
+                    ? `Ready to spin for Tim ${activeMeta.label}.`
                     : 'Click any ready team above to choose who spins first.';
             }
         }
@@ -511,12 +503,9 @@
             isSpinning = true;
             renderSlots();
 
-            // 1. Pilih angka lokal & langsung putar roda (tanpa nunggu API)
             let pickedNumber = availableNums[Math.floor(Math.random() * availableNums.length)];
             const spinPromise = animateWheelTo(pickedNumber, availableNums);
 
-            // 2. Simpan ke GSheet paralel saat roda sedang berputar
-            let serverResult = null;
             const apiPromise = API_URL
                 ? api('drawTurnOrder', { team: spinningTeam }).catch(err => {
                     showToast(err.message || 'Saved locally; sync pending');
@@ -524,10 +513,8 @@
                 })
                 : Promise.resolve(null);
 
-            const [, res] = await Promise.all([spinPromise, apiPromise]);
-            serverResult = res;
+            const [, serverResult] = await Promise.all([spinPromise, apiPromise]);
 
-            // 3. Rekonsiliasi kalau backend mengembalikan nomor resmi berbeda
             if (serverResult && serverResult.turnOrder) {
                 pickedNumber = Number(serverResult.turnOrder);
                 document.getElementById('hubValue').textContent = `#${pickedNumber}`;
@@ -554,41 +541,35 @@
             renderSlots();
         }
 
-        async function syncSnapshot() {
-            drawMap = readLocalDraw();
-
-            // 1. Render instan dulu (tanpa nunggu backend)
-            const localVals = Object.values(drawMap);
-            document.getElementById('hubValue').textContent = localVals.length ? `#${localVals[localVals.length - 1]}` : '—';
-            updateWheelDisabledSegments();
-            renderChips();
-            renderSlots();
-
-            // 2. Baru sinkron ke backend di background
-            if (API_URL) {
-                try {
-                    const snap = await api('getSnapshot');
-                    if (snap && Array.isArray(snap.drawOrder)) {
-                        const next = {};
-                        snap.drawOrder.forEach(row => {
-                            const teamKey = String(row.team || '').toLowerCase();
-                            const order = Number(row.turn_order ?? row.turnOrder);
-                            if (teamKey && order) next[teamKey] = order;
-                        });
-                        if (Object.keys(next).length) {
-                            drawMap = next;
-                            writeLocalDraw(drawMap);
-                        }
-                    }
-                } catch (_) { }
-            }
-
-            // 3. Re-render dengan data terbaru dari server
+        function renderCurrentState() {
             const vals = Object.values(drawMap);
             document.getElementById('hubValue').textContent = vals.length ? `#${vals[vals.length - 1]}` : '—';
             updateWheelDisabledSegments();
             renderChips();
             renderSlots();
+        }
+
+        async function syncSnapshot() {
+            drawMap = readLocalDraw();
+            renderCurrentState();
+
+            if (!API_URL) return;
+            try {
+                const snap = await api('getSnapshot');
+                if (snap && Array.isArray(snap.drawOrder)) {
+                    const next = {};
+                    snap.drawOrder.forEach(row => {
+                        const teamKey = String(row.team || '').toLowerCase();
+                        const order = Number(row.turn_order ?? row.turnOrder);
+                        if (teamKey && order) next[teamKey] = order;
+                    });
+                    if (Object.keys(next).length) {
+                        drawMap = next;
+                        writeLocalDraw(drawMap);
+                        renderCurrentState();
+                    }
+                }
+            } catch (_) { }
         }
 
         document.getElementById('spinBtn').addEventListener('click', handleSpin);
@@ -598,10 +579,7 @@
             drawMap = {};
             selectedTeam = null;
             writeLocalDraw(drawMap);
-            document.getElementById('hubValue').textContent = '—';
-            updateWheelDisabledSegments();
-            renderChips();
-            renderSlots();
+            renderCurrentState();
             showToast('Local draw reset');
         });
 
