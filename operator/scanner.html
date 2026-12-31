@@ -510,21 +510,38 @@
             document.getElementById('portalText').textContent = 'SCAN';
 
             const zone = CHECKPOINT_META[cp].zone;
+            const reqPayload = {
+                rfidId,
+                session: session(),
+                checkpoint: cp,
+                readerId: `${cp}_${readerSlot}`,
+                readerSlot,
+                resetOverride: true
+            };
+
             try {
                 let payload = null;
                 try {
-                    payload = await api('processRfidTap', {
-                        rfidId,
-                        session: session(),
-                        checkpoint: cp,
-                        readerId: `${cp}_${readerSlot}`,
-                        readerSlot,
-                        resetOverride: true
-                    });
+                    payload = await api('processRfidTap', reqPayload);
                 } catch (apiErr) {
                     const msg = (apiErr && apiErr.message) || 'Ditolak server';
+                    const isUnknownAction = /unknown\s*action/i.test(msg);
                     const isTransient = /abort|timeout|failed to fetch|network|http 5\d\d/i.test(msg);
-                    if (isTransient) {
+
+                    if (isUnknownAction) {
+                        for (const altAction of ['recordRfidTap', 'recordTap', 'scanRfid']) {
+                            try {
+                                payload = await api(altAction, reqPayload);
+                                break;
+                            } catch (_) { }
+                        }
+                        if (!payload) {
+                            payload = tryLocalFallback(zone, rfidId);
+                            if (payload) {
+                                toast('Backend belum support processRfidTap · simpan lokal');
+                            }
+                        }
+                    } else if (isTransient) {
                         payload = tryLocalFallback(zone, rfidId);
                         if (payload) toast('Tersimpan lokal (koneksi lambat)');
                     }
