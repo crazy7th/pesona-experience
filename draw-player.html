@@ -770,53 +770,93 @@
             if (isDrawing || !masterGain || !ambientNodes || ctx.state !== 'running') return;
 
             const now = ctx.currentTime;
-            const swishDur = 1.35 + Math.random() * 0.55;
+            const dur = 1.95 + Math.random() * 0.45;
+            const { noiseBuffer, ambGain } = ambientNodes;
 
-            const src = ctx.createBufferSource();
-            src.buffer = ambientNodes.noiseBuffer;
-            src.loop = true;
+            // 1. Sub-air bed (terinspirasi scan tangan, lebih pelan & berjeda)
+            const subOsc = ctx.createOscillator();
+            const subLp = ctx.createBiquadFilter();
+            const subGain = ctx.createGain();
+            subOsc.type = 'sine';
+            subOsc.frequency.setValueAtTime(68, now);
+            subOsc.frequency.exponentialRampToValueAtTime(104, now + dur * 0.58);
+            subOsc.frequency.exponentialRampToValueAtTime(56, now + dur);
 
-            const bp = ctx.createBiquadFilter();
-            bp.type = 'bandpass';
-            bp.Q.setValueAtTime(1.8, now);
-            const baseFreq = 260 + Math.random() * 140;
-            const peakFreq = 950 + Math.random() * 550;
-            bp.frequency.setValueAtTime(baseFreq, now);
-            bp.frequency.exponentialRampToValueAtTime(peakFreq, now + swishDur * 0.42);
-            bp.frequency.exponentialRampToValueAtTime(220, now + swishDur);
+            subLp.type = 'lowpass';
+            subLp.frequency.setValueAtTime(210, now);
+            subGain.gain.setValueAtTime(0.0001, now);
+            subGain.gain.exponentialRampToValueAtTime(0.032, now + 0.25);
+            subGain.gain.setValueAtTime(0.022, now + dur * 0.72);
+            subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
-            const env = ctx.createGain();
-            env.gain.setValueAtTime(0.0001, now);
-            env.gain.linearRampToValueAtTime(0.22, now + swishDur * 0.38);
-            env.gain.exponentialRampToValueAtTime(0.0001, now + swishDur);
+            subOsc.connect(subLp);
+            subLp.connect(subGain);
+            subGain.connect(ambGain);
+            subOsc.start(now);
+            subOsc.stop(now + dur + 0.08);
 
-            const sub = ctx.createOscillator();
-            sub.type = 'sine';
-            sub.frequency.setValueAtTime(92, now);
-            sub.frequency.exponentialRampToValueAtTime(58, now + swishDur);
+            // 2. Dual bandpass swish (karakter scan tangan yang dihaluskan untuk landing)
+            const bands = [
+                { f0: 480, f1: 1950, f2: 920, q: 3.8, peak: 0.055 },
+                { f0: 1180, f1: 3400, f2: 1650, q: 5.0, peak: 0.028 }
+            ];
 
-            const subEnv = ctx.createGain();
-            subEnv.gain.setValueAtTime(0.0001, now);
-            subEnv.gain.linearRampToValueAtTime(0.08, now + swishDur * 0.35);
-            subEnv.gain.exponentialRampToValueAtTime(0.0001, now + swishDur);
+            bands.forEach((band, idx) => {
+                const src = ctx.createBufferSource();
+                src.buffer = noiseBuffer;
+                src.loop = true;
 
-            src.connect(bp);
-            bp.connect(env);
-            env.connect(ambientNodes.ambGain);
+                const bp = ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.Q.value = band.q;
+                const jitter = 0.9 + Math.random() * 0.22;
+                bp.frequency.setValueAtTime(band.f0 * jitter, now);
+                bp.frequency.exponentialRampToValueAtTime(band.f1 * jitter, now + dur * 0.52);
+                bp.frequency.exponentialRampToValueAtTime(band.f2 * jitter, now + dur * 0.95);
 
-            sub.connect(subEnv);
-            subEnv.connect(ambientNodes.ambGain);
+                const g = ctx.createGain();
+                const peak = band.peak * (idx === 0 ? 1 : 0.85);
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.exponentialRampToValueAtTime(peak, now + 0.22);
+                g.gain.setValueAtTime(peak * 0.7, now + dur * 0.68);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
-            src.start(now, Math.random() * 2);
-            sub.start(now);
-            src.stop(now + swishDur + 0.08);
-            sub.stop(now + swishDur + 0.08);
+                src.connect(bp);
+                bp.connect(g);
+                g.connect(ambGain);
+                src.start(now, Math.random() * 1.5);
+                src.stop(now + dur + 0.08);
+            });
+
+            // 3. High-shimmer tail tipis di paruh akhir
+            const shimmerSrc = ctx.createBufferSource();
+            shimmerSrc.buffer = noiseBuffer;
+            shimmerSrc.loop = true;
+
+            const shimmerBp = ctx.createBiquadFilter();
+            shimmerBp.type = 'bandpass';
+            shimmerBp.Q.value = 6.2;
+            const tailStart = now + dur * 0.42;
+            shimmerBp.frequency.setValueAtTime(2400, tailStart);
+            shimmerBp.frequency.exponentialRampToValueAtTime(4600, now + dur);
+
+            const shimmerGain = ctx.createGain();
+            shimmerGain.gain.setValueAtTime(0.0001, now);
+            shimmerGain.gain.setValueAtTime(0.0001, tailStart);
+            shimmerGain.gain.exponentialRampToValueAtTime(0.016, tailStart + 0.45);
+            shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.04);
+
+            shimmerSrc.connect(shimmerBp);
+            shimmerBp.connect(shimmerGain);
+            shimmerGain.connect(ambGain);
+            shimmerSrc.start(tailStart, Math.random() * 1.5);
+            shimmerSrc.stop(now + dur + 0.1);
         }
 
         function scheduleNextSwish(ctx) {
             clearTimeout(ambientTimer);
             if (isDrawing || !ambientNodes) return;
-            const gapMs = 2400 + Math.random() * 2400;
+            const gapMs = 3200 + Math.random() * 3000;
             ambientTimer = setTimeout(() => {
                 triggerPortalSwish(ctx);
                 scheduleNextSwish(ctx);
@@ -829,24 +869,20 @@
             if (!ctx || !masterGain || isDrawing || ctx.state !== 'running') return;
 
             if (ambientNodes) {
-                ambientNodes.ambGain.gain.setTargetAtTime(0.28, ctx.currentTime, 0.25);
+                ambientNodes.ambGain.gain.setTargetAtTime(0.85, ctx.currentTime, 0.25);
                 scheduleNextSwish(ctx);
                 return;
             }
 
-            const len = ctx.sampleRate * 3;
-            const noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
-            const data = noiseBuffer.getChannelData(0);
-            let lastOut = 0;
-            for (let i = 0; i < len; i++) {
-                const white = Math.random() * 2 - 1;
-                data[i] = (lastOut + 0.08 * white) / 1.08;
-                lastOut = data[i];
-                data[i] *= 2.4;
+            const noiseLen = Math.floor(ctx.sampleRate * 2.4);
+            const noiseBuffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+            const ch = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseLen; i++) {
+                ch[i] = Math.random() * 2 - 1;
             }
 
             const ambGain = ctx.createGain();
-            ambGain.gain.setValueAtTime(0.28, ctx.currentTime);
+            ambGain.gain.setValueAtTime(0.85, ctx.currentTime);
             ambGain.connect(masterGain);
 
             ambientNodes = { noiseBuffer, ambGain };
@@ -864,10 +900,10 @@
             try {
                 ambGain.gain.cancelScheduledValues(now);
                 ambGain.gain.setValueAtTime(Math.max(0.0001, ambGain.gain.value), now);
-                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
                 setTimeout(() => {
                     try { ambGain.disconnect(); } catch (_) { }
-                }, 300);
+                }, 360);
             } catch (_) { }
             ambientNodes = null;
         }
