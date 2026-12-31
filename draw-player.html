@@ -101,10 +101,10 @@
             font-weight: 700;
             letter-spacing: .12em;
             text-transform: uppercase;
-            color: rgba(255, 214, 168, .22);
+            color: rgba(255, 214, 168, .25);
             white-space: nowrap;
-            text-shadow: 0 0 14px rgba(255, 160, 80, .25);
-            animation: ghostPop 1.8s ease-out forwards;
+            text-shadow: 0 0 14px rgba(255, 160, 80, .28);
+            animation: ghostPop 1.65s ease-out forwards;
         }
 
         @keyframes ghostPop {
@@ -114,13 +114,13 @@
             }
 
             25% {
-                opacity: .75;
+                opacity: .82;
                 transform: translateY(0) scale(1);
             }
 
             100% {
                 opacity: 0;
-                transform: translateY(-18px) scale(1.06);
+                transform: translateY(-20px) scale(1.06);
             }
         }
 
@@ -723,7 +723,7 @@
         const TEAM_ORDER = ['tiger', 'cobra', 'crocodile', 'leopard'];
         const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
         const DRAW_STORAGE_KEY = 'niti_great_draw_state_v1';
-        const ENABLE_DRAW_CACHE = false; // Ubah ke true untuk mengaktifkan cache localStorage
+        const ENABLE_DRAW_CACHE = false;
 
         const TEAM_ALIASES = {
             macan: 'tiger', merah: 'tiger', tiger: 'tiger',
@@ -738,6 +738,7 @@
         let ghostTimer = null;
         let audioCtx = null;
         let masterGain = null;
+        let ambientNodes = null;
 
         function normalizeTeamKey(raw) {
             const key = String(raw || '').trim().toLowerCase();
@@ -757,6 +758,65 @@
                 await audioCtx.resume();
             }
             return audioCtx;
+        }
+
+        async function startAmbientDrone() {
+            if (isDrawing || ambientNodes) return;
+            const ctx = await getAudioCtx();
+            if (!ctx || !masterGain || isDrawing) return;
+
+            const now = ctx.currentTime;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(240, now);
+            filter.Q.setValueAtTime(1.4, now);
+
+            const ambGain = ctx.createGain();
+            ambGain.gain.setValueAtTime(0.0001, now);
+            ambGain.gain.exponentialRampToValueAtTime(0.045, now + 1.4);
+
+            const oscLow = ctx.createOscillator();
+            oscLow.type = 'sine';
+            oscLow.frequency.setValueAtTime(73.42, now); // D2
+
+            const oscFifth = ctx.createOscillator();
+            oscFifth.type = 'triangle';
+            oscFifth.frequency.setValueAtTime(110, now); // A2
+
+            const lfo = ctx.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(0.18, now);
+            const lfoGain = ctx.createGain();
+            lfoGain.gain.setValueAtTime(75, now);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(filter.frequency);
+
+            oscLow.connect(filter);
+            oscFifth.connect(filter);
+            filter.connect(ambGain);
+            ambGain.connect(masterGain);
+
+            oscLow.start(now);
+            oscFifth.start(now);
+            lfo.start(now);
+
+            ambientNodes = { oscLow, oscFifth, lfo, ambGain, filter };
+        }
+
+        function stopAmbientDrone() {
+            if (!ambientNodes || !audioCtx) return;
+            const { oscLow, oscFifth, lfo, ambGain } = ambientNodes;
+            const now = audioCtx.currentTime;
+            try {
+                ambGain.gain.cancelScheduledValues(now);
+                ambGain.gain.setValueAtTime(Math.max(0.0001, ambGain.gain.value), now);
+                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+                oscLow.stop(now + 0.4);
+                oscFifth.stop(now + 0.4);
+                lfo.stop(now + 0.4);
+            } catch (_) { }
+            ambientNodes = null;
         }
 
         function playDiceTick(ratio = 0) {
@@ -965,6 +1025,7 @@
                 if (ENABLE_DRAW_CACHE) {
                     const saved = JSON.parse(localStorage.getItem(DRAW_STORAGE_KEY) || 'null');
                     if (saved && Array.isArray(saved.queue) && saved.queue.length > 0) {
+                        stopAmbientDrone();
                         showSavedResult(saved.queue);
                         return;
                     }
@@ -983,27 +1044,40 @@
 
         function spawnGhostName(queue) {
             const cloud = $('bgNameCloud');
-            const person = queue[Math.floor(Math.random() * queue.length)];
-            if (!person) return;
+            if (!queue.length) return;
 
-            const el = document.createElement('span');
-            el.className = 'bg-ghost-name';
-            el.textContent = person.playerName;
+            // Jaga batas DOM agar tetap ringan saat kepadatan tinggi
+            while (cloud.childElementCount > 90) {
+                cloud.firstElementChild?.remove();
+            }
 
-            const top = Math.random() * 88 + 4;
-            const left = Math.random() * 84 + 4;
-            const size = 11 + Math.random() * 11;
-            el.style.top = top + '%';
-            el.style.left = left + '%';
-            el.style.fontSize = size.toFixed(1) + 'px';
+            const burstCount = queue.length >= 12 ? 3 : 2;
+            for (let k = 0; k < burstCount; k++) {
+                const person = queue[Math.floor(Math.random() * queue.length)];
+                if (!person) continue;
 
-            cloud.appendChild(el);
-            setTimeout(() => el.remove(), 1850);
+                const el = document.createElement('span');
+                el.className = 'bg-ghost-name';
+                el.textContent = person.playerName;
+
+                const top = Math.random() * 90 + 3;
+                const left = Math.random() * 82 + 2;
+                const size = 10 + Math.random() * 14;
+                const alpha = (0.14 + Math.random() * 0.22).toFixed(2);
+                el.style.top = top + '%';
+                el.style.left = left + '%';
+                el.style.fontSize = size.toFixed(1) + 'px';
+                el.style.color = `rgba(255, 214, 168, ${alpha})`;
+
+                cloud.appendChild(el);
+                setTimeout(() => el.remove(), 1700);
+            }
         }
 
         function startGhostCloud(queue) {
             stopGhostCloud();
-            ghostTimer = setInterval(() => spawnGhostName(queue), 150);
+            for (let i = 0; i < 4; i++) spawnGhostName(queue);
+            ghostTimer = setInterval(() => spawnGhostName(queue), 65);
         }
 
         function stopGhostCloud() {
@@ -1068,7 +1142,8 @@
         async function runDraw() {
             if (!sourceData || isDrawing || !sourceData.total) return;
             isDrawing = true;
-            getAudioCtx();
+            stopAmbientDrone();
+            await getAudioCtx();
             $('startBtn').disabled = true;
             $('startBtn').classList.add('hidden');
             $('drawTitleWrap').classList.add('hidden');
@@ -1121,6 +1196,15 @@
             isDrawing = false;
         }
 
+        // Unlock ambient suara tipis di halaman landing saat user berinteraksi pertama kali
+        const unlockLandingAmbient = () => {
+            if (!isDrawing && !$('drawScreen').classList.contains('hidden')) {
+                startAmbientDrone();
+            }
+        };
+        document.addEventListener('pointerdown', unlockLandingAmbient, { once: true });
+        document.addEventListener('keydown', unlockLandingAmbient, { once: true });
+
         $('startBtn').addEventListener('click', runDraw);
         $('replayBtn').addEventListener('click', () => {
             if (isDrawing) return;
@@ -1140,6 +1224,7 @@
             if (ENABLE_DRAW_CACHE) {
                 localStorage.removeItem(DRAW_STORAGE_KEY);
             }
+            startAmbientDrone();
         });
 
         fetchDrawData();
