@@ -321,7 +321,7 @@
             container.innerHTML = teamOrder.map((id, idx) => {
                 const meta = TEAM_META[id];
                 const isActive = selectedMode === id;
-                return `<button type="button" class="pill team-pill ${isActive ? 'active' : ''}" data-team="${id}"><span class="order-tag">#${idx + 1}</span><span>${meta.name}</span></button>`;
+                return `<button type="button" class="pill team-pill ${isActive ? 'active' : ''}" data-team="${id}"><span>${meta.name}</span></button>`;
             }).join('');
 
             document.querySelectorAll('[data-team]').forEach(b => {

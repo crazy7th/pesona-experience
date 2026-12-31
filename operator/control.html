@@ -72,7 +72,7 @@
             background: transparent;
             color: #475569;
             border-radius: 10px;
-            padding: 7px 11px;
+            padding: 7px 12px;
             font-family: "Orbitron", sans-serif;
             font-size: 10px;
             font-weight: 800;
@@ -83,14 +83,6 @@
             gap: 6px;
             white-space: nowrap;
             transition: background .14s ease, color .14s ease;
-        }
-
-        .tab .rank {
-            font-family: "DM Mono", monospace;
-            font-size: 9px;
-            padding: 1px 5px;
-            border-radius: 999px;
-            background: rgba(15, 23, 42, 0.08);
         }
 
         .tab .dot {
@@ -108,10 +100,6 @@
         .tab.active {
             background: #0f172a;
             color: #ffffff;
-        }
-
-        .tab.active .rank {
-            background: rgba(255, 255, 255, 0.2);
         }
 
         .tab.team-tab.active {
@@ -489,28 +477,6 @@
             try { window.dispatchEvent(new Event('arena:updated')); } catch (_) { }
         }
 
-        function countDoneInZone(teamObj, squad, zone) {
-            const runId = `${teamObj.id.toUpperCase()}-${squad}`;
-            const offset = squad === 'A' ? teamObj.offsetA : teamObj.offsetB;
-            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
-                r => String(r.team || '').toLowerCase() === teamObj.id &&
-                    String(r.squad || '').toUpperCase() === squad &&
-                    String(r.zone || '').toUpperCase() === zone
-            );
-            let done = 0;
-            for (let i = 0; i < 10; i++) {
-                const slotNum = offset + i + 1;
-                const slotLabel = `Player-${slotNum}`;
-                const slotKey = `${runId}_${zone}_P${String(slotNum).padStart(2, '0')}`;
-                const rec = logs.find(
-                    r => String(r.slot_key || '').trim() === slotKey || String(r.slot_label || '').trim() === slotLabel
-                );
-                const st = String((rec && rec.status) || '').toUpperCase();
-                if (st === 'CLEAR' || st === 'TIMEOUT') done++;
-            }
-            return done;
-        }
-
         function tickClock() {
             const run = getRun(team, batch);
             const st = String(run.status || 'IDLE').toUpperCase();
@@ -529,23 +495,19 @@
             const teams = getOrderedTeams();
             if (!userPickedTeam || !teams.some(t => t.id === team)) team = teams[0].id;
 
-            const orderIndex = teams.findIndex(t => t.id === team);
-            const meta = teams[orderIndex] || teams[0];
+            const meta = teams.find(t => t.id === team) || teams[0];
             team = meta.id;
             const zone = CP_TO_ZONE[cp];
 
-            $('teamTabs').innerHTML = teams.map((t, idx) => {
+            $('teamTabs').innerHTML = teams.map(t => {
                 const run = getRun(t.id, batch);
                 const isRunning = String(run.status || '').toUpperCase() === 'RUNNING';
-                const done = countDoneInZone(t, batch, zone);
                 return `
                     <button type="button"
                         class="tab team-tab ${t.id === team ? 'active' : ''} ${isRunning ? 'is-live' : ''}"
                         style="--team-color:${t.accent}"
                         data-team="${t.id}">
-                        <span class="rank">#${idx + 1}</span>
                         <span>${t.name}</span>
-                        <span class="mono text-[9px] opacity-80">${done}/10</span>
                         <span class="dot"></span>
                     </button>
                 `;
