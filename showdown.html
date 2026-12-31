@@ -92,20 +92,24 @@
             box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
         }
 
-        .countdown-box {
-            background: #0f172a;
-            color: #ffffff;
-            border: 1.5px solid color-mix(in srgb, var(--accent) 70%, #ffffff);
+        .countdown-timer {
+            text-align: right;
+            min-width: 124px;
         }
 
-        .countdown-box.is-warn {
-            background: #78350f;
-            border-color: #fbbf24;
+        .countdown-num {
+            font-family: "Orbitron", sans-serif;
+            font-variant-numeric: tabular-nums;
+            color: #0f172a;
+            line-height: 1;
         }
 
-        .countdown-box.is-crit {
-            background: #7f1d1d;
-            border-color: #f87171;
+        .countdown-plain.is-warn .countdown-num {
+            color: #b45309;
+        }
+
+        .countdown-plain.is-crit .countdown-num {
+            color: #dc2626;
         }
 
         .matrix-grid {
@@ -224,9 +228,9 @@
                     </div>
                 </div>
 
-                <div class="countdown-box rounded-2xl px-4 py-2 text-right min-w-[152px]" id="countdownBox">
-                    <div class="mono text-[9px] tracking-[.2em] text-slate-300 uppercase">SISA WAKTU (45M)</div>
-                    <div id="teamCountdown" class="display text-2xl sm:text-3xl font-black">45:00</div>
+                <div class="countdown-plain" id="countdownBox">
+                    <div class="mono text-[9px] tracking-[.2em] text-slate-400 uppercase">SISA WAKTU</div>
+                    <div id="teamCountdown" class="countdown-num text-3xl sm:text-4xl font-black mt-0.5">45:00</div>
                 </div>
             </div>
 
@@ -350,14 +354,10 @@
             const avgSec = Number(summaryRow.avg_time_sec || 0);
 
             const key = JSON.stringify({
-                activeTeam,
-                viewSquad,
-                runStatus,
+                activeTeam, viewSquad, runStatus,
                 startTime: run && run.start_time ? run.start_time : '',
                 endTime: run && run.end_time ? run.end_time : '',
-                totalPts,
-                penaltyPts,
-                avgSec,
+                totalPts, penaltyPts, avgSec,
                 logs: logs.map(r => [r.slot_key, r.zone, r.slot_label, r.status, r.elapsed_sec, r.base_pts, r.bonus_pts])
             });
             if (!force && key === lastKey) {
@@ -370,8 +370,8 @@
             const badge = document.getElementById('runStatusBadge');
             badge.textContent = runStatus;
             badge.className = `mono text-[10px] font-bold px-2 py-0.5 rounded-full ${runStatus === 'RUNNING' ? 'bg-emerald-100 text-emerald-800' :
-                runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
-                    'bg-slate-200 text-slate-700'
+                    runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
+                        'bg-slate-200 text-slate-700'
                 }`;
             document.getElementById('teamStats').textContent =
                 `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
@@ -383,13 +383,18 @@
                 let playerPts = 0;
                 let anyTimeout = false;
                 let allClear = true;
+                let activeZoneAssigned = false;
 
-                const cells = ZONES.map(zone => {
+                const zoneRecords = ZONES.map(zone => {
                     const rec = logs.find(
                         r => String(r.zone || '').toUpperCase() === zone &&
                             (String(r.slot_label || '') === slotLabel || String(r.slot_key || '').endsWith(`_P${String(slotNum).padStart(2, '0')}`))
                     );
                     const st = String((rec && rec.status) || 'PENDING').toUpperCase();
+                    return { zone, rec, st };
+                });
+
+                const cells = zoneRecords.map(({ rec, st }) => {
                     if (st === 'CLEAR') {
                         const pts = (Number(rec && rec.base_pts) || 0) + (Number(rec && rec.bonus_pts) || 0);
                         playerPts += pts;
@@ -400,7 +405,8 @@
                         anyTimeout = true;
                         return `<div class="zone-cell timeout">TO ${fmtClock(rec && rec.elapsed_sec)}</div>`;
                     }
-                    if (runStatus === 'RUNNING') {
+                    if (runStatus === 'RUNNING' && !activeZoneAssigned) {
+                        activeZoneAssigned = true;
                         return `<div class="zone-cell live" data-live-zone="1">${fmtClock(runElapsed)}</div>`;
                     }
                     return `<div class="zone-cell">--:--</div>`;
@@ -408,13 +414,13 @@
 
                 const rowCls = anyTimeout ? 'is-timeout' : (allClear ? 'is-done' : (runStatus === 'RUNNING' ? 'is-live' : ''));
                 return `
-      <div class="player-row ${rowCls} matrix-grid">
-        <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
-        <span class="text-sm font-extrabold truncate">${slotLabel}</span>
-        ${cells.join('')}
-        <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
-      </div>
-    `;
+            <div class="player-row ${rowCls} matrix-grid">
+                <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
+                <span class="text-sm font-extrabold truncate">${slotLabel}</span>
+                ${cells.join('')}
+                <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
+            </div>
+        `;
             }).join('');
 
             document.getElementById('playerMatrix').innerHTML = rowsHtml;
