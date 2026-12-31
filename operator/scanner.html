@@ -491,15 +491,16 @@
     <script src="/operator/operator-auth.js"></script>
     <script>
         const CHECKPOINT_META = {
-            CP1: { zone: 'power', value: 'POWER', glow: 'rgba(217,83,30,.30)', accent: '#ffbe76', ring: 'rgba(255,190,118,.88)', sweepA: 'rgba(255,170,82,.36)', sweepB: 'rgba(255,120,48,.08)' },
-            CP2: { zone: 'respect', value: 'RESPECT', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
-            CP3: { zone: 'trust', value: 'TRUST', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
+            CP1: { zone: 'power', apiZone: 'Z1_POWER', value: 'POWER', glow: 'rgba(217,83,30,.30)', accent: '#ffbe76', ring: 'rgba(255,190,118,.88)', sweepA: 'rgba(255,170,82,.36)', sweepB: 'rgba(255,120,48,.08)' },
+            CP2: { zone: 'respect', apiZone: 'Z2_RESPECT', value: 'RESPECT', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
+            CP3: { zone: 'trust', apiZone: 'Z3_TRUST', value: 'TRUST', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
         };
         const ZONE_TO_CP = {
             Z1_POWER: 'CP1', POWER: 'CP1', CP1: 'CP1',
             Z2_RESPECT: 'CP2', RESPECT: 'CP2', CP2: 'CP2',
             Z3_TRUST: 'CP3', TRUST: 'CP3', CP3: 'CP3'
         };
+        const GATE_STATUS_ACTIONS = ['getRunState', 'getZoneStatus', 'getArenaState', 'getAuditState'];
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
 
         const params = new URLSearchParams(location.search);
@@ -518,6 +519,8 @@
         let scanBusy = false;
         let scanTimer = null;
         let returnTimer = null;
+        let gatePollTimer = null;
+        let preferredStatusAction = null;
         let isRunningGate = false;
         let lastScanId = '';
         let lastScanAt = 0;
@@ -527,6 +530,11 @@
             return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
         }
 
+        function stopGatePolling() {
+            clearInterval(gatePollTimer);
+            gatePollTimer = null;
+        }
+
         function setAuthenticated(authed) {
             const gate = document.getElementById('authGate');
             const app = document.getElementById('scannerApp');
@@ -534,8 +542,9 @@
                 gate.classList.add('hidden');
                 app.classList.remove('hidden');
                 applyThemeAndPills();
-                checkGateRunning();
+                startGatePolling();
             } else {
+                stopGatePolling();
                 clearTimeout(returnTimer);
                 clearTimeout(scanTimer);
                 scanBusy = false;
@@ -573,7 +582,7 @@
         }
 
         function focusInput() {
-            if (!isAuthenticated() || activeScreen !== 'portalScreen' || !isRunningGate) return;
+            if (!isAuthenticated() || activeScreen !== 'portalScreen') return;
             try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
         }
 
@@ -583,16 +592,79 @@
             if (id === 'portalScreen') focusInput();
         }
 
-        function checkGateRunning() {
-            if (!isAuthenticated()) return;
-            const zone = CHECKPOINT_META[cp].zone;
-            const anyRunning = ArenaStore.TEAMS.some(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
-            isRunningGate = anyRunning;
+        function extractRunningFromServerData(data, targetZone, targetApiZone, targetSquad) {
+            if (!data || typeof data !== 'object') return false;
+            if (data.isRunning === true || data.anyRunning === true || data.running === true) return true;
+            if (String(data.status || '').toUpperCase() === 'RUNNING') return true;
+
+            const listCandidates = [
+                data.runs,
+                data.activeRuns,
+                data.sessions,
+                data.items,
+                data.rows
+            ].filter(Array.isArray);
+
+            for (const arr of listCandidates) {
+                const matched = arr.some(entry => {
+                    if (!entry || typeof entry !== 'object') return false;
+                    const status = String(entry.status || entry.state || '').toUpperCase();
+                    if (status !== 'RUNNING') return false;
+
+                    const entryZone = String(entry.zone || entry.checkpoint || '').toUpperCase();
+                    const zoneOk = !entryZone ||
+                        entryZone === targetApiZone.toUpperCase() ||
+                        entryZone === targetZone.toUpperCase() ||
+                        ZONE_TO_CP[entryZone] === cp;
+
+                    const entrySquad = String(entry.squad || entry.batch || '').toUpperCase();
+                    const squadOk = !entrySquad || entrySquad === targetSquad.toUpperCase();
+                    return zoneOk && squadOk;
+                });
+                if (matched) return true;
+            }
+
+            const zoneMaps = [data.zones, data.runsByZone, data.state].filter(v => v && typeof v === 'object');
+            for (const mapObj of zoneMaps) {
+                for (const [k, v] of Object.entries(mapObj)) {
+                    const keyUpper = String(k || '').toUpperCase();
+                    const keyMatch = keyUpper === targetApiZone.toUpperCase() ||
+                        keyUpper === targetZone.toUpperCase() ||
+                        ZONE_TO_CP[keyUpper] === cp;
+                    if (!keyMatch || !v) continue;
+
+                    if (typeof v === 'string' && v.toUpperCase() === 'RUNNING') return true;
+                    if (typeof v === 'object') {
+                        if (String(v.status || '').toUpperCase() === 'RUNNING') return true;
+                        const squadObj = v[targetSquad] || v[targetSquad.toLowerCase()];
+                        if (squadObj && String(squadObj.status || squadObj).toUpperCase() === 'RUNNING') return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        function applyGateState(running, sourceLabel = '') {
+            isRunningGate = Boolean(running);
             portalWrap.classList.toggle('is-locked', !isRunningGate);
-            if (!scanBusy) {
+            if (!scanBusy && activeScreen === 'portalScreen') {
                 document.getElementById('portalText').textContent = isRunningGate ? 'TAP' : 'WAIT START';
             }
+            if (sourceLabel) portalWrap.dataset.gateSource = sourceLabel;
             focusInput();
+        }
+
+        function getLocalArenaRunning(zone) {
+            try {
+                if (!window.ArenaStore || !Array.isArray(ArenaStore.TEAMS)) return false;
+                return ArenaStore.TEAMS.some(t => {
+                    const run = ArenaStore.getRun(zone, t.id, batch);
+                    return run && String(run.status || '').toUpperCase() === 'RUNNING';
+                });
+            } catch (_) {
+                return false;
+            }
         }
 
         async function api(action, payload, timeoutMs = 8500) {
@@ -613,6 +685,49 @@
             } finally {
                 clearTimeout(t);
             }
+        }
+
+        async function checkGateRunning() {
+            if (!isAuthenticated()) return;
+            const meta = CHECKPOINT_META[cp];
+            const payload = {
+                zone: meta.apiZone,
+                zoneKey: meta.zone,
+                checkpoint: cp,
+                squad: batch,
+                batch,
+                session: session()
+            };
+
+            const actionsToTry = preferredStatusAction
+                ? [preferredStatusAction, ...GATE_STATUS_ACTIONS.filter(a => a !== preferredStatusAction)]
+                : GATE_STATUS_ACTIONS;
+
+            for (const actionName of actionsToTry) {
+                try {
+                    const data = await api(actionName, payload, 4000);
+                    preferredStatusAction = actionName;
+                    const serverRunning = extractRunningFromServerData(data, meta.zone, meta.apiZone, batch);
+                    const localRunning = getLocalArenaRunning(meta.zone);
+                    applyGateState(serverRunning || localRunning, `server:${actionName}`);
+                    return;
+                } catch (err) {
+                    const msg = String((err && err.message) || '');
+                    if (/unknown action/i.test(msg) && preferredStatusAction === actionName) {
+                        preferredStatusAction = null;
+                    }
+                }
+            }
+
+            applyGateState(getLocalArenaRunning(meta.zone), 'local-fallback');
+        }
+
+        function startGatePolling() {
+            stopGatePolling();
+            checkGateRunning();
+            gatePollTimer = setInterval(() => {
+                if (!document.hidden) checkGateRunning();
+            }, 2500);
         }
 
         function backToPortal() {
@@ -765,6 +880,8 @@
         rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); } });
         rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, 200); });
         document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button')) setTimeout(focusInput, 20); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && isAuthenticated()) checkGateRunning(); });
+        window.addEventListener('focus', () => { if (isAuthenticated()) checkGateRunning(); });
         window.addEventListener('arena:updated', checkGateRunning);
 
         if (window.OperatorAuth) {
