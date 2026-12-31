@@ -739,6 +739,7 @@
         let audioCtx = null;
         let masterGain = null;
         let ambientNodes = null;
+        let ambientArmed = false;
 
         function normalizeTeamKey(raw) {
             const key = String(raw || '').trim().toLowerCase();
@@ -755,7 +756,11 @@
                 masterGain.connect(audioCtx.destination);
             }
             if (audioCtx.state === 'suspended') {
-                await audioCtx.resume();
+                try {
+                    await audioCtx.resume();
+                } catch (_) {
+                    return audioCtx;
+                }
             }
             return audioCtx;
         }
@@ -763,7 +768,7 @@
         async function startAmbientDrone() {
             if (isDrawing || ambientNodes) return;
             const ctx = await getAudioCtx();
-            if (!ctx || !masterGain || isDrawing) return;
+            if (!ctx || !masterGain || isDrawing || ctx.state !== 'running') return;
 
             const now = ctx.currentTime;
             const filter = ctx.createBiquadFilter();
@@ -817,6 +822,34 @@
                 lfo.stop(now + 0.4);
             } catch (_) { }
             ambientNodes = null;
+        }
+
+        async function tryAutoAmbient() {
+            if (isDrawing || $('drawScreen').classList.contains('hidden')) return;
+            await startAmbientDrone();
+            if (audioCtx && audioCtx.state === 'running' && ambientNodes) {
+                disarmAmbientListeners();
+            }
+        }
+
+        const gestureUnlock = () => {
+            tryAutoAmbient();
+        };
+
+        function armAmbientListeners() {
+            if (ambientArmed) return;
+            ambientArmed = true;
+            ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(evt => {
+                window.addEventListener(evt, gestureUnlock, { passive: true });
+            });
+        }
+
+        function disarmAmbientListeners() {
+            if (!ambientArmed) return;
+            ambientArmed = false;
+            ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(evt => {
+                window.removeEventListener(evt, gestureUnlock);
+            });
         }
 
         function playDiceTick(ratio = 0) {
@@ -1025,11 +1058,13 @@
                 if (ENABLE_DRAW_CACHE) {
                     const saved = JSON.parse(localStorage.getItem(DRAW_STORAGE_KEY) || 'null');
                     if (saved && Array.isArray(saved.queue) && saved.queue.length > 0) {
+                        disarmAmbientListeners();
                         stopAmbientDrone();
                         showSavedResult(saved.queue);
                         return;
                     }
                 }
+                tryAutoAmbient();
             } catch (error) {
                 if (ENABLE_DRAW_CACHE) {
                     localStorage.removeItem(DRAW_STORAGE_KEY);
@@ -1046,7 +1081,6 @@
             const cloud = $('bgNameCloud');
             if (!queue.length) return;
 
-            // Jaga batas DOM agar tetap ringan saat kepadatan tinggi
             while (cloud.childElementCount > 90) {
                 cloud.firstElementChild?.remove();
             }
@@ -1142,6 +1176,7 @@
         async function runDraw() {
             if (!sourceData || isDrawing || !sourceData.total) return;
             isDrawing = true;
+            disarmAmbientListeners();
             stopAmbientDrone();
             await getAudioCtx();
             $('startBtn').disabled = true;
@@ -1196,14 +1231,8 @@
             isDrawing = false;
         }
 
-        // Unlock ambient suara tipis di halaman landing saat user berinteraksi pertama kali
-        const unlockLandingAmbient = () => {
-            if (!isDrawing && !$('drawScreen').classList.contains('hidden')) {
-                startAmbientDrone();
-            }
-        };
-        document.addEventListener('pointerdown', unlockLandingAmbient, { once: true });
-        document.addEventListener('keydown', unlockLandingAmbient, { once: true });
+        armAmbientListeners();
+        window.addEventListener('DOMContentLoaded', tryAutoAmbient);
 
         $('startBtn').addEventListener('click', runDraw);
         $('replayBtn').addEventListener('click', () => {
@@ -1224,7 +1253,8 @@
             if (ENABLE_DRAW_CACHE) {
                 localStorage.removeItem(DRAW_STORAGE_KEY);
             }
-            startAmbientDrone();
+            armAmbientListeners();
+            tryAutoAmbient();
         });
 
         fetchDrawData();
