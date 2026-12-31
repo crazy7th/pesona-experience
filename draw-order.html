@@ -258,6 +258,32 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+
+        .next-fab {
+            position: fixed;
+            left: 50%;
+            bottom: clamp(16px, 2.4vh, 28px);
+            transform: translateX(-50%);
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 28px;
+            border: 1px solid rgba(255, 241, 223, .92);
+            border-radius: 999px;
+            color: #1b0803;
+            background: linear-gradient(110deg, #f2a65e, #ffe4c2 48%, #d97838);
+            box-shadow: 0 14px 42px rgba(0, 0, 0, .58), 0 0 32px rgba(217, 83, 30, .4);
+            text-decoration: none;
+            font: 900 clamp(12px, 1.25vw, 15px) "Orbitron";
+            letter-spacing: .16em;
+            transition: transform .2s ease, filter .2s ease;
+        }
+
+        .next-fab:hover {
+            transform: translateX(-50%) translateY(-2px);
+            filter: brightness(1.07);
+        }
     </style>
 </head>
 
@@ -352,6 +378,11 @@
             </section>
         </div>
     </main>
+
+    <a class="next-fab" href="showdown.html">
+        <span>GAME START</span>
+        <span>→</span>
+    </a>
 
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
