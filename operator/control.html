@@ -258,6 +258,11 @@
             color: #92400e;
         }
 
+        .chip.pts {
+            background: #e0e7ff;
+            color: #1e3a8a;
+        }
+
         .btn-stop {
             border: 1px solid #fde68a;
             background: #fffbeb;
@@ -559,6 +564,8 @@
                         id="runLabel">MACAN-A</span>
                     <span class="chip" id="statusChip">IDLE</span>
                     <span class="chip" id="progressChip">0/30</span>
+                    <span class="chip pts" id="pointsChip">PTS: 0</span>
+                    <span class="chip warn" id="penaltyChip" style="display:none;">PEN: 0</span>
                     <span class="chip" id="clockChip" style="display:none;">00:00</span>
                 </div>
                 <div class="head-actions">
@@ -762,6 +769,43 @@
             return `${meta.name} ${squad}-${meta.baseOffset + slotNum}`;
         }
 
+        function calcRunPoints(teamId, squad) {
+            const teamLower = String(teamId || '').toLowerCase();
+            const squadUpper = String(squad || '').toUpperCase();
+            const summaryRow = ((snapshot && snapshot.summary) || []).find(
+                s => String(s.team || '').trim().toLowerCase() === teamLower
+            );
+            const penalties = ((snapshot && snapshot.penalties) || []).filter(
+                p => String(p.team || '').trim().toLowerCase() === teamLower &&
+                    String(p.squad || '').trim().toUpperCase() === squadUpper
+            );
+            const penFromRows = penalties.reduce((sum, p) => sum + (Number(p.penalty_pts) || 0), 0);
+
+            if (summaryRow && summaryRow.final_total !== undefined && summaryRow.final_total !== '') {
+                return {
+                    total: Number(summaryRow.final_total) || 0,
+                    penalty: Math.abs(Number(summaryRow.penalty_pts) || penFromRows || 0),
+                    fromSummary: true
+                };
+            }
+
+            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
+                r => String(r.team || '').trim().toLowerCase() === teamLower &&
+                    String(r.squad || '').trim().toUpperCase() === squadUpper
+            );
+            const basePts = logs.reduce((sum, r) => {
+                const st = String(r.status || '').toUpperCase();
+                if (st !== 'CLEAR') return sum;
+                return sum + (Number(r.base_pts) || 0) + (Number(r.bonus_pts) || 0);
+            }, 0);
+
+            return {
+                total: basePts + penFromRows,
+                penalty: Math.abs(penFromRows),
+                fromSummary: false
+            };
+        }
+
         async function autoStopExpiredRunIfNeeded(run) {
             if (!isAuthenticated() || !run || !run.run_id) return;
             const st = String(run.status || '').toUpperCase();
@@ -942,6 +986,17 @@
             }).join('');
 
             $('progressChip').textContent = `${doneCount}/30`;
+
+            const pts = calcRunPoints(team, batch);
+            $('pointsChip').textContent = `PTS: ${pts.total}${pts.fromSummary ? '' : ' (EST)'}`;
+            const penEl = $('penaltyChip');
+            if (pts.penalty > 0) {
+                penEl.textContent = `PEN: -${pts.penalty}`;
+                penEl.style.display = '';
+            } else {
+                penEl.style.display = 'none';
+            }
+
             tickClock();
         }
 
@@ -1046,12 +1101,12 @@
             const runId = `${team.toUpperCase()}-${batch}`;
             openConfirm(
                 `Stop ${runId}?`,
-                `Hentikan run ${runId} sekarang (status menjadi STOPPED).`,
+                `Hentikan run ${runId} sekarang (status menjadi STOPPED) dan hitung ulang Summary serta TeamPenalties.`,
                 'Stop Run',
                 async () => {
                     try {
                         await apiCall({ action: 'forceStopRun', team, squad: batch, reason: 'MANUAL_STOP' });
-                        showToast(`${runId} dihentikan`, false);
+                        showToast(`${runId} dihentikan & direkap`, false);
                         await fetchSnapshot();
                     } catch (err) {
                         showToast(`Gagal stop: ${err.message}`, true);
