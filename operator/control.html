@@ -39,7 +39,7 @@
         }
 
         .wrap {
-            max-width: 820px;
+            max-width: 1060px;
             margin: 0 auto;
             display: grid;
             gap: 10px;
@@ -133,6 +133,13 @@
             gap: 8px;
         }
 
+        .head-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
         .chip {
             font-family: "DM Mono", monospace;
             font-size: 11px;
@@ -148,9 +155,31 @@
             color: #065f46;
         }
 
+        .chip.warn {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
         .chip.done {
             background: #fef3c7;
             color: #92400e;
+        }
+
+        .btn-stop {
+            border: 1px solid #fde68a;
+            background: #fffbeb;
+            color: #92400e;
+            border-radius: 10px;
+            padding: 6px 11px;
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-stop:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         .btn-reset {
@@ -190,36 +219,43 @@
             }
         }
 
-        .list {
+        .table-wrap {
+            overflow-x: auto;
             padding: 12px;
+        }
+
+        .matrix-head,
+        .matrix-row {
+            min-width: 780px;
+            display: grid;
+            grid-template-columns: 54px minmax(140px, 1.15fr) repeat(3, minmax(165px, 1fr));
+            align-items: center;
+            gap: 8px;
+        }
+
+        .matrix-head {
+            padding: 0 10px 8px;
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            color: #64748b;
+            letter-spacing: 0.05em;
+        }
+
+        .matrix-list {
             display: grid;
             gap: 6px;
         }
 
-        .row {
-            display: grid;
-            grid-template-columns: 46px 1fr 78px auto;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 12px;
-            border-radius: 12px;
+        .matrix-row {
+            padding: 8px 10px;
+            border-radius: 14px;
             background: #f8fafc;
             border: 1px solid rgba(15, 23, 42, 0.08);
         }
 
-        .row.done {
-            background: #ecfdf5;
-            border-color: #6ee7b7;
-        }
-
-        .row.fail {
-            background: #fff5f5;
-            border-color: #fecaca;
-            border-left: 4px solid #dc2626;
-        }
-
-        .row.locked {
-            opacity: 0.72;
+        .matrix-row.locked {
+            opacity: 0.78;
         }
 
         .pid {
@@ -236,41 +272,65 @@
             text-overflow: ellipsis;
         }
 
-        .time {
-            font-size: 11px;
-            font-weight: 700;
-            text-align: right;
-            color: #475569;
+        .zone-cell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 5px 8px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.09);
         }
 
-        .btn-fin {
+        .zone-cell.is-done {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+        }
+
+        .zone-cell.is-fail {
+            background: #fff5f5;
+            border-color: #fca5a5;
+        }
+
+        .zone-cell.is-focus {
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #ef4444) 35%, transparent);
+        }
+
+        .z-meta {
+            font-size: 10px;
+            font-weight: 700;
+            color: #475569;
+            white-space: nowrap;
+        }
+
+        .btn-force {
             border: none;
-            border-radius: 10px;
-            padding: 7px 12px;
+            border-radius: 8px;
+            padding: 6px 8px;
             background: #059669;
             color: #ffffff;
             font-family: "Orbitron", sans-serif;
-            font-size: 10px;
+            font-size: 9px;
             font-weight: 800;
             cursor: pointer;
+            white-space: nowrap;
         }
 
-        .btn-fin:disabled {
+        .btn-force:disabled {
             background: #e2e8f0;
             color: #94a3b8;
             cursor: not-allowed;
         }
 
-        .btn-fin.is-done {
+        .btn-force.is-done {
             background: #0f172a;
             color: #6ee7b7;
-            border: 1px solid #10b981;
         }
 
-        .btn-fin.is-fail {
-            background: #fef2f2;
+        .btn-force.is-fail {
+            background: #fee2e2;
             color: #b91c1c;
-            border: 1px solid #fca5a5;
         }
 
         .modal-backdrop {
@@ -291,10 +351,10 @@
 
         .modal-box {
             width: 100%;
-            max-width: 380px;
+            max-width: 400px;
             background: #ffffff;
             border-radius: 18px;
-            padding: 16px;
+            padding: 18px;
             box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
         }
 
@@ -333,6 +393,10 @@
             background: #b91c1c;
         }
 
+        .hidden {
+            display: none !important;
+        }
+
         @media (max-width: 640px) {
             .bar {
                 gap: 6px;
@@ -354,7 +418,31 @@
 </head>
 
 <body>
-    <div class="wrap">
+    <!-- ACCESS GATE (shared with Admin Dashboard, Start, Scanner) -->
+    <section id="authGate" class="min-h-screen w-full px-4 py-10 flex items-center justify-center">
+        <form id="authForm" class="card p-6 w-full max-w-sm" style="--accent:#d97706">
+            <div class="mono text-[10px] tracking-[.22em] text-slate-400 uppercase">Operator Gate</div>
+            <h1 class="display text-lg font-black text-slate-900 mt-1">Game Control Auth</h1>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                Masukkan kode admin yang sama dengan Dashboard. Jika sudah login di halaman lain, akses otomatis terbuka.
+            </p>
+            <div class="mt-4 flex flex-col gap-1.5">
+                <label for="accessKeyInput" class="mono text-[10px] uppercase tracking-[.2em] text-slate-500">
+                    Access Key
+                </label>
+                <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
+                    placeholder="••••" maxlength="16" required
+                    style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:11px;text-align:center;font-size:18px;letter-spacing:.45em"
+                    class="mono">
+                <div id="authError" class="hidden text-xs font-semibold text-red-600">Kode admin tidak valid.</div>
+            </div>
+            <button type="submit" class="btn-force mt-4" style="width:100%;padding:12px;font-size:11px">
+                Unlock
+            </button>
+        </form>
+    </section>
+
+    <div id="controlApp" class="wrap hidden">
         <div class="bar">
             <div class="seg" id="teamTabs"></div>
             <div class="seg">
@@ -362,43 +450,57 @@
                 <button type="button" class="tab" data-batch="B">B</button>
             </div>
             <div class="seg">
-                <button type="button" class="tab" data-cp="1">Z1</button>
-                <button type="button" class="tab" data-cp="2">Z2</button>
-                <button type="button" class="tab" data-cp="3">Z3</button>
+                <button type="button" class="tab" data-cp="1">FOKUS Z1</button>
+                <button type="button" class="tab" data-cp="2">FOKUS Z2</button>
+                <button type="button" class="tab" data-cp="3">FOKUS Z3</button>
             </div>
+            <button type="button" class="btn-ghost" id="lockBtn">Lock</button>
         </div>
 
         <article class="card" id="groupCard" style="--accent:#ef4444">
             <div class="head">
                 <div class="head-meta">
-                    <span class="display text-sm font-black text-slate-900" id="runLabel">MACAN-A · Z1</span>
+                    <span class="display text-sm font-black text-slate-900" id="runLabel">MACAN-A</span>
                     <span class="chip" id="statusChip">IDLE</span>
-                    <span class="chip" id="progressChip">0/10</span>
+                    <span class="chip" id="progressChip">0/30</span>
                     <span class="chip" id="clockChip" style="display:none;">00:00</span>
                 </div>
-                <button type="button" class="btn-sync" id="syncBtn" title="Ambil data terbaru dari server">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                        <path d="M3 3v5h5" />
-                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                        <path d="M16 16h5v5" />
-                    </svg>
-                    <span>SYNC</span>
-                </button>
-                <button type="button" class="btn-reset" id="resetBtn">RESET</button>
+                <div class="head-actions">
+                    <button type="button" class="btn-sync" id="syncBtn" title="Ambil data terbaru dari server">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                            <path d="M3 3v5h5" />
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                            <path d="M16 16h5v5" />
+                        </svg>
+                        <span>SYNC</span>
+                    </button>
+                    <button type="button" class="btn-stop" id="stopBtn" disabled>STOP RUN</button>
+                    <button type="button" class="btn-reset" id="resetBtn">RESET</button>
+                </div>
             </div>
-            <div class="list" id="playerRows"></div>
+
+            <div class="table-wrap">
+                <div class="matrix-head">
+                    <span>SLOT</span>
+                    <span>PLAYER</span>
+                    <span>Z1 POWER (FORCE)</span>
+                    <span>Z2 RESPECT (FORCE)</span>
+                    <span>Z3 TRUST (FORCE)</span>
+                </div>
+                <div class="matrix-list" id="playerRows"></div>
+            </div>
         </article>
     </div>
 
     <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
         <div class="modal-box">
-            <div class="display text-sm font-black text-slate-900" id="modalTitle">Reset Run</div>
+            <div class="display text-sm font-black text-slate-900" id="modalTitle">Konfirmasi</div>
             <p class="text-sm text-slate-600 mt-2 mb-4" id="modalDesc"></p>
             <div class="flex justify-end gap-2">
                 <button type="button" class="btn-ghost" id="modalCancel">Batal</button>
-                <button type="button" class="btn-fin" style="background:#dc2626" id="modalOk">Reset</button>
+                <button type="button" class="btn-force" style="background:#dc2626;padding:8px 14px;font-size:10px" id="modalOk">Lanjutkan</button>
             </div>
         </div>
     </div>
@@ -407,7 +509,10 @@
 
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
+        const ADMIN_ACCESS_KEY = '2787';
+        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
         const POLL_MS = 4000;
+        const AUTO_STOP_COOLDOWN_MS = 15000;
 
         const STATIC_TEAMS = [
             { id: 'macan', name: 'MACAN', accent: '#ef4444', baseOffset: 0 },
@@ -415,20 +520,72 @@
             { id: 'ular', name: 'ULAR', accent: '#2563eb', baseOffset: 0 },
             { id: 'buaya', name: 'BUAYA', accent: '#059669', baseOffset: 0 }
         ];
-        const CP_TO_ZONE = { 1: 'Z1_POWER', 2: 'Z2_RESPECT', 3: 'Z3_TRUST' };
+        const ZONES = [
+            { cp: 1, key: 'Z1_POWER', short: 'Z1' },
+            { cp: 2, key: 'Z2_RESPECT', short: 'Z2' },
+            { cp: 3, key: 'Z3_TRUST', short: 'Z3' }
+        ];
         const ZONE_TIMEOUT_MIN = { Z1_POWER: 15, Z2_RESPECT: 30, Z3_TRUST: 45 };
         const ZONE_BONUS_MIN = { Z1_POWER: 5, Z2_RESPECT: 10, Z3_TRUST: 15 };
 
         const q = new URLSearchParams(location.search);
         let team = (q.get('team') || '').toLowerCase();
-        let batch = ['A', 'B'].includes((q.get('batch') || '').toUpperCase()) ? q.get('batch').toUpperCase() : 'A';
-        let cp = [1, 2, 3].includes(Number(q.get('cp'))) ? Number(q.get('cp')) : 1;
+        const rawSquad = (q.get('squad') || q.get('batch') || 'A').toUpperCase();
+        let batch = ['A', 'B'].includes(rawSquad) ? rawSquad : 'A';
+        let focusCp = [1, 2, 3].includes(Number(q.get('cp'))) ? Number(q.get('cp')) : 0;
 
         let snapshot = { config: {}, gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
         let pendingConfirm = null;
         let userPickedTeam = STATIC_TEAMS.some(t => t.id === team);
+        let isSyncing = false;
+        let pollTimer = null;
+        let clockTimer = null;
+        const autoStopAttempted = {};
+        let stopInFlightRunId = '';
 
         const $ = id => document.getElementById(id);
+
+        function isAuthenticated() {
+            return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+        }
+
+        function setAuthenticated(authed) {
+            const gate = $('authGate');
+            const app = $('controlApp');
+            if (authed) {
+                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+                gate.classList.add('hidden');
+                app.classList.remove('hidden');
+                render();
+                fetchSnapshot();
+                startLoops();
+            } else {
+                sessionStorage.removeItem(AUTH_SESSION_KEY);
+                stopLoops();
+                closeConfirm();
+                app.classList.add('hidden');
+                gate.classList.remove('hidden');
+                const input = $('accessKeyInput');
+                input.value = '';
+                $('authError').classList.add('hidden');
+                setTimeout(() => input.focus(), 40);
+            }
+        }
+
+        function startLoops() {
+            stopLoops();
+            clockTimer = setInterval(tickClock, 1000);
+            pollTimer = setInterval(() => {
+                if (!document.hidden && isAuthenticated()) fetchSnapshot();
+            }, POLL_MS);
+        }
+
+        function stopLoops() {
+            clearInterval(clockTimer);
+            clearInterval(pollTimer);
+            clockTimer = null;
+            pollTimer = null;
+        }
 
         function fmtSec(sec) {
             const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -443,9 +600,10 @@
             window.__toastTimer = setTimeout(() => { el.className = 'toast'; }, 2800);
         }
 
-        function openConfirm(title, desc, onOk) {
+        function openConfirm(title, desc, okLabel, onOk) {
             $('modalTitle').textContent = title;
             $('modalDesc').textContent = desc;
+            $('modalOk').textContent = okLabel || 'Lanjutkan';
             pendingConfirm = onOk;
             $('confirmModal').classList.add('is-open');
         }
@@ -468,10 +626,6 @@
             return json.data;
         }
 
-        function getOrderedTeams() {
-            return STATIC_TEAMS.slice();
-        }
-
         function getRun(teamId, squad) {
             const runId = `${teamId.toUpperCase()}-${squad}`;
             return ((snapshot && snapshot.gameRuns) || []).find(
@@ -489,11 +643,16 @@
             return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
         }
 
+        function getGlobalLimitSec() {
+            const cfg = (snapshot && snapshot.config) || {};
+            return (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
+        }
+
         function getZoneTimeoutSec(zoneKey) {
             const cfg = (snapshot && snapshot.config) || {};
             if (zoneKey === 'Z1_POWER') return (Number(cfg.TIMEOUT_ZONE_MIN) || ZONE_TIMEOUT_MIN.Z1_POWER) * 60;
             if (zoneKey === 'Z2_RESPECT') return (Number(cfg.TIMEOUT_ZONE_MIN) * 2 || ZONE_TIMEOUT_MIN.Z2_RESPECT) * 60;
-            return (Number(cfg.TIMEOUT_GLOBAL_MIN) || ZONE_TIMEOUT_MIN.Z3_TRUST) * 60;
+            return getGlobalLimitSec();
         }
 
         function getZoneBonusCutoffSec(zoneKey) {
@@ -509,22 +668,69 @@
             return `${meta.name} ${squad}-${meta.baseOffset + slotNum}`;
         }
 
+        async function autoStopExpiredRunIfNeeded(run) {
+            if (!isAuthenticated() || !run || !run.run_id) return;
+            const st = String(run.status || '').toUpperCase();
+            if (st !== 'RUNNING' || !run.start_time) return;
+
+            const elapsed = getGlobalElapsedSec(run);
+            const limitSec = getGlobalLimitSec();
+            if (elapsed < limitSec) return;
+
+            const runId = String(run.run_id).trim().toUpperCase();
+            const now = Date.now();
+            const lastAttempt = autoStopAttempted[runId] || 0;
+            if (stopInFlightRunId === runId || (now - lastAttempt) < AUTO_STOP_COOLDOWN_MS) return;
+
+            stopInFlightRunId = runId;
+            autoStopAttempted[runId] = now;
+
+            try {
+                await apiCall({
+                    action: 'forceStopRun',
+                    team: String(run.team || team).toLowerCase(),
+                    squad: String(run.squad || batch).toUpperCase(),
+                    reason: 'AUTO_TIMEOUT_45M'
+                });
+                showToast(`${runId} melewati ${Math.round(limitSec / 60)}m → otomatis STOP`, true);
+                await fetchSnapshot();
+            } catch (_) {
+                // Retry setelah cooldown agar tidak spam saat gangguan jaringan
+            } finally {
+                if (stopInFlightRunId === runId) stopInFlightRunId = '';
+            }
+        }
+
+        function tickClock() {
+            if (!isAuthenticated()) return;
+            const run = getRun(team, batch);
+            const st = String(run.status || 'IDLE').toUpperCase();
+            const chip = $('clockChip');
+            if (st === 'RUNNING' && run.start_time) {
+                const elapsed = getGlobalElapsedSec(run);
+                const limitSec = getGlobalLimitSec();
+                const isOver = elapsed >= limitSec;
+                chip.textContent = isOver ? `${fmtSec(elapsed)} (OVER 45m)` : fmtSec(elapsed);
+                chip.className = `chip ${isOver ? 'warn' : 'running'}`;
+                chip.style.display = '';
+                if (isOver) autoStopExpiredRunIfNeeded(run);
+            } else {
+                chip.style.display = 'none';
+            }
+        }
+
         function clearLocalRunCache(teamId, squad) {
             const teamLower = String(teamId || '').toLowerCase();
             const squadUpper = String(squad || '').toUpperCase();
             const runId = `${teamLower.toUpperCase()}-${squadUpper}`;
+            delete autoStopAttempted[runId];
 
             const existingRuns = (snapshot.gameRuns || []).filter(
                 r => String(r.run_id || '').trim().toUpperCase() !== runId
             );
             existingRuns.push({
-                run_id: runId,
-                team: teamLower,
-                squad: squadUpper,
-                status: 'IDLE',
-                start_time: '',
-                end_time: '',
-                force_stop: false
+                run_id: runId, team: teamLower, squad: squadUpper,
+                status: 'IDLE', start_time: '', end_time: '', force_stop: false
             });
             snapshot.gameRuns = existingRuns;
 
@@ -537,47 +743,18 @@
                     String(r.squad || '').trim().toUpperCase() === squadUpper)
             );
 
-            [window.localStorage, window.sessionStorage].forEach(storage => {
-                if (!storage) return;
-                const keysToRemove = [];
-                for (let i = 0; i < storage.length; i++) {
-                    const k = storage.key(i);
-                    if (!k) continue;
-                    const kl = k.toLowerCase();
-                    if (kl.includes(runId.toLowerCase()) || (kl.includes('arena') && kl.includes(teamLower))) {
-                        keysToRemove.push(k);
-                    }
-                }
-                keysToRemove.forEach(k => storage.removeItem(k));
-            });
-
             try {
                 window.localStorage.setItem('arena:reset_signal', JSON.stringify({ runId, at: Date.now() }));
             } catch (_) { }
             try { window.dispatchEvent(new Event('arena:updated')); } catch (_) { }
         }
 
-        function tickClock() {
-            const run = getRun(team, batch);
-            const st = String(run.status || 'IDLE').toUpperCase();
-            const chip = $('clockChip');
-            if (st === 'RUNNING' && run.start_time) {
-                chip.textContent = fmtSec(getGlobalElapsedSec(run));
-                chip.style.display = '';
-            } else {
-                chip.style.display = 'none';
-            }
-        }
-
         function render() {
-            const teams = getOrderedTeams();
-            if (!userPickedTeam || !teams.some(t => t.id === team)) team = teams[0].id;
-
-            const meta = teams.find(t => t.id === team) || teams[0];
+            if (!userPickedTeam || !STATIC_TEAMS.some(t => t.id === team)) team = STATIC_TEAMS[0].id;
+            const meta = STATIC_TEAMS.find(t => t.id === team) || STATIC_TEAMS[0];
             team = meta.id;
-            const zone = CP_TO_ZONE[cp];
 
-            $('teamTabs').innerHTML = teams.map(t => {
+            $('teamTabs').innerHTML = STATIC_TEAMS.map(t => {
                 const run = getRun(t.id, batch);
                 const isRunning = String(run.status || '').toUpperCase() === 'RUNNING';
                 return `
@@ -592,7 +769,7 @@
             }).join('');
 
             document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
-            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', Number(b.dataset.cp) === cp));
+            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', Number(b.dataset.cp) === focusCp));
 
             const runId = `${team.toUpperCase()}-${batch}`;
             const run = getRun(team, batch);
@@ -602,7 +779,8 @@
             const isFinished = runStatus === 'STOPPED' || runStatus === 'FINISHED';
 
             $('groupCard').style.setProperty('--accent', meta.accent);
-            $('runLabel').textContent = `${meta.name}-${batch} · Z${cp}`;
+            $('runLabel').textContent = `${meta.name}-${batch}`;
+            $('stopBtn').disabled = !isRunning;
 
             const chip = $('statusChip');
             chip.textContent = runStatus;
@@ -611,49 +789,74 @@
             const offset = batch === 'A' ? 0 : 10;
             const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
                 r => String(r.team || '').trim().toLowerCase() === team &&
-                    String(r.squad || '').trim().toUpperCase() === batch &&
-                    String(r.zone || '').trim().toUpperCase() === zone
+                    String(r.squad || '').trim().toUpperCase() === batch
             );
 
             let doneCount = 0;
             $('playerRows').innerHTML = Array.from({ length: 10 }, (_, idx) => {
                 const slotNum = offset + idx + 1;
                 const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
-                const slotKey = `${runId}_${zone}${slotSuffix}`;
-                const rec = logs.find(
-                    r => String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix)
-                );
-                const st = String((rec && rec.status) || 'PENDING').trim().toUpperCase();
-                const isFail = st === 'TIMEOUT';
-                const isDone = st === 'CLEAR';
-                if (isDone || isFail) doneCount++;
+                const sampleRec = logs.find(r => String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix));
+                const slotLabel = formatSlotLabel(meta, batch, slotNum, sampleRec && sampleRec.slot_label);
 
-                const slotLabel = formatSlotLabel(meta, batch, slotNum, rec && rec.slot_label);
-                const rowCls = isFail ? 'fail' : (isDone ? 'done' : (isIdle ? 'locked' : ''));
-                const bonusFlag = isDone && Number(rec && rec.bonus_pts) > 0 ? ' +B' : '';
-                const timeText = isDone
-                    ? `${fmtSec(rec && rec.elapsed_sec)}${bonusFlag}`
-                    : (isFail ? `TO ${fmtSec(rec && rec.elapsed_sec)}` : '--:--');
-                const btnCls = isDone ? 'is-done' : (isFail ? 'is-fail' : '');
-                const btnText = isDone ? 'CLEAR' : (isFail ? 'TIMEOUT' : 'FINISH');
+                const cellsHtml = ZONES.map(z => {
+                    const slotKey = `${runId}_${z.key}${slotSuffix}`;
+                    const rec = logs.find(
+                        r => String(r.zone || '').trim().toUpperCase() === z.key &&
+                            String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix)
+                    );
+                    const st = String((rec && rec.status) || 'PENDING').trim().toUpperCase();
+                    const isFail = st === 'TIMEOUT';
+                    const isDone = st === 'CLEAR';
+                    if (isDone || isFail) doneCount++;
+
+                    const cellCls = [
+                        'zone-cell',
+                        isDone ? 'is-done' : (isFail ? 'is-fail' : ''),
+                        focusCp === z.cp ? 'is-focus' : ''
+                    ].filter(Boolean).join(' ');
+
+                    const bonusFlag = isDone && Number(rec && rec.bonus_pts) > 0 ? '+B' : '';
+                    const metaText = isDone
+                        ? `${fmtSec(rec && rec.elapsed_sec)}${bonusFlag}`
+                        : (isFail ? `TO ${fmtSec(rec && rec.elapsed_sec)}` : '--:--');
+
+                    const btnCls = isDone ? 'is-done' : (isFail ? 'is-fail' : '');
+                    const btnText = isDone ? 'CLEAR' : (isFail ? 'TIMEOUT' : `FORCE ${z.short}`);
+
+                    return `
+                        <div class="${cellCls}">
+                            <span class="mono z-meta">${metaText}</span>
+                            <button type="button" class="btn-force ${btnCls}"
+                                data-slot="${slotKey}"
+                                data-zone="${z.key}"
+                                data-short="${z.short}"
+                                data-label="${slotLabel}"
+                                ${isIdle ? 'disabled' : ''}>
+                                ${btnText}
+                            </button>
+                        </div>
+                    `;
+                }).join('');
 
                 return `
-                    <div class="row ${rowCls}">
+                    <div class="matrix-row ${isIdle ? 'locked' : ''}">
                         <span class="mono pid">#${slotNum}</span>
                         <span class="pname">${slotLabel}</span>
-                        <span class="mono time">${timeText}</span>
-                        <button type="button" class="btn-fin ${btnCls}" data-slot="${slotKey}" data-label="${slotLabel}" ${isIdle ? 'disabled' : ''}>
-                            ${btnText}
-                        </button>
+                        ${cellsHtml}
                     </div>
                 `;
             }).join('');
 
-            $('progressChip').textContent = `${doneCount}/10`;
+            $('progressChip').textContent = `${doneCount}/30`;
             tickClock();
         }
 
-        async function fetchSnapshot() {
+        async function fetchSnapshot(forceRender = false) {
+            if (!isAuthenticated() || isSyncing) return;
+            isSyncing = true;
+            const btn = $('syncBtn');
+            if (btn) { btn.classList.add('is-loading'); btn.disabled = true; }
             try {
                 const res = await fetch(`${API_URL}?_=${Date.now()}`, {
                     method: 'POST',
@@ -666,42 +869,102 @@
                 if (!json || !json.success || !json.data) throw new Error('Bad JSON');
                 snapshot = json.data;
                 render();
-            } catch (_) { }
+
+                const activeRun = getRun(team, batch);
+                if (String(activeRun.status || '').toUpperCase() === 'RUNNING') {
+                    autoStopExpiredRunIfNeeded(activeRun);
+                }
+
+                if (forceRender) showToast('Data tersinkron', false);
+            } catch (err) {
+                if (forceRender) showToast(`Sync gagal: ${err.message}`, true);
+            } finally {
+                isSyncing = false;
+                if (btn) { btn.classList.remove('is-loading'); btn.disabled = false; }
+            }
         }
 
         document.addEventListener('click', async e => {
             const tBtn = e.target.closest('[data-team]');
-            if (tBtn) { team = tBtn.dataset.team; userPickedTeam = true; render(); return; }
+            if (tBtn) {
+                team = tBtn.dataset.team;
+                userPickedTeam = true;
+                render();
+                const activeRun = getRun(team, batch);
+                if (String(activeRun.status || '').toUpperCase() === 'RUNNING') {
+                    autoStopExpiredRunIfNeeded(activeRun);
+                }
+                return;
+            }
             const bBtn = e.target.closest('[data-batch]');
-            if (bBtn) { batch = bBtn.dataset.batch; render(); return; }
+            if (bBtn) {
+                batch = bBtn.dataset.batch;
+                render();
+                const activeRun = getRun(team, batch);
+                if (String(activeRun.status || '').toUpperCase() === 'RUNNING') {
+                    autoStopExpiredRunIfNeeded(activeRun);
+                }
+                return;
+            }
             const cBtn = e.target.closest('[data-cp]');
-            if (cBtn) { cp = Number(cBtn.dataset.cp); render(); return; }
+            if (cBtn) {
+                const clicked = Number(cBtn.dataset.cp);
+                focusCp = focusCp === clicked ? 0 : clicked;
+                render();
+                return;
+            }
 
             const finBtn = e.target.closest('[data-slot]');
             if (finBtn && !finBtn.disabled) {
                 const slotKey = finBtn.dataset.slot;
+                const zoneKey = finBtn.dataset.zone;
+                const shortZone = finBtn.dataset.short;
                 const label = finBtn.dataset.label;
-                const zone = CP_TO_ZONE[cp];
                 const run = getRun(team, batch);
                 const globalElapsedSec = getGlobalElapsedSec(run);
-                const timeoutSec = getZoneTimeoutSec(zone);
+                const timeoutSec = getZoneTimeoutSec(zoneKey);
                 const isTimeout = globalElapsedSec > timeoutSec;
                 const status = isTimeout ? 'TIMEOUT' : 'CLEAR';
-                const hasBonus = !isTimeout && globalElapsedSec < getZoneBonusCutoffSec(zone);
+                const hasBonus = !isTimeout && globalElapsedSec < getZoneBonusCutoffSec(zoneKey);
 
-                try {
-                    await apiCall({ action: 'manualFinishSlot', slotKey, status, elapsedSec: globalElapsedSec });
-                    showToast(
-                        isTimeout
-                            ? `${label} TIMEOUT (> ${fmtSec(timeoutSec)})`
-                            : `${label} CLEAR${hasBonus ? ' + BONUS' : ''}`,
-                        isTimeout
-                    );
-                    await fetchSnapshot();
-                } catch (err) {
-                    showToast(`Gagal: ${err.message}`, true);
-                }
+                openConfirm(
+                    `Force Finish ${shortZone}?`,
+                    `Paksa selesaikan ${label} di ${shortZone} (status: ${status}, elapsed ${fmtSec(globalElapsedSec)}).`,
+                    'Force Finish',
+                    async () => {
+                        try {
+                            await apiCall({ action: 'manualFinishSlot', slotKey, status, elapsedSec: globalElapsedSec });
+                            showToast(
+                                isTimeout
+                                    ? `${label} ${shortZone} TIMEOUT`
+                                    : `${label} ${shortZone} CLEAR${hasBonus ? ' + BONUS' : ''}`,
+                                isTimeout
+                            );
+                            await fetchSnapshot();
+                        } catch (err) {
+                            showToast(`Gagal: ${err.message}`, true);
+                        }
+                    }
+                );
             }
+        });
+
+        $('stopBtn').addEventListener('click', () => {
+            const runId = `${team.toUpperCase()}-${batch}`;
+            openConfirm(
+                `Stop ${runId}?`,
+                `Hentikan run ${runId} sekarang (status menjadi STOPPED).`,
+                'Stop Run',
+                async () => {
+                    try {
+                        await apiCall({ action: 'forceStopRun', team, squad: batch, reason: 'MANUAL_STOP' });
+                        showToast(`${runId} dihentikan`, false);
+                        await fetchSnapshot();
+                    } catch (err) {
+                        showToast(`Gagal stop: ${err.message}`, true);
+                    }
+                }
+            );
         });
 
         $('resetBtn').addEventListener('click', () => {
@@ -709,6 +972,7 @@
             openConfirm(
                 `Reset ${runId}?`,
                 `Reset SEMUA zona (Z1, Z2, Z3), start time, log, dan penalti untuk ${runId}.`,
+                'Reset',
                 async () => {
                     try {
                         await apiCall({ action: 'resetRun', team, squad: batch, resetAllZones: true });
@@ -723,41 +987,7 @@
             );
         });
 
-        let isSyncing = false;
-        async function fetchSnapshot(forceRender = false) {
-            if (isSyncing) return;
-            isSyncing = true;
-            const btn = $('syncBtn');
-            if (btn) {
-                btn.classList.add('is-loading');
-                btn.disabled = true;
-            }
-            try {
-                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify({ action: 'getSnapshot' })
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const json = await res.json();
-                if (!json || !json.success || !json.data) throw new Error('Bad JSON');
-                snapshot = json.data;
-                render();
-                if (forceRender) showToast('Data tersinkron', false);
-            } catch (err) {
-                if (forceRender) showToast(`Sync gagal: ${err.message}`, true);
-            } finally {
-                isSyncing = false;
-                if (btn) {
-                    btn.classList.remove('is-loading');
-                    btn.disabled = false;
-                }
-            }
-        }
-
         $('syncBtn').addEventListener('click', () => fetchSnapshot(true));
-
         $('modalCancel').addEventListener('click', closeConfirm);
         $('modalOk').addEventListener('click', async () => {
             const fn = pendingConfirm;
@@ -765,10 +995,28 @@
             if (fn) await fn();
         });
 
-        render();
-        fetchSnapshot();
-        setInterval(tickClock, 1000);
-        setInterval(() => { if (!document.hidden) fetchSnapshot(); }, POLL_MS);
+        $('authForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const val = String($('accessKeyInput').value || '').trim();
+            if (val === ADMIN_ACCESS_KEY) {
+                setAuthenticated(true);
+            } else {
+                $('authError').classList.remove('hidden');
+            }
+        });
+
+        $('lockBtn').addEventListener('click', () => {
+            setAuthenticated(false);
+            showToast('Sesi operator dikunci', false);
+        });
+
+        window.addEventListener('storage', e => {
+            if (e.key === AUTH_SESSION_KEY && e.newValue !== '1' && isAuthenticated()) {
+                setAuthenticated(false);
+            }
+        });
+
+        setAuthenticated(isAuthenticated());
     </script>
 </body>
 

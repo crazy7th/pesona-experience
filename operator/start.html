@@ -98,6 +98,11 @@
             box-shadow: 0 16px 36px rgba(16, 185, 129, 0.14);
         }
 
+        .team-card.is-focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 14px 32px rgba(15, 23, 42, 0.08);
+        }
+
         .squad-btn {
             width: 100%;
             border-radius: 14px;
@@ -216,22 +221,59 @@
 </head>
 
 <body>
-    <div class="relative z-10 min-h-screen w-full px-3 sm:px-6 py-4 flex flex-col gap-4 max-w-6xl mx-auto">
+    <!-- ACCESS GATE (shared with Admin Dashboard) -->
+    <section id="authGate" class="relative z-10 min-h-screen w-full px-4 py-10 flex items-center justify-center">
+        <form id="authForm" class="dock rounded-[22px] w-full max-w-sm p-6 sm:p-7 flex flex-col gap-4">
+            <div class="flex items-center gap-3">
+                <span class="w-1.5 h-8 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 shrink-0"></span>
+                <div>
+                    <div class="mono text-[10px] tracking-[.24em] text-slate-400 uppercase">Operator Gate</div>
+                    <h1 class="display text-lg font-black text-slate-900">Game Start Auth</h1>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-500 leading-relaxed">
+                Masukkan kode admin yang sama dengan Dashboard. Jika sudah login di tab/halaman lain, akses otomatis
+                terbuka.
+            </p>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="accessKeyInput" class="mono text-[10px] uppercase tracking-[.2em] text-slate-500">
+                    Access Key
+                </label>
+                <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
+                    placeholder="••••" maxlength="16" required
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-center text-lg mono tracking-[.45em] text-slate-900 focus:outline-none focus:border-amber-500">
+                <div id="authError" class="hidden text-xs font-medium text-rose-600">Kode admin tidak valid.</div>
+            </div>
+
+            <button type="submit"
+                class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white py-3 text-xs display font-extrabold tracking-[.18em] cursor-pointer transition">
+                Unlock
+            </button>
+        </form>
+    </section>
+
+    <div id="operatorApp"
+        class="hidden relative z-10 min-h-screen w-full px-3 sm:px-6 py-4 flex-col gap-4 max-w-6xl mx-auto">
         <header class="flex items-end justify-between gap-4 py-1">
             <div class="leading-none">
                 <span class="mono block text-[12px] font-bold uppercase tracking-[0.2em] text-slate-400">
                     NITI WARRIOR
                 </span>
                 <h1
-                    class="display mt-1 text-2xl sm:text-3xl font-black  tracking-tight bg-gradient-to-r from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent">
+                    class="display mt-1 text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent">
                     GAME START
                 </h1>
             </div>
 
-            <div
-                class="flex items-center gap-2 rounded-full px-3.5 py-2 bg-white/80 backdrop-blur-md shadow-[0_8px_24px_rgba(15,23,42,0.06)] shrink-0">
-                <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                <span id="syncText" class="mono text-[10px] font-bold tracking-[0.14em] text-slate-600">SYNC</span>
+            <div class="flex items-center gap-2 shrink-0">
+                <div
+                    class="flex items-center gap-2 rounded-full px-3.5 py-2 bg-white/80 backdrop-blur-md shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="syncText" class="mono text-[10px] font-bold tracking-[0.14em] text-slate-600">SYNC</span>
+                </div>
+                <button id="lockBtn" type="button" class="nav-link cursor-pointer">Lock</button>
             </div>
         </header>
 
@@ -249,9 +291,10 @@
         <!-- Shortcut Navigasi (Setelah Card Utama & Ticker) -->
         <nav class="flex flex-wrap items-center justify-between gap-2 pt-0.5" aria-label="Shortcut Operator">
             <div class="flex flex-wrap items-center gap-2">
+                <a href="wristband.html" class="nav-link">Wristband</a>
                 <a href="scanner.html" class="nav-link">Scanner Zona</a>
                 <a href="control.html" class="nav-link">Control Kelompok</a>
-                <a href="../showdown.html" class="nav-link">Showdown TV</a>
+                <a href="../showdown.html?view=showdown" class="nav-link">Showdown TV</a>
             </div>
         </nav>
 
@@ -261,6 +304,8 @@
 
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
+        const ADMIN_ACCESS_KEY = '2787';
+        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
         const POLL_MS = 3000;
 
         const TEAMS = [
@@ -270,11 +315,61 @@
             { id: 'buaya', name: 'BUAYA', accent: '#059669', rangeA: '61–70', rangeB: '71–80' }
         ];
 
+        const params = new URLSearchParams(window.location.search);
+        const focusTeam = String(params.get('team') || '').trim().toLowerCase();
+        const focusSquad = String(params.get('squad') || '').trim().toUpperCase();
+
         let snapshot = { gameRuns: [] };
         let lastKey = '';
         let failCount = 0;
         let busyKey = '';
         let isStarting = false;
+        let pollTimer = null;
+        let tickTimer = null;
+
+        function isAuthenticated() {
+            return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+        }
+
+        function setAuthenticated(authed) {
+            const gate = document.getElementById('authGate');
+            const app = document.getElementById('operatorApp');
+
+            if (authed) {
+                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+                gate.classList.add('hidden');
+                app.classList.remove('hidden');
+                app.classList.add('flex');
+                renderGrid(true);
+                fetchSnapshot();
+                startLoops();
+            } else {
+                sessionStorage.removeItem(AUTH_SESSION_KEY);
+                stopLoops();
+                app.classList.add('hidden');
+                app.classList.remove('flex');
+                gate.classList.remove('hidden');
+                const input = document.getElementById('accessKeyInput');
+                input.value = '';
+                document.getElementById('authError').classList.add('hidden');
+                setTimeout(() => input.focus(), 40);
+            }
+        }
+
+        function startLoops() {
+            stopLoops();
+            tickTimer = setInterval(tickLiveTimers, 1000);
+            pollTimer = setInterval(() => {
+                if (!document.hidden && isAuthenticated()) fetchSnapshot();
+            }, POLL_MS);
+        }
+
+        function stopLoops() {
+            clearInterval(tickTimer);
+            clearInterval(pollTimer);
+            tickTimer = null;
+            pollTimer = null;
+        }
 
         function fmtClock(sec) {
             const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -356,6 +451,7 @@
                 const runA = getRun(t.id, 'A');
                 const runB = getRun(t.id, 'B');
                 const hasRunning = String(runA.status || '').toUpperCase() === 'RUNNING' || String(runB.status || '').toUpperCase() === 'RUNNING';
+                const isFocus = focusTeam && t.id === focusTeam;
 
                 function renderBtn(squad, rangeLabel, run) {
                     const st = String(run.status || 'IDLE').toUpperCase();
@@ -365,11 +461,13 @@
                     const isBusy = busyKey === btnKey;
                     const startMs = run.start_time ? new Date(run.start_time).getTime() : 0;
                     const elapsed = getElapsedSec(run);
+                    const isFocusSquad = isFocus && focusSquad === squad;
 
                     let btnCls = 'squad-btn';
                     if (isRunning) btnCls += ' is-running';
                     else if (isFinished) btnCls += ' is-finished';
                     else if (anyRunning) btnCls += ' is-dimmed';
+                    if (isFocusSquad) btnCls += ' ring-2 ring-slate-900/20';
 
                     let chipHtml = `<span class="status-chip idle">${isBusy ? 'MEMULAI...' : 'START'}</span>`;
                     if (isRunning) {
@@ -390,7 +488,7 @@
                 }
 
                 return `
-                    <article class="team-card ${hasRunning ? 'has-running' : ''}" style="--accent:${t.accent}">
+                    <article id="team-${t.id}" class="team-card ${hasRunning ? 'has-running' : ''} ${isFocus ? 'is-focus' : ''}" style="--accent:${t.accent}">
                         <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
                             <div class="flex items-center gap-2">
                                 <span class="w-2.5 h-6 rounded-full" style="background:${t.accent}"></span>
@@ -472,10 +570,28 @@
             }
         }
 
-        renderGrid(true);
-        fetchSnapshot();
-        setInterval(tickLiveTimers, 1000);
-        setInterval(() => { if (!document.hidden) fetchSnapshot(); }, POLL_MS);
+        document.getElementById('authForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const val = String(document.getElementById('accessKeyInput').value || '').trim();
+            if (val === ADMIN_ACCESS_KEY) {
+                setAuthenticated(true);
+            } else {
+                document.getElementById('authError').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('lockBtn').addEventListener('click', () => {
+            setAuthenticated(false);
+            showToast('Sesi operator dikunci', false);
+        });
+
+        window.addEventListener('storage', e => {
+            if (e.key === AUTH_SESSION_KEY && e.newValue !== '1' && isAuthenticated()) {
+                setAuthenticated(false);
+            }
+        });
+
+        setAuthenticated(isAuthenticated());
     </script>
 </body>
 

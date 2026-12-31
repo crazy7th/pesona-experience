@@ -304,7 +304,30 @@
 </head>
 
 <body>
-    <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-8">
+    <!-- ACCESS GATE (shared with Admin Dashboard, Start, Scanner, Control) -->
+    <section id="authGate" class="min-h-screen w-full px-4 py-10 flex items-center justify-center">
+        <form id="authForm" class="panel p-6 sm:p-7 w-full max-w-sm flex flex-col gap-4">
+            <div>
+                <div class="text-[10px] font-extrabold tracking-[.2em] text-cyan-700 uppercase">Operator Gate</div>
+                <h1 class="heading text-3xl font-black text-slate-900 leading-none mt-1">WRISTBAND AUTH</h1>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+                Masukkan kode admin yang sama dengan Dashboard. Jika sudah login di halaman lain, akses otomatis
+                terbuka.
+            </p>
+            <div class="flex flex-col gap-1.5">
+                <label for="accessKeyInput" class="text-[10px] font-extrabold tracking-widest text-slate-500 uppercase">
+                    Access Key
+                </label>
+                <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
+                    placeholder="••••" maxlength="16" required class="field mono text-center text-lg tracking-[.45em]">
+                <div id="authError" class="hidden text-xs font-semibold text-red-600">Kode admin tidak valid.</div>
+            </div>
+            <button type="submit" class="primary-btn cursor-pointer">UNLOCK</button>
+        </form>
+    </section>
+
+    <main id="wristbandApp" class="hidden max-w-[1440px] mx-auto px-4 sm:px-6 py-8">
         <header class="flex items-center justify-between gap-3 mb-6 sm:mb-8">
             <div class="flex items-center gap-3">
                 <div
@@ -324,10 +347,13 @@
                 </div>
             </div>
 
-            <div
-                class="hidden sm:flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-[9px] font-bold tracking-widest text-emerald-300">GSHEET V2 READY</span>
+            <div class="flex items-center gap-2 shrink-0">
+                <div
+                    class="hidden sm:flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-[9px] font-bold tracking-widest text-emerald-300">GSHEET V2 READY</span>
+                </div>
+                <button id="lockBtn" type="button" class="refresh-btn cursor-pointer">LOCK</button>
             </div>
         </header>
 
@@ -510,6 +536,8 @@
 
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
+        const ADMIN_ACCESS_KEY = '2787';
+        const AUTH_SESSION_KEY = 'POTW_ADMIN_AUTH_V1';
 
         const TEAM_META = {
             macan: { label: 'MACAN', color: '#ef4444' },
@@ -517,6 +545,13 @@
             ular: { label: 'ULAR', color: '#2563eb' },
             buaya: { label: 'BUAYA', color: '#059669' }
         };
+
+        const authGate = document.getElementById('authGate');
+        const wristbandApp = document.getElementById('wristbandApp');
+        const authForm = document.getElementById('authForm');
+        const accessKeyInput = document.getElementById('accessKeyInput');
+        const authError = document.getElementById('authError');
+        const lockBtn = document.getElementById('lockBtn');
 
         const rfidInput = document.getElementById('rfidInput');
         const playerNoInput = document.getElementById('playerNo');
@@ -528,6 +563,28 @@
 
         let isRegistering = false;
         let toastTimer;
+
+        function isAuthenticated() {
+            return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+        }
+
+        function setAuthenticated(authed) {
+            if (authed) {
+                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+                authGate.classList.add('hidden');
+                wristbandApp.classList.remove('hidden');
+                updateButtonState();
+                loadRecent();
+                setTimeout(() => rfidInput.focus(), 100);
+            } else {
+                sessionStorage.removeItem(AUTH_SESSION_KEY);
+                wristbandApp.classList.add('hidden');
+                authGate.classList.remove('hidden');
+                accessKeyInput.value = '';
+                authError.classList.add('hidden');
+                setTimeout(() => accessKeyInput.focus(), 40);
+            }
+        }
 
         function normalizeUid(val) {
             return String(val ?? '').replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
@@ -654,6 +711,7 @@
         }
 
         async function loadRecent() {
+            if (!isAuthenticated()) return;
             try {
                 const data = await apiRequest({ action: 'getRecentWristbands' });
                 renderRecent(Array.isArray(data) ? data : (data && data.participants) || []);
@@ -669,6 +727,7 @@
         }
 
         async function lookupWristband() {
+            if (!isAuthenticated()) return;
             const rfidUid = normalizeUid(rfidInput.value);
             if (!rfidUid) return;
 
@@ -698,7 +757,7 @@
         }
 
         async function registerWristband() {
-            if (isRegistering || registerBtn.disabled) return;
+            if (!isAuthenticated() || isRegistering || registerBtn.disabled) return;
             const rfidUid = normalizeUid(rfidInput.value);
             const team = getSelectedTeam();
             const squad = getSelectedSquad();
@@ -744,6 +803,27 @@
             }
         }
 
+        authForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const val = String(accessKeyInput.value || '').trim();
+            if (val === ADMIN_ACCESS_KEY) {
+                setAuthenticated(true);
+            } else {
+                authError.classList.remove('hidden');
+            }
+        });
+
+        lockBtn.addEventListener('click', () => {
+            setAuthenticated(false);
+            showToast('Sesi operator dikunci', 'info');
+        });
+
+        window.addEventListener('storage', e => {
+            if (e.key === AUTH_SESSION_KEY && e.newValue !== '1' && isAuthenticated()) {
+                setAuthenticated(false);
+            }
+        });
+
         rfidInput.addEventListener('input', () => { clearStatus(); updateButtonState(); });
         document.querySelectorAll('input[name="team"]').forEach(i => i.addEventListener('change', () => { clearStatus(); updateButtonState(); }));
         registerBtn.addEventListener('click', registerWristband);
@@ -757,9 +837,7 @@
             }
         });
 
-        updateButtonState();
-        loadRecent();
-        window.addEventListener('load', () => setTimeout(() => rfidInput.focus(), 150));
+        setAuthenticated(isAuthenticated());
     </script>
 </body>
 

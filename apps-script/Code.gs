@@ -1,146 +1,909 @@
-/** API backend. Frontend di-host terpisah; doGet hanya untuk health check. */
-function doGet() {
-  return jsonOutput_({ success: true, service: APP_CONFIG.APP_TITLE, status: 'online' });
+/*
+ * NITI Warrior v2 - Google Apps Script Backend
+ * Supports:
+ * - 4 teams: macan, buaya, ular, harimau
+ * - 2 squads per team: A, B (+ CADANGAN swap)
+ * - 3 zones: Z1_POWER, Z2_RESPECT, Z3_TRUST
+ * - Pre-seeded 240 ZoneLogs slots (safe for manual GSheet force-fill)
+ * - Anti double-tap per (run_id, zone, rfid_uid) with leading zeros preserved
+ * - Cumulative zone timeout gates (15 / 30 / 45 min) & auto-stop at 45 min / full slots
+ * - Global-time bonus cutoffs (<5m Z1, <10m Z2, <15m Z3)
+ * - Recalculable TeamPenalties (-100 per zone per squad once)
+ * - Roulette turn order 1-4 (auto-assign 4th team)
+ */
+
+const TEAMS = ['macan', 'buaya', 'ular', 'harimau'];
+const SQUADS = ['A', 'B'];
+const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
+const SLOTS_PER_SQUAD = 10;
+
+const DEFAULT_CONFIG = {
+    POINTS_ZONE_CLEAR: 50,
+    POINTS_ZONE_BONUS: 20,
+    BONUS_CUTOFF_Z1_MIN: 5,
+    BONUS_CUTOFF_Z2_MIN: 10,
+    BONUS_CUTOFF_Z3_MIN: 15,
+    TIMEOUT_ZONE_MIN: 15,
+    TIMEOUT_GLOBAL_MIN: 45,
+    PENALTY_ZONE_TIMEOUT: -100,
+    POINTS_TEAM_AVG_WINNER: 70
+};
+
+const TEAM_ALIASES = {
+    macan: 'macan', tiger: 'macan', merah: 'macan',
+    harimau: 'harimau', leopard: 'harimau', kuning: 'harimau',
+    ular: 'ular', cobra: 'ular', biru: 'ular',
+    buaya: 'buaya', crocodile: 'buaya', hijau: 'buaya'
+};
+
+const ZONE_ALIASES = {
+    Z1_POWER: 'Z1_POWER', CP1: 'Z1_POWER', POWER: 'Z1_POWER',
+    Z2_RESPECT: 'Z2_RESPECT', CP2: 'Z2_RESPECT', RESPECT: 'Z2_RESPECT',
+    Z3_TRUST: 'Z3_TRUST', CP3: 'Z3_TRUST', TRUST: 'Z3_TRUST'
+};
+
+const TEAM_SLOT_BASE = {
+    macan: 0,
+    buaya: 20,
+    ular: 40,
+    harimau: 60
+};
+
+function setupSheetV2() {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    ensureSheet_(ss, 'Config', ['key', 'value', 'description']);
+    ensureSheet_(ss, 'Participants', [
+        'rfid_uid', 'player_no', 'name', 'team', 'squad', 'status', 'replaced_by', 'updated_at'
+    ]);
+    ensureSheet_(ss, 'DrawOrder', ['turn_order', 'team', 'drawn_at']);
+    ensureSheet_(ss, 'GameRuns', [
+        'run_id', 'team', 'squad', 'status', 'start_time', 'end_time', 'force_stop', 'updated_at'
+    ]);
+    ensureSheet_(ss, 'ZoneLogs', [
+        'slot_key', 'run_id', 'team', 'squad', 'zone', 'slot_label', 'rfid_uid',
+        'tap_time', 'elapsed_sec', 'status', 'base_pts', 'bonus_pts', 'source', 'updated_at'
+    ]);
+    ensureSheet_(ss, 'TeamPenalties', [
+        'unique_key', 'run_id', 'team', 'squad', 'zone', 'penalty_pts', 'reason', 'created_at'
+    ]);
+    ensureSheet_(ss, 'Summary', [
+        'team', 'squad_a_pts', 'squad_b_pts', 'penalty_pts', 'avg_time_sec', 'avg_winner_bonus', 'final_total', 'updated_at'
+    ]);
+
+    formatUidColumnsAsText_(ss);
+    seedConfig_(ss);
+    seedGameRuns_(ss);
+    seedZoneLogs240_(ss);
+    seedSummary_(ss);
+    recalculateAll();
+}
+
+function formatUidColumnsAsText_(ss) {
+    const partSh = ss.getSheetByName('Participants');
+    if (partSh) {
+        partSh.getRange(2, 1, Math.max(1, partSh.getMaxRows() - 1), 1).setNumberFormat('@');
+        partSh.getRange(2, 7, Math.max(1, partSh.getMaxRows() - 1), 1).setNumberFormat('@');
+    }
+    const logSh = ss.getSheetByName('ZoneLogs');
+    if (logSh) {
+        logSh.getRange(2, 7, Math.max(1, logSh.getMaxRows() - 1), 1).setNumberFormat('@');
+    }
+}
+
+function ensureSheet_(ss, name, headers) {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+        sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    }
+    return sh;
+}
+
+function seedConfig_(ss) {
+    const sh = ss.getSheetByName('Config');
+    const existing = new Set(
+        sh.getDataRange().getValues().slice(1).map(r => String(r[0] || '').trim()).filter(Boolean)
+    );
+    const desc = {
+        POINTS_ZONE_CLEAR: 'Base points for clearing a zone before timeout',
+        POINTS_ZONE_BONUS: 'Extra points for beating zone time cutoff',
+        BONUS_CUTOFF_Z1_MIN: 'Zona Power cutoff (minutes)',
+        BONUS_CUTOFF_Z2_MIN: 'Zona Respect cutoff (minutes)',
+        BONUS_CUTOFF_Z3_MIN: 'Zona Trust cutoff (minutes)',
+        TIMEOUT_ZONE_MIN: 'Per-zone timeout (minutes)',
+        TIMEOUT_GLOBAL_MIN: 'Global run max duration (minutes)',
+        PENALTY_ZONE_TIMEOUT: 'Penalty per zone per squad if any player times out',
+        POINTS_TEAM_AVG_WINNER: 'Bonus for fastest 20-player average time'
+    };
+    const rows = [];
+    Object.keys(DEFAULT_CONFIG).forEach(k => {
+        if (!existing.has(k)) rows.push([k, DEFAULT_CONFIG[k], desc[k] || '']);
+    });
+    if (rows.length) {
+        sh.getRange(sh.getLastRow() + 1, 1, rows.length, 3).setValues(rows);
+    }
+}
+
+function seedGameRuns_(ss) {
+    const sh = ss.getSheetByName('GameRuns');
+    const existing = new Set(sh.getDataRange().getValues().slice(1).map(r => String(r[0] || '').trim()));
+    const now = new Date().toISOString();
+    const rows = [];
+    TEAMS.forEach(team => {
+        SQUADS.forEach(squad => {
+            const runId = `${team.toUpperCase()}-${squad}`;
+            if (!existing.has(runId)) {
+                rows.push([runId, team, squad, 'IDLE', '', '', false, now]);
+            }
+        });
+    });
+    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 8).setValues(rows);
+}
+
+function formatSlotLabel_(team, squad, slotNum) {
+    const base = Number(TEAM_SLOT_BASE[team] || 0);
+    return `${String(team || '').toUpperCase()} ${String(squad || '').toUpperCase()}-${base + Number(slotNum)}`;
+}
+
+function seedZoneLogs240_(ss) {
+    const sh = ss.getSheetByName('ZoneLogs');
+    const existing = new Set(sh.getDataRange().getValues().slice(1).map(r => String(r[0] || '').trim()));
+    const now = new Date().toISOString();
+    const rows = [];
+
+    TEAMS.forEach(team => {
+        SQUADS.forEach(squad => {
+            const runId = `${team.toUpperCase()}-${squad}`;
+            const offset = squad === 'A' ? 0 : 10;
+            ZONES.forEach(zone => {
+                for (let i = 1; i <= SLOTS_PER_SQUAD; i++) {
+                    const slotNum = offset + i;
+                    const slotKey = `${runId}_${zone}_P${String(slotNum).padStart(2, '0')}`;
+                    if (!existing.has(slotKey)) {
+                        rows.push([
+                            slotKey, runId, team, squad, zone, formatSlotLabel_(team, squad, slotNum),
+                            '', '', '', 'PENDING', 0, 0, '', now
+                        ]);
+                    }
+                }
+            });
+        });
+    });
+
+    if (rows.length) {
+        const startRow = sh.getLastRow() + 1;
+        sh.getRange(startRow, 1, rows.length, 14).setValues(rows);
+        sh.getRange(startRow, 7, rows.length, 1).setNumberFormat('@');
+    }
+}
+
+function migrateSlotLabelsToTeamFormat_() {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ss.getSheetByName('ZoneLogs');
+    if (!sh) return;
+    const rows = sh.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+        const slotKey = String(rows[i][0] || '').trim();
+        const team = normalizeTeam_(rows[i][2]) || String(rows[i][2] || '').trim().toLowerCase();
+        const squad = normalizeSquad_(rows[i][3]);
+        const m = slotKey.match(/_P0?(\d+)$/i);
+        if (team && squad && m) {
+            sh.getRange(i + 1, 6).setValue(formatSlotLabel_(team, squad, Number(m[1])));
+        }
+    }
+}
+
+function migrateSlotLabels() {
+    return migrateSlotLabelsToTeamFormat_();
+}
+
+function seedSummary_(ss) {
+    const sh = ss.getSheetByName('Summary');
+    const existing = new Set(sh.getDataRange().getValues().slice(1).map(r => String(r[0] || '').trim()));
+    const now = new Date().toISOString();
+    const rows = TEAMS.filter(t => !existing.has(t)).map(t => [t, 0, 0, 0, 0, 0, 0, now]);
+    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 8).setValues(rows);
+}
+
+function getConfig_() {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Config');
+    const cfg = Object.assign({}, DEFAULT_CONFIG);
+    if (!sh) return cfg;
+    sh.getDataRange().getValues().slice(1).forEach(r => {
+        const k = String(r[0] || '').trim();
+        if (k && r[1] !== '') cfg[k] = Number(r[1]);
+    });
+    return cfg;
+}
+
+function doGet(e) {
+    return handleRequest_((e && e.parameter) || {});
 }
 
 function doPost(e) {
-  try {
-    const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const action = String(payload.action || '');
-    let data;
-    switch (action) {
-      case 'getInitialData': data = AssignmentService.getInitialData(); break;
-      case 'lookupRfid': data = RFIDService.lookup(payload.rfidId); break;
-      case 'lookupParticipant': data = ParticipantService.lookup(payload.rfidId); break;
-      case 'assignRfid': data = AssignmentService.assign(payload.playerId, payload.rfidId); break;
-      case 'getDrawData': data = WristbandService.getDrawData(); break;
-      case 'registerWristband': data = WristbandService.register(payload); break;
-      case 'getRecentWristbands': data = WristbandService.getRecent(10); break;
-      case 'lookupWristband': data = WristbandService.lookup(payload.rfidId); break;
-
-      case 'getTeamByPlayerId': data = TeamService.getByPlayerId(payload.playerId); break;
-      case 'getTeamManageData': data = TeamService.getManageData(payload.team); break;
-      case 'saveTeamSessions': data = TeamService.saveSessions(payload); break;
-      case 'lockTeam': data = TeamService.lockTeam(payload); break;
-
-      case 'startCompetition': data = CompetitionService.startCompetition(payload); break;
-      case 'getCompetitionStatus': data = CompetitionService.getStatus(payload); break;
-      case 'checkTimeouts': data = CompetitionService.checkTimeouts(); break;
-
-      case 'processRfidTap': data = CheckpointService.processRfidTap(payload); break;
-
-      case 'getLeaderboard': data = StatisticsService.getLeaderboard(); break;
-      case 'getTeamStats': data = StatisticsService.getTeamStats(payload.team); break;
-      case 'recalculateStatistics': data = StatisticsService.recalculate(); break;
-
-      case 'getTeamSummary': data = TeamService.getTeamSummary(); break;
-      default: throw new Error('Action API tidak dikenal.');
-    }
-    return jsonOutput_({ success: true, data: data });
-  } catch (err) {
-    return jsonOutput_({ success: false, error: err && err.message ? err.message : String(err) });
-  }
-}
-
-function jsonOutput_(value) {
-  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
-}
-
-function setupSheets() { SpreadsheetService.setup(); return 'Sheets berhasil disiapkan.'; }
-
-/** Pasang ini di Triggers Apps Script (Time-driven -> Minutes timer -> Every minute). */
-function runCompetitionTimeoutCheck() {
-  return CompetitionService.checkTimeouts();
-}
-
-/** Jalankan SATU KALI setelah memastikan RFID 12739806 memang tidak dimiliki siapa pun.
- * Menghapus kedua record assignment lama untuk RFID tersebut agar bisa di-scan dan di-assign ulang.
- */
-function repairInvalidRfid12739806() {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const sheet = SpreadsheetService.getSheet(APP_CONFIG.SHEETS.ASSIGNMENTS);
-    const lastRow = sheet.getLastRow();
-    if (lastRow < 2) return 'Tidak ada assignment yang perlu dibersihkan.';
-    const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
-    let removed = 0;
-    for (let i = rows.length - 1; i >= 0; i--) {
-      if (ValidationService.normalizeId(rows[i][3]) === '12739806') {
-        sheet.deleteRow(i + 2);
-        removed++;
-      }
-    }
-    return removed + ' record untuk RFID 12739806 dihapus. Gelang sekarang belum ter-assign.';
-  } finally { lock.releaseLock(); }
-}
-
-function testDuplicateRfid() {
-  const ss = SpreadsheetService.getSpreadsheet();
-  const sheet = SpreadsheetService.getSheet(
-    APP_CONFIG.SHEETS.ASSIGNMENTS
-  );
-
-  const lastRow = sheet.getLastRow();
-
-  const rows = lastRow >= 2
-    ? sheet.getRange(2, 1, lastRow - 1, 5).getDisplayValues()
-    : [];
-
-  const targetRfids = ['12783216', '12739806'];
-
-  const result = {
-    spreadsheetName: ss.getName(),
-    spreadsheetId: ss.getId(),
-    sheetName: sheet.getName(),
-    totalRecords: rows.length,
-    duplicates: {}
-  };
-
-  targetRfids.forEach(id => {
-    const matches = rows.filter(row =>
-      ValidationService.normalizeId(row[3]) === id
-    );
-
-    result.duplicates[id] = {
-      count: matches.length,
-      records: matches
-    };
-  });
-
-  Logger.log(JSON.stringify(result, null, 2));
-
-  return result;
-}
-
-function testLookupExistingRfid() {
-  const testIds = ['12783216', '12739806'];
-
-  const results = testIds.map(function(id) {
+    let body = {};
     try {
-      const result = RFIDService.lookup(id);
-
-      return {
-        rfid: id,
-        status: 'ALLOWED',
-        result: result
-      };
-
-    } catch (error) {
-      return {
-        rfid: id,
-        status: 'BLOCKED',
-        message: error.message
-      };
+        body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    } catch (_) {
+        body = {};
     }
-  });
-
-  Logger.log(JSON.stringify(results, null, 2));
-  return results;
+    return handleRequest_(body);
 }
 
-function testGetDrawData() {
-  const result = WristbandService.getDrawData();
-  Logger.log(JSON.stringify(result, null, 2));
-  return result;
+function unwrapPayload_(payload) {
+    if (payload && payload.payload && typeof payload.payload === 'object') {
+        return Object.assign({}, payload.payload, { action: payload.action });
+    }
+    return payload || {};
+}
+
+function normalizeTeam_(raw) {
+    const k = String(raw || '').trim().toLowerCase();
+    return TEAM_ALIASES[k] || '';
+}
+
+function normalizeSquad_(raw) {
+    const s = String(raw || '').trim().toUpperCase();
+    if (!s) return '';
+    if (s === 'S1' || s === '1' || s === 'A') return 'A';
+    if (s === 'S2' || s === '2' || s === 'B') return 'B';
+    return s;
+}
+
+function normalizeZone_(raw) {
+    const z = String(raw || '').trim().toUpperCase();
+    return ZONE_ALIASES[z] || '';
+}
+
+function handleRequest_(rawPayload) {
+    const payload = unwrapPayload_(rawPayload);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+        const action = String(payload.action || '').trim();
+        let data;
+        switch (action) {
+            case 'getSnapshot':
+                data = getSnapshot_();
+                break;
+            case 'getDrawData':
+                data = getDrawData_();
+                break;
+            case 'drawTurnOrder':
+                data = drawTurnOrder_(normalizeTeam_(payload.team));
+                break;
+            case 'startRun':
+                data = setRunState_(normalizeTeam_(payload.team), normalizeSquad_(payload.squad) || 'A', 'RUNNING', false);
+                break;
+            case 'forceStopRun':
+            case 'finishRun':
+                data = setRunState_(normalizeTeam_(payload.team), normalizeSquad_(payload.squad) || 'A', 'STOPPED', true);
+                break;
+            case 'processRfidTap':
+            case 'recordZoneTap':
+            case 'recordFinish':
+                data = recordZoneTap_(payload);
+                break;
+            case 'manualFinishSlot':
+            case 'forceFinishPlayer':
+                data = manualFinishSlot_(payload);
+                break;
+            case 'resetRun':
+                data = resetRun_(normalizeTeam_(payload.team), normalizeSquad_(payload.squad) || 'A');
+                break;
+            case 'swapBackupPlayer':
+                data = swapBackupPlayer_(payload);
+                break;
+            case 'recalculateAll':
+                data = recalculateAll();
+                break;
+            case 'lookupWristband':
+                data = lookupWristband_(normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid));
+                break;
+            case 'registerWristband':
+                data = registerWristband_(payload);
+                break;
+            case 'getRecentWristbands':
+                data = getRecentWristbands_(15);
+                break;
+            default:
+                return jsonOut_({ success: false, error: `Unknown action: ${action}` });
+        }
+        return jsonOut_({ success: true, data });
+    } catch (err) {
+        return jsonOut_({ success: false, error: err.message || String(err) });
+    } finally {
+        lock.releaseLock();
+    }
+}
+
+function jsonOut_(obj) {
+    return ContentService.createTextOutput(JSON.stringify(obj))
+        .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Pertahankan leading zero (contoh: "0003606956" tetap "0003606956")
+function normalizeUid_(val) {
+    if (val === null || val === undefined) return '';
+    return String(val).replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
+}
+
+function getZoneTimeoutSec_(cfg, zone) {
+    if (zone === 'Z1_POWER') return (Number(cfg.TIMEOUT_ZONE_MIN) || 15) * 60;
+    if (zone === 'Z2_RESPECT') return (Number(cfg.TIMEOUT_ZONE_MIN) || 15) * 2 * 60;
+    return (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
+}
+
+function getZoneBonusCutoffSec_(cfg, zone) {
+    if (zone === 'Z1_POWER') return (Number(cfg.BONUS_CUTOFF_Z1_MIN) || 5) * 60;
+    if (zone === 'Z2_RESPECT') return (Number(cfg.BONUS_CUTOFF_Z2_MIN) || 10) * 60;
+    return (Number(cfg.BONUS_CUTOFF_Z3_MIN) || 15) * 60;
+}
+
+function scoreZone_(cfg, zone, globalElapsedSec, isTimeout) {
+    if (isTimeout) return { basePts: 0, bonusPts: 0 };
+    const cutoffSec = getZoneBonusCutoffSec_(cfg, zone);
+    const bonusPts = Number(globalElapsedSec) < cutoffSec ? (Number(cfg.POINTS_ZONE_BONUS) || 0) : 0;
+    return { basePts: Number(cfg.POINTS_ZONE_CLEAR) || 0, bonusPts };
+}
+
+function getRunMeta_(ss, runId) {
+    const sh = ss.getSheetByName('GameRuns');
+    const rows = sh.getDataRange().getValues().slice(1);
+    const idx = rows.findIndex(r => String(r[0]).trim() === runId);
+    if (idx === -1) return null;
+    const r = rows[idx];
+    const d = r[4] ? new Date(r[4]) : null;
+    return {
+        rowNumber: idx + 2,
+        status: String(r[3] || 'IDLE').toUpperCase(),
+        startTime: d && !isNaN(d.getTime()) ? d : null
+    };
+}
+
+function checkAutoStopRun_(ss, runId, cfg) {
+    const runMeta = getRunMeta_(ss, runId);
+    if (!runMeta || runMeta.status !== 'RUNNING') return false;
+
+    const logSh = ss.getSheetByName('ZoneLogs');
+    const rows = logSh.getDataRange().getValues().slice(1)
+        .filter(r => String(r[1]).trim() === runId);
+
+    const allFilled = rows.length > 0 && rows.every(r => normalizeUid_(r[6]) !== '');
+    const overGlobal = runMeta.startTime &&
+        ((Date.now() - runMeta.startTime.getTime()) / 1000) >= cfg.TIMEOUT_GLOBAL_MIN * 60;
+
+    if (allFilled || overGlobal) {
+        const nowIso = new Date().toISOString();
+        ss.getSheetByName('GameRuns').getRange(runMeta.rowNumber, 4, 1, 5)
+            .setValues([['FINISHED', runMeta.startTime ? runMeta.startTime.toISOString() : nowIso, nowIso, false, nowIso]]);
+        return true;
+    }
+    return false;
+}
+
+function drawTurnOrder_(team) {
+    if (TEAMS.indexOf(team) === -1) throw new Error('Invalid team.');
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DrawOrder');
+    const rows = sh.getDataRange().getValues().slice(1).filter(r => r[1]);
+
+    const existing = rows.find(r => String(r[1]).toLowerCase() === team);
+    if (existing) return { turnOrder: Number(existing[0]), team, autoAssigned: false };
+
+    const usedNumbers = new Set(rows.map(r => Number(r[0])));
+    const available = [1, 2, 3, 4].filter(n => !usedNumbers.has(n));
+    if (!available.length) throw new Error('All turn orders assigned.');
+
+    const picked = available[Math.floor(Math.random() * available.length)];
+    const now = new Date().toISOString();
+    sh.appendRow([picked, team, now]);
+
+    const updatedRows = sh.getDataRange().getValues().slice(1).filter(r => r[1]);
+    const drawnTeams = new Set(updatedRows.map(r => String(r[1]).toLowerCase()));
+    const remainingTeams = TEAMS.filter(t => !drawnTeams.has(t));
+    let autoTeam = null;
+
+    if (remainingTeams.length === 1) {
+        const usedAfter = new Set(updatedRows.map(r => Number(r[0])));
+        const lastNum = [1, 2, 3, 4].find(n => !usedAfter.has(n));
+        autoTeam = remainingTeams[0];
+        sh.appendRow([lastNum, autoTeam, now]);
+    }
+
+    return { turnOrder: picked, team, autoAssignedTeam: autoTeam };
+}
+
+function setRunState_(team, squad, status, forceStop) {
+    if (TEAMS.indexOf(team) === -1 || SQUADS.indexOf(squad) === -1) {
+        throw new Error('Invalid team or squad.');
+    }
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('GameRuns');
+    const values = sh.getDataRange().getValues();
+    const runId = `${team.toUpperCase()}-${squad}`;
+    const now = new Date();
+
+    for (let i = 1; i < values.length; i++) {
+        if (String(values[i][0]).trim() === runId) {
+            const startTime = status === 'RUNNING' ? now.toISOString() : (values[i][4] || now.toISOString());
+            const endTime = status === 'RUNNING' ? '' : now.toISOString();
+            const flag = status === 'RUNNING' ? false : Boolean(forceStop);
+            sh.getRange(i + 1, 4, 1, 5).setValues([[status, startTime, endTime, flag, now.toISOString()]]);
+            break;
+        }
+    }
+    return { runId, status, timestamp: now.toISOString() };
+}
+
+function resetRun_(team, squad) {
+    if (TEAMS.indexOf(team) === -1 || SQUADS.indexOf(squad) === -1) {
+        throw new Error('Invalid team or squad.');
+    }
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const runId = `${team.toUpperCase()}-${squad}`;
+    const nowIso = new Date().toISOString();
+
+    const runSh = ss.getSheetByName('GameRuns');
+    const runRows = runSh.getDataRange().getValues();
+    for (let i = 1; i < runRows.length; i++) {
+        if (String(runRows[i][0]).trim() === runId) {
+            runSh.getRange(i + 1, 4, 1, 5).setValues([['IDLE', '', '', false, nowIso]]);
+            break;
+        }
+    }
+
+    const logSh = ss.getSheetByName('ZoneLogs');
+    const logRows = logSh.getDataRange().getValues();
+    for (let i = 1; i < logRows.length; i++) {
+        if (String(logRows[i][1]).trim() === runId) {
+            const rng = logSh.getRange(i + 1, 7, 1, 8);
+            rng.setNumberFormat('@');
+            rng.setValues([['', '', '', 'PENDING', 0, 0, '', nowIso]]);
+        }
+    }
+
+    recalculateAll();
+    return { runId, status: 'IDLE', resetAt: nowIso };
+}
+
+function resolveRunForTap_(ss, payload) {
+    let team = normalizeTeam_(payload.team);
+    let squad = normalizeSquad_(payload.squad) || 'A';
+    if (team && SQUADS.indexOf(squad) !== -1) {
+        const runId = `${team.toUpperCase()}-${squad}`;
+        const meta = getRunMeta_(ss, runId);
+        if (meta && meta.status === 'RUNNING') return { team, squad, runId, runMeta: meta };
+    }
+
+    const sessionRaw = String(payload.session || '').trim().toUpperCase();
+    const preferredSquad = sessionRaw === 'S2' ? 'B' : (sessionRaw === 'S1' ? 'A' : squad);
+    const runSh = ss.getSheetByName('GameRuns');
+    const rows = runSh.getDataRange().getValues().slice(1);
+
+    for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const rTeam = normalizeTeam_(r[1]);
+        const rSquad = normalizeSquad_(r[2]);
+        const rStatus = String(r[3] || '').toUpperCase();
+        if (rStatus === 'RUNNING' && (!preferredSquad || rSquad === preferredSquad)) {
+            const d = r[4] ? new Date(r[4]) : null;
+            return {
+                team: rTeam,
+                squad: rSquad,
+                runId: String(r[0]).trim(),
+                runMeta: {
+                    rowNumber: i + 2,
+                    status: rStatus,
+                    startTime: d && !isNaN(d.getTime()) ? d : null
+                }
+            };
+        }
+    }
+
+    return { team, squad, runId: team ? `${team.toUpperCase()}-${squad}` : '', runMeta: null };
+}
+
+function lookupParticipant_(ss, rfidUid) {
+    const sh = ss.getSheetByName('Participants');
+    if (!sh) return null;
+    const target = normalizeUid_(rfidUid);
+    const rows = sh.getDataRange().getValues().slice(1);
+    for (let i = 0; i < rows.length; i++) {
+        const uid = normalizeUid_(rows[i][0]);
+        const status = String(rows[i][5] || 'ACTIVE').trim().toUpperCase();
+        if (uid && uid === target && status !== 'REPLACED') {
+            return {
+                rfidUid: uid,
+                playerNo: String(rows[i][1] || '').trim(),
+                team: normalizeTeam_(rows[i][3]),
+                squad: normalizeSquad_(rows[i][4])
+            };
+        }
+    }
+    return null;
+}
+
+function recordZoneTap_(payload) {
+    const rfidUid = normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid);
+    if (!rfidUid) throw new Error('RFID UID is required.');
+
+    const zone = normalizeZone_(payload.zone || payload.checkpoint);
+    if (ZONES.indexOf(zone) === -1) throw new Error('Invalid zone.');
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const participant = lookupParticipant_(ss, rfidUid);
+    const resolved = resolveRunForTap_(ss, Object.assign({}, payload, {
+        team: payload.team || (participant && participant.team) || '',
+        squad: payload.squad || (participant && participant.squad) || ''
+    }));
+
+    const { team, squad, runId, runMeta } = resolved;
+    if (!runMeta || runMeta.status !== 'RUNNING') {
+        throw new Error(`Run ${runId || 'UNKNOWN'} belum di-start operator (status: ${runMeta ? runMeta.status : 'IDLE'}).`);
+    }
+
+    const cfg = getConfig_();
+    const now = new Date();
+    const globalElapsedSec = runMeta.startTime ? Math.max(0, Math.round((now - runMeta.startTime) / 1000)) : 0;
+
+    if (checkAutoStopRun_(ss, runId, cfg)) {
+        recalculateAll();
+        throw new Error(`Run ${runId} sudah berakhir (batas 45 menit / slot penuh).`);
+    }
+
+    const logSh = ss.getSheetByName('ZoneLogs');
+    const data = logSh.getDataRange().getValues();
+
+    // Anti double-tap per (run_id, zone, rfid_uid) dengan leading zero utuh
+    for (let i = 1; i < data.length; i++) {
+        if (String(data[i][1]) === runId && String(data[i][4]) === zone && normalizeUid_(data[i][6]) === rfidUid) {
+            const rowTeam = normalizeTeam_(data[i][2]) || team;
+            const rowSquad = normalizeSquad_(data[i][3]) || squad;
+            return {
+                duplicate: true,
+                playerId: rfidUid,
+                slotKey: data[i][0],
+                slotLabel: data[i][5] || formatSlotLabel_(rowTeam, rowSquad, i),
+                team: rowTeam,
+                squad: rowSquad,
+                status: data[i][9],
+                elapsedMs: (Number(data[i][8]) || 0) * 1000
+            };
+        }
+    }
+
+    let targetRow = -1;
+    for (let i = 1; i < data.length; i++) {
+        if (String(data[i][1]) === runId && String(data[i][4]) === zone && !normalizeUid_(data[i][6])) {
+            targetRow = i + 1;
+            break;
+        }
+    }
+    if (targetRow === -1) throw new Error(`All slots filled for ${runId} ${zone}.`);
+
+    const timeoutSec = getZoneTimeoutSec_(cfg, zone);
+    const isTimeout = globalElapsedSec > timeoutSec;
+    const finalElapsed = isTimeout ? Math.max(globalElapsedSec, timeoutSec) : globalElapsedSec;
+
+    const scored = scoreZone_(cfg, zone, globalElapsedSec, isTimeout);
+    const cell = logSh.getRange(targetRow, 7, 1, 1);
+    cell.setNumberFormat('@');
+    logSh.getRange(targetRow, 7, 1, 8).setValues([[
+        rfidUid, now.toISOString(), finalElapsed, isTimeout ? 'TIMEOUT' : 'CLEAR',
+        scored.basePts, scored.bonusPts, payload.source || 'RFID', now.toISOString()
+    ]]);
+
+    checkAutoStopRun_(ss, runId, cfg);
+    recalculateAll();
+    return {
+        duplicate: false,
+        playerId: rfidUid,
+        slotKey: data[targetRow - 1][0],
+        slotLabel: data[targetRow - 1][5],
+        team,
+        squad,
+        elapsedSec: finalElapsed,
+        elapsedMs: finalElapsed * 1000,
+        status: isTimeout ? 'TIMEOUT' : 'CLEAR',
+        points: scored.basePts + scored.bonusPts
+    };
+}
+
+function manualFinishSlot_(payload) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const logSh = ss.getSheetByName('ZoneLogs');
+    const data = logSh.getDataRange().getValues();
+    const cfg = getConfig_();
+    const nowIso = new Date().toISOString();
+
+    let slotKey = String(payload.slotKey || '').trim();
+    if (!slotKey) {
+        const team = normalizeTeam_(payload.team);
+        const squad = normalizeSquad_(payload.squad) || 'A';
+        const zone = normalizeZone_(payload.zone || payload.checkpoint);
+        const slotNum = Number(String(payload.rfidId || payload.rfidUid || '').replace(/\D+/g, '')) || 1;
+        const runId = `${team.toUpperCase()}-${squad}`;
+        slotKey = `${runId}_${zone}_P${String(slotNum).padStart(2, '0')}`;
+    }
+
+    for (let i = 1; i < data.length; i++) {
+        if (String(data[i][0]).trim() === slotKey) {
+            const runId = String(data[i][1]);
+            const zone = normalizeZone_(data[i][4]) || String(data[i][4]);
+            const runMeta = getRunMeta_(ss, runId);
+            const timeoutSec = getZoneTimeoutSec_(cfg, zone);
+
+            const globalElapsedSec = (runMeta && runMeta.startTime)
+                ? Math.max(0, Math.round((Date.now() - runMeta.startTime.getTime()) / 1000))
+                : (payload.elapsedSec !== undefined ? Math.max(0, Number(payload.elapsedSec) || 0) : 240);
+
+            const rawStatus = String(payload.status || 'CLEAR').toUpperCase();
+            const requestedTimeout = rawStatus === 'TIMEOUT' || rawStatus === 'FAILED' || rawStatus === 'FAIL';
+            const isTimeout = requestedTimeout || globalElapsedSec > timeoutSec;
+            const elapsedSec = isTimeout ? Math.max(globalElapsedSec, timeoutSec) : globalElapsedSec;
+
+            const scored = scoreZone_(cfg, zone, globalElapsedSec, isTimeout);
+            const rfidVal = normalizeUid_(payload.rfidUid || payload.rfidId || data[i][6]) || `MANUAL-${data[i][5]}`;
+
+            const cell = logSh.getRange(i + 1, 7, 1, 1);
+            cell.setNumberFormat('@');
+            logSh.getRange(i + 1, 7, 1, 8).setValues([[
+                rfidVal, nowIso, elapsedSec, isTimeout ? 'TIMEOUT' : 'CLEAR',
+                scored.basePts, scored.bonusPts, 'MANUAL', nowIso
+            ]]);
+
+            checkAutoStopRun_(ss, runId, cfg);
+            recalculateAll();
+            return {
+                slotKey,
+                status: isTimeout ? 'TIMEOUT' : 'CLEAR',
+                elapsedSec,
+                basePts: scored.basePts,
+                bonusPts: scored.bonusPts
+            };
+        }
+    }
+    throw new Error(`Slot not found: ${slotKey}`);
+}
+
+function swapBackupPlayer_(payload) {
+    const activeRfid = normalizeUid_(payload.activeRfid);
+    const backupRfid = normalizeUid_(payload.backupRfid);
+    if (!activeRfid || !backupRfid) throw new Error('Both activeRfid and backupRfid are required.');
+
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Participants');
+    const values = sh.getDataRange().getValues();
+    const now = new Date().toISOString();
+    let activeRow = -1, backupRow = -1;
+
+    for (let i = 1; i < values.length; i++) {
+        const uid = normalizeUid_(values[i][0]);
+        if (uid === activeRfid) activeRow = i + 1;
+        if (uid === backupRfid) backupRow = i + 1;
+    }
+    if (activeRow === -1 || backupRow === -1) throw new Error('Participant RFID not found.');
+
+    const activeTeam = values[activeRow - 1][3];
+    const activeSquad = values[activeRow - 1][4];
+    const activeSlot = values[activeRow - 1][1];
+
+    sh.getRange(activeRow, 6, 1, 3).setValues([['REPLACED', backupRfid, now]]);
+    sh.getRange(backupRow, 2, 1, 5).setValues([[activeSlot, values[backupRow - 1][2], activeTeam, activeSquad, 'ACTIVE']]);
+    sh.getRange(backupRow, 8, 1, 1).setValue(now);
+
+    return { swapped: true, activeRfid, backupRfid };
+}
+
+function recalculateAll() {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfg = getConfig_();
+    const logSh = ss.getSheetByName('ZoneLogs');
+    const penSh = ss.getSheetByName('TeamPenalties');
+    const sumSh = ss.getSheetByName('Summary');
+
+    const logRows = logSh.getDataRange().getValues();
+    const zoneTimeoutRuns = new Set();
+    const teamStats = {};
+
+    TEAMS.forEach(t => {
+        teamStats[t] = { squadA: 0, squadB: 0, penalty: 0, totalElapsed: 0, count: 0 };
+    });
+
+    for (let i = 1; i < logRows.length; i++) {
+        const [, runId, teamRaw, squadRaw, zoneRaw, , rfidUid, , elapsedRaw, statusRaw] = logRows[i];
+        const team = normalizeTeam_(teamRaw);
+        const squad = normalizeSquad_(squadRaw);
+        const zone = normalizeZone_(zoneRaw);
+        if (!team || !teamStats[team] || !zone || !normalizeUid_(rfidUid)) continue;
+
+        const status = String(statusRaw || '').toUpperCase();
+        const isTimeout = status === 'TIMEOUT';
+        const elapsedSec = elapsedRaw === '' ? 0 : Number(elapsedRaw) || 0;
+        const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
+
+        logSh.getRange(i + 1, 11, 1, 2).setValues([[scored.basePts, scored.bonusPts]]);
+
+        const pts = scored.basePts + scored.bonusPts;
+        if (squad === 'A') teamStats[team].squadA += pts;
+        if (squad === 'B') teamStats[team].squadB += pts;
+        teamStats[team].totalElapsed += elapsedSec;
+        teamStats[team].count += 1;
+
+        if (isTimeout) zoneTimeoutRuns.add(`${runId}_${zone}`);
+    }
+
+    const nowIso = new Date().toISOString();
+    const penRows = [];
+    zoneTimeoutRuns.forEach(key => {
+        const parts = key.split('_');
+        const runId = parts[0];
+        const zone = parts.slice(1).join('_');
+        const [teamRaw, squad] = runId.split('-');
+        const team = normalizeTeam_(teamRaw);
+        penRows.push([key, runId, team, squad, zone, cfg.PENALTY_ZONE_TIMEOUT, 'Zone timeout penalty', nowIso]);
+        if (team && teamStats[team]) teamStats[team].penalty += cfg.PENALTY_ZONE_TIMEOUT;
+    });
+
+    if (penSh.getLastRow() > 1) {
+        penSh.getRange(2, 1, penSh.getLastRow() - 1, 8).clearContent();
+    }
+    if (penRows.length) {
+        penSh.getRange(2, 1, penRows.length, 8).setValues(penRows);
+    }
+
+    let fastestTeam = null;
+    let bestAvg = Infinity;
+    TEAMS.forEach(t => {
+        const st = teamStats[t];
+        if (st.count >= 20) {
+            const avg = st.totalElapsed / st.count;
+            if (avg < bestAvg) {
+                bestAvg = avg;
+                fastestTeam = t;
+            }
+        }
+    });
+
+    const summaryRows = TEAMS.map(t => {
+        const st = teamStats[t];
+        const avgSec = st.count ? Math.round(st.totalElapsed / st.count) : 0;
+        const winBonus = t === fastestTeam ? cfg.POINTS_TEAM_AVG_WINNER : 0;
+        const finalTotal = st.squadA + st.squadB + st.penalty + winBonus;
+        return [t, st.squadA, st.squadB, st.penalty, avgSec, winBonus, finalTotal, nowIso];
+    });
+    sumSh.getRange(2, 1, summaryRows.length, 8).setValues(summaryRows);
+
+    return { updatedAt: nowIso, fastestTeam };
+}
+
+function getSnapshot_() {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const readTab = name => {
+        const sh = ss.getSheetByName(name);
+        if (!sh) return [];
+        const rows = sh.getDataRange().getValues();
+        const headers = rows.shift() || [];
+        return rows.map(r => {
+            const obj = {};
+            headers.forEach((h, idx) => {
+                obj[h] = h === 'rfid_uid' ? normalizeUid_(r[idx]) : r[idx];
+            });
+            return obj;
+        });
+    };
+    return {
+        config: getConfig_(),
+        drawOrder: readTab('DrawOrder'),
+        gameRuns: readTab('GameRuns'),
+        zoneLogs: readTab('ZoneLogs'),
+        penalties: readTab('TeamPenalties'),
+        summary: readTab('Summary')
+    };
+}
+
+function getDrawData_() {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ss.getSheetByName('Participants');
+    if (!sh) return { total: 0, players: [] };
+
+    const rows = sh.getDataRange().getValues().slice(1);
+    const players = [];
+
+    rows.forEach(r => {
+        const rfidUid = normalizeUid_(r[0]);
+        const playerNo = String(r[1] || '').trim();
+        const name = String(r[2] || '').trim();
+        const team = normalizeTeam_(r[3]);
+        const squad = normalizeSquad_(r[4]);
+        const status = String(r[5] || 'ACTIVE').trim().toUpperCase();
+
+        if (!team || status === 'REPLACED') return;
+
+        players.push({
+            playerId: playerNo || rfidUid || name,
+            slotLabel: formatSlotLabel_(team, squad, playerNo || 1),
+            rfidUid,
+            team,
+            squad
+        });
+    });
+
+    return { total: players.length, players };
+}
+
+function lookupWristband_(rfidUid) {
+    if (!rfidUid) return null;
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Participants');
+    if (!sh) return null;
+    const rows = sh.getDataRange().getValues().slice(1);
+    for (let i = rows.length - 1; i >= 0; i--) {
+        if (normalizeUid_(rows[i][0]) === rfidUid) {
+            return {
+                rfid_uid: rfidUid,
+                player_no: String(rows[i][1] || '').trim(),
+                name: String(rows[i][2] || '').trim(),
+                team: normalizeTeam_(rows[i][3]) || String(rows[i][3] || '').trim(),
+                squad: normalizeSquad_(rows[i][4]),
+                status: String(rows[i][5] || 'ACTIVE').trim(),
+                updated_at: rows[i][7] || ''
+            };
+        }
+    }
+    return null;
+}
+
+function registerWristband_(payload) {
+    const rfidUid = normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid);
+    const team = normalizeTeam_(payload.team);
+    const squad = normalizeSquad_(payload.squad);
+
+    if (!rfidUid) throw new Error('RFID UID wajib diisi.');
+    if (TEAMS.indexOf(team) === -1) throw new Error('Tim tidak valid.');
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ensureSheet_(ss, 'Participants', [
+        'rfid_uid', 'player_no', 'name', 'team', 'squad', 'status', 'replaced_by', 'updated_at'
+    ]);
+    const rows = sh.getDataRange().getValues();
+    const nowIso = new Date().toISOString();
+    const playerNo = String(payload.playerNo || payload.playerId || '').trim();
+    const playerName = String(payload.playerName || payload.name || '').trim();
+
+    for (let i = 1; i < rows.length; i++) {
+        if (normalizeUid_(rows[i][0]) === rfidUid) {
+            const nextSquad = squad || normalizeSquad_(rows[i][4]);
+            const rng = sh.getRange(i + 1, 1, 1, 8);
+            sh.getRange(i + 1, 1, 1, 1).setNumberFormat('@');
+            sh.getRange(i + 1, 7, 1, 1).setNumberFormat('@');
+            rng.setValues([[rfidUid, playerNo, playerName, team, nextSquad, 'ACTIVE', rows[i][6] || '', nowIso]]);
+            return { rfidUid, team, squad: nextSquad, updated: true };
+        }
+    }
+
+    const nextRow = sh.getLastRow() + 1;
+    sh.getRange(nextRow, 1, 1, 1).setNumberFormat('@');
+    sh.getRange(nextRow, 7, 1, 1).setNumberFormat('@');
+    sh.getRange(nextRow, 1, 1, 8).setValues([[rfidUid, playerNo, playerName, team, squad, 'ACTIVE', '', nowIso]]);
+    return { rfidUid, team, squad, updated: false };
+}
+
+function getRecentWristbands_(limit) {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Participants');
+    if (!sh) return [];
+    const rows = sh.getDataRange().getValues().slice(1);
+    const out = [];
+    for (let i = rows.length - 1; i >= 0 && out.length < (limit || 15); i--) {
+        const uid = normalizeUid_(rows[i][0]);
+        if (!uid) continue;
+        out.push({
+            rfid_uid: uid,
+            player_no: String(rows[i][1] || '').trim(),
+            name: String(rows[i][2] || '').trim(),
+            team: normalizeTeam_(rows[i][3]) || String(rows[i][3] || '').trim(),
+            squad: normalizeSquad_(rows[i][4]),
+            status: String(rows[i][5] || 'ACTIVE').trim(),
+            updated_at: rows[i][7] || ''
+        });
+    }
+    return out;
 }
