@@ -322,6 +322,8 @@
         let scanTimer = null;
         let returnTimer = null;
         let isRunningGate = false;
+        let lastScanId = '';
+        let lastScanAt = 0;
 
         function applyThemeAndPills() {
             const meta = CHECKPOINT_META[cp];
@@ -342,7 +344,7 @@
         function toast(msg) {
             const el = document.getElementById('toast');
             el.textContent = msg; el.classList.add('show');
-            clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
+            clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2400);
         }
 
         function focusInput() {
@@ -373,7 +375,7 @@
                 body: JSON.stringify(Object.assign({ action }, payload || {}))
             });
             const json = await res.json();
-            if (!res.ok || !json || json.success !== true) throw new Error((json && json.error) || 'Gagal');
+            if (!res.ok || !json || json.success !== true) throw new Error((json && (json.error || json.message)) || 'Gagal');
             return json.data;
         }
 
@@ -401,7 +403,12 @@
             if (scanBusy || activeScreen !== 'portalScreen') return;
             const rfidId = String(rfidInput.value || '').replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
             rfidInput.value = '';
-            if (!rfidId) return;
+            if (rfidId.length < 4) return;
+
+            const now = Date.now();
+            if (rfidId === lastScanId && now - lastScanAt < 800) return;
+            lastScanId = rfidId;
+            lastScanAt = now;
 
             if (!isRunningGate) {
                 portalWrap.classList.add('is-error');
@@ -416,23 +423,27 @@
             document.getElementById('portalText').textContent = 'SCAN';
 
             const zone = CHECKPOINT_META[cp].zone;
+            let serverErrMsg = '';
             try {
                 let payload = null;
                 try {
                     payload = await api('processRfidTap', { rfidId, session: session(), checkpoint: cp, readerId: `${cp}_${readerSlot}`, readerSlot });
-                } catch (_) {
+                } catch (apiErr) {
+                    serverErrMsg = (apiErr && apiErr.message) || 'Ditolak server';
                     const runningTeam = ArenaStore.TEAMS.find(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
-                    if (runningTeam) {
+                    if (runningTeam && /failed to fetch|network|timeout|http 5\d\d/i.test(serverErrMsg)) {
                         const rec = ArenaStore.recordFinish({ zone, team: runningTeam.id, batch, rfid: rfidId });
-                        if (rec.ok) payload = { playerId: rec.entry.rfid, playerName: rec.entry.playerName, team: runningTeam.id, elapsedMs: rec.entry.elapsedMs };
+                        if (rec.ok) {
+                            payload = { playerId: rec.entry.rfid, playerName: rec.entry.playerName, team: runningTeam.id, elapsedMs: rec.entry.elapsedMs };
+                        }
                     }
                 }
-                if (!payload) throw new Error('Scan ditolak');
+                if (!payload) throw new Error(serverErrMsg || 'Scan ditolak');
                 showReveal(payload);
             } catch (err) {
                 portalWrap.classList.add('is-error');
                 toast(err.message || 'Ditolak');
-                setTimeout(backToPortal, 500);
+                setTimeout(backToPortal, 650);
             } finally {
                 scanBusy = false;
                 rfidInput.value = '';
@@ -446,10 +457,9 @@
         document.getElementById('playerCard').addEventListener('click', backToPortal);
 
         rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); } });
-        rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, 180); });
+        rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, 200); });
         document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button')) setTimeout(focusInput, 20); });
         window.addEventListener('arena:updated', checkGateRunning);
-        setInterval(checkGateRunning, 1500);
 
         applyThemeAndPills();
         checkGateRunning();
