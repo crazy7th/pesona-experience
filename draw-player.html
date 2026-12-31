@@ -771,55 +771,92 @@
             if (!ctx || !masterGain || isDrawing || ctx.state !== 'running') return;
 
             const now = ctx.currentTime;
+
+            // Pad hangat: root (D2), fifth lembut (A2), dan warna third (F#3)
             const filter = ctx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(240, now);
-            filter.Q.setValueAtTime(1.4, now);
+            filter.frequency.setValueAtTime(340, now);
+            filter.Q.setValueAtTime(0.7, now);
 
             const ambGain = ctx.createGain();
             ambGain.gain.setValueAtTime(0.0001, now);
-            ambGain.gain.exponentialRampToValueAtTime(0.045, now + 1.4);
+            ambGain.gain.exponentialRampToValueAtTime(0.075, now + 2.6);
 
-            const oscLow = ctx.createOscillator();
-            oscLow.type = 'sine';
-            oscLow.frequency.setValueAtTime(73.42, now); // D2
+            const oscRoot = ctx.createOscillator();
+            oscRoot.type = 'sine';
+            oscRoot.frequency.setValueAtTime(73.42, now); // D2
 
             const oscFifth = ctx.createOscillator();
-            oscFifth.type = 'triangle';
-            oscFifth.frequency.setValueAtTime(110, now); // A2
+            oscFifth.type = 'sine';
+            oscFifth.frequency.setValueAtTime(110.0, now); // A2
 
+            const oscThird = ctx.createOscillator();
+            oscThird.type = 'triangle';
+            oscThird.frequency.setValueAtTime(185.0, now); // F#3 (warm, tidak setajam fifth)
+
+            const thirdGain = ctx.createGain();
+            thirdGain.gain.setValueAtTime(0.22, now);
+
+            // Napas pelan di filter (bukan dengung statis)
             const lfo = ctx.createOscillator();
             lfo.type = 'sine';
-            lfo.frequency.setValueAtTime(0.18, now);
+            lfo.frequency.setValueAtTime(0.09, now);
             const lfoGain = ctx.createGain();
-            lfoGain.gain.setValueAtTime(75, now);
+            lfoGain.gain.setValueAtTime(95, now);
+
+            // Tekstur angin/bara tipis dari buffer noise
+            const noiseLen = ctx.sampleRate * 2;
+            const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+            const ch = noiseBuf.getChannelData(0);
+            for (let i = 0; i < noiseLen; i++) ch[i] = (Math.random() * 2 - 1) * 0.35;
+
+            const noiseSrc = ctx.createBufferSource();
+            noiseSrc.buffer = noiseBuf;
+            noiseSrc.loop = true;
+
+            const noiseFilter = ctx.createBiquadFilter();
+            noiseFilter.type = 'bandpass';
+            noiseFilter.frequency.setValueAtTime(420, now);
+            noiseFilter.Q.setValueAtTime(0.55, now);
+
+            const noiseGain = ctx.createGain();
+            noiseGain.gain.setValueAtTime(0.045, now);
 
             lfo.connect(lfoGain);
             lfoGain.connect(filter.frequency);
 
-            oscLow.connect(filter);
+            oscRoot.connect(filter);
             oscFifth.connect(filter);
+            oscThird.connect(thirdGain);
+            thirdGain.connect(filter);
+
+            noiseSrc.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(filter);
+
             filter.connect(ambGain);
             ambGain.connect(masterGain);
 
-            oscLow.start(now);
+            oscRoot.start(now);
             oscFifth.start(now);
+            oscThird.start(now);
+            noiseSrc.start(now);
             lfo.start(now);
 
-            ambientNodes = { oscLow, oscFifth, lfo, ambGain, filter };
+            ambientNodes = { oscRoot, oscFifth, oscThird, noiseSrc, lfo, ambGain, filter };
         }
 
         function stopAmbientDrone() {
             if (!ambientNodes || !audioCtx) return;
-            const { oscLow, oscFifth, lfo, ambGain } = ambientNodes;
+            const { oscRoot, oscFifth, oscThird, noiseSrc, lfo, ambGain } = ambientNodes;
             const now = audioCtx.currentTime;
             try {
                 ambGain.gain.cancelScheduledValues(now);
                 ambGain.gain.setValueAtTime(Math.max(0.0001, ambGain.gain.value), now);
-                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-                oscLow.stop(now + 0.4);
-                oscFifth.stop(now + 0.4);
-                lfo.stop(now + 0.4);
+                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+                [oscRoot, oscFifth, oscThird, noiseSrc, lfo].forEach(node => {
+                    if (node && typeof node.stop === 'function') node.stop(now + 0.62);
+                });
             } catch (_) { }
             ambientNodes = null;
         }
