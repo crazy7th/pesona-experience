@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#140603">
+    <title>How To Play · Spirit of The Warrior</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #140603;
+            --gold: #ffbe76;
+            --gold-bright: #fff1df;
+            --muted: rgba(255, 210, 165, .72);
+            --white: #fff3e4;
+            --edge: rgba(255, 190, 118, .35);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            width: 100%;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--white);
+            font-family: "DM Sans", sans-serif;
+            overflow-x: hidden;
+        }
+
+        body {
+            min-height: 100svh;
+            display: flex;
+            flex-direction: column;
+            background:
+                radial-gradient(ellipse at 50% 35%, rgba(168, 56, 18, .34), transparent 56%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 65%),
+                linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
+        }
+
+        .topbar {
+            width: min(1240px, 100%);
+            margin: 0 auto;
+            padding: clamp(16px, 2.6vw, 28px) clamp(18px, 3.5vw, 40px) 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .kicker {
+            font: 500 12px "DM Mono";
+            letter-spacing: .24em;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+
+        h1 {
+            margin: 4px 0 0;
+            font: 900 clamp(24px, 3.6vw, 44px) / 1.05 "Orbitron";
+            letter-spacing: .04em;
+            color: var(--white);
+            text-shadow: 0 0 28px rgba(255, 190, 118, .22);
+        }
+
+        h1 span {
+            color: var(--gold);
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border: 1px solid var(--edge);
+            border-radius: 8px;
+            color: var(--gold-bright);
+            text-decoration: none;
+            font: 600 12px "DM Mono";
+            letter-spacing: .12em;
+            background: rgba(35, 10, 4, .75);
+            transition: background .2s ease, border-color .2s ease;
+            white-space: nowrap;
+        }
+
+        .back-link:hover {
+            background: rgba(255, 190, 118, .14);
+            border-color: var(--gold);
+        }
+
+        .stage {
+            flex: 1;
+            width: min(1240px, 100%);
+            margin: 0 auto;
+            padding: 12px clamp(18px, 3.5vw, 40px) 96px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .video-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 70svh;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1.5px solid var(--edge);
+            background: #0b0301;
+            box-shadow:
+                0 0 0 1px rgba(255, 190, 118, .12),
+                0 24px 70px rgba(0, 0, 0, .65),
+                0 0 48px rgba(217, 83, 30, .2);
+        }
+
+        .video-frame video,
+        .video-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+            background: #090201;
+        }
+
+        .video-poster-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 24px;
+            text-align: center;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(168, 56, 18, .28), rgba(14, 4, 2, .88) 72%);
+            cursor: pointer;
+            transition: opacity .3s ease, visibility .3s ease;
+        }
+
+        .video-poster-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .play-btn {
+            width: 86px;
+            height: 86px;
+            border-radius: 50%;
+            border: 1.5px solid var(--gold-bright);
+            background: linear-gradient(135deg, #c2410c, #ffbe76);
+            color: #190602;
+            display: grid;
+            place-items: center;
+            font-size: 32px;
+            cursor: pointer;
+            box-shadow: 0 0 36px rgba(255, 190, 118, .48);
+            transition: transform .22s ease, box-shadow .22s ease;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.07);
+            box-shadow: 0 0 52px rgba(255, 190, 118, .72);
+        }
+
+        .overlay-caption {
+            font: 700 clamp(13px, 1.5vw, 16px) "Orbitron";
+            letter-spacing: .16em;
+            color: var(--gold-bright);
+        }
+
+        .overlay-sub {
+            max-width: 520px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .video-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .source-hint {
+            font: 12px "DM Mono";
+            letter-spacing: .08em;
+            color: rgba(255, 224, 194, .65);
+        }
+
+        .next-fab {
+            position: fixed;
+            left: 50%;
+            bottom: clamp(16px, 2.4vh, 28px);
+            transform: translateX(-50%);
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 28px;
+            border: 1px solid rgba(255, 241, 223, .92);
+            border-radius: 999px;
+            color: #1b0803;
+            background: linear-gradient(110deg, #f2a65e, #ffe4c2 48%, #d97838);
+            box-shadow: 0 14px 42px rgba(0, 0, 0, .58), 0 0 32px rgba(217, 83, 30, .4);
+            text-decoration: none;
+            font: 900 clamp(12px, 1.25vw, 15px) "Orbitron";
+            letter-spacing: .16em;
+            transition: transform .2s ease, filter .2s ease;
+        }
+
+        .next-fab:hover {
+            transform: translateX(-50%) translateY(-2px);
+            filter: brightness(1.07);
+        }
+
+        @media (max-width: 640px) {
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .play-btn {
+                width: 72px;
+                height: 72px;
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div>
+            <div class="kicker">Briefing · Spirit of The Warrior</div>
+            <h1>HOW TO <span>PLAY</span></h1>
+        </div>
+        <a class="back-link" href="draw-order.html">← BACK TO DRAW</a>
+    </header>
+
+    <main class="stage">
+        <div class="video-frame" id="videoFrame">
+            <!-- Container diisi otomatis oleh script sesuai VIDEO_CONFIG -->
+            <div class="video-poster-overlay" id="posterOverlay">
+                <button class="play-btn" id="overlayPlayBtn" type="button" aria-label="Play Gameplay Video">▶</button>
+                <div class="overlay-caption">WATCH GAMEPLAY BRIEFING</div>
+                <div class="overlay-sub">
+                    Panduan singkat aturan pos Power, Trust, dan Respect sebelum masuk ke arena.
+                </div>
+            </div>
+        </div>
+
+        <div class="video-footer">
+            <span>Pastikan seluruh tim menyimak instruksi fasilitator sebelum start.</span>
+            <span class="source-hint" id="sourceLabel">MODE: MP4</span>
+        </div>
+    </main>
+
+    <a class="next-fab" href="portal.html">
+        <span>ENTER ARENA</span>
+        <span>→</span>
+    </a>
+
+    <script>
+        /**
+         * Konfigurasi sumber video:
+         * - type: "mp4" | "youtube"
+         * - mp4Src: path file video lokal / CDN
+         * - poster: gambar thumbnail sebelum diputar
+         * - youtubeId: ID video YouTube (dipakai jika type: "youtube")
+         */
+        const VIDEO_CONFIG = {
+            type: "mp4",
+            mp4Src: "assets/media/video/howto-gameplay.mp4",
+            poster: "",
+            youtubeId: ""
+        };
+
+        const videoFrame = document.getElementById("videoFrame");
+        const posterOverlay = document.getElementById("posterOverlay");
+        const overlayPlayBtn = document.getElementById("overlayPlayBtn");
+        const sourceLabel = document.getElementById("sourceLabel");
+
+        let videoEl = null;
+
+        function mountPlayer() {
+            if (VIDEO_CONFIG.type === "youtube" && VIDEO_CONFIG.youtubeId) {
+                sourceLabel.textContent = "MODE: YOUTUBE EMBED";
+                const iframe = document.createElement("iframe");
+                iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(VIDEO_CONFIG.youtubeId)}?rel=0&modestbranding=1`;
+                iframe.title = "How to Play Gameplay Video";
+                iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+                iframe.allowFullscreen = true;
+                videoFrame.prepend(iframe);
+                posterOverlay.classList.add("hidden");
+                return;
+            }
+
+            sourceLabel.textContent = "MODE: MP4";
+            videoEl = document.createElement("video");
+            videoEl.src = VIDEO_CONFIG.mp4Src;
+            if (VIDEO_CONFIG.poster) videoEl.poster = VIDEO_CONFIG.poster;
+            videoEl.controls = true;
+            videoEl.playsInline = true;
+            videoEl.preload = "metadata";
+
+            videoEl.addEventListener("play", () => {
+                posterOverlay.classList.add("hidden");
+            });
+
+            videoFrame.prepend(videoEl);
+        }
+
+        function startPlayback() {
+            if (VIDEO_CONFIG.type === "youtube" && VIDEO_CONFIG.youtubeId) {
+                const iframe = videoFrame.querySelector("iframe");
+                if (iframe) {
+                    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(VIDEO_CONFIG.youtubeId)}?autoplay=1&rel=0&modestbranding=1`;
+                }
+                posterOverlay.classList.add("hidden");
+                return;
+            }
+
+            if (videoEl) {
+                posterOverlay.classList.add("hidden");
+                videoEl.play().catch(() => {
+                    posterOverlay.classList.remove("hidden");
+                });
+            }
+        }
+
+        mountPlayer();
+        overlayPlayBtn.addEventListener("click", startPlayback);
+        posterOverlay.addEventListener("click", (e) => {
+            if (e.target === posterOverlay) startPlayback();
+        });
+    </script>
+</body>
+
+</html>
