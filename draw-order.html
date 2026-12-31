@@ -148,12 +148,6 @@
             transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
         }
 
-        .order-slot.called {
-            border-color: var(--accent, #0f172a);
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #0f172a) 28%, transparent);
-            transform: translateX(4px);
-        }
-
         .order-slot.filled {
             background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 11%, #ffffff), #ffffff);
             border-color: color-mix(in srgb, var(--accent) 36%, transparent);
@@ -206,7 +200,11 @@
 <body class="min-h-screen flex items-center justify-center">
     <div id="toast" role="status"></div>
 
-    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
+        <h1 id="stageTitle" class="display text-center text-2xl sm:text-4xl font-black tracking-[.12em] text-slate-900">
+            MACAN ARE YOU READY?
+        </h1>
+
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <!-- KIRI: ROULETTE -->
             <section class="lg:col-span-6 surface-panel p-8 flex items-center justify-center">
@@ -274,7 +272,7 @@
         const SEGMENT_CENTER = { 1: 45, 2: 135, 3: 225, 4: 315 };
 
         let drawMap = {};
-        let calledTeam = 'macan'; // default panggilan awal saat buka halaman
+        let calledTeam = 'macan';
         let currentRotation = 0;
         let isSpinning = false;
         let hubTicker = null;
@@ -373,6 +371,29 @@
             }
         }
 
+        function renderTitle() {
+            const titleEl = document.getElementById('stageTitle');
+            if (!titleEl) return;
+
+            if (Object.keys(drawMap).length === 4) {
+                titleEl.textContent = 'TURN ORDER LOCKED';
+                titleEl.style.color = '#0f172a';
+                return;
+            }
+
+            const activeMeta = TEAMS.find(t => t.key === calledTeam && !drawMap[t.key]);
+            if (!activeMeta) {
+                titleEl.textContent = 'SELECT TEAM';
+                titleEl.style.color = '#0f172a';
+                return;
+            }
+
+            titleEl.textContent = isSpinning
+                ? `${activeMeta.label.toUpperCase()} SPINNING...`
+                : `${activeMeta.label.toUpperCase()} ARE YOU READY?`;
+            titleEl.style.color = activeMeta.accent;
+        }
+
         function renderSlots() {
             const el = document.getElementById('orderSlots');
             const byOrder = {};
@@ -383,20 +404,16 @@
             el.innerHTML = [1, 2, 3, 4].map(slot => {
                 const teamKey = byOrder[slot];
                 const meta = TEAMS.find(t => t.key === teamKey);
-                const isCalled = !meta && calledTeam && !drawMap[calledTeam] && slot === (Object.keys(drawMap).length + 1);
-                const calledMeta = TEAMS.find(t => t.key === calledTeam);
-
                 return `
-                    <div class="order-slot ${meta ? 'filled' : ''} ${isCalled ? 'called' : ''}"
-                         style="--accent:${meta ? meta.accent : (isCalled && calledMeta ? calledMeta.accent : '#0f172a')}">
+                    <div class="order-slot ${meta ? 'filled' : ''}" style="${meta ? `--accent:${meta.accent}` : ''}">
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="slot-rank">#${slot}</span>
                             <div class="min-w-0">
-                                <div class="display text-sm sm:text-base font-extrabold ${meta ? 'text-slate-900' : (isCalled ? 'text-slate-800' : 'text-slate-400')} truncate">
-                                    ${meta ? meta.label : (isCalled ? `${calledMeta.label} (READY)` : 'Open Slot')}
+                                <div class="display text-sm sm:text-base font-extrabold ${meta ? 'text-slate-900' : 'text-slate-400'} truncate">
+                                    ${meta ? meta.label : 'Open Slot'}
                                 </div>
                                 <div class="mono text-[10px] tracking-[.14em] ${meta ? 'text-slate-500' : 'text-slate-300'}">
-                                    ${meta ? meta.tag : (isCalled ? 'ENTER TO SPIN' : 'PENDING')}
+                                    ${meta ? meta.tag : 'PENDING'}
                                 </div>
                             </div>
                         </div>
@@ -406,6 +423,8 @@
                     </div>
                 `;
             }).join('');
+
+            renderTitle();
         }
 
         function animateWheelTo(targetNumber, availableNums) {
@@ -450,7 +469,7 @@
             const remaining = TEAMS.filter(t => !drawMap[t.key]);
             if (remaining.length <= 1) return;
             calledTeam = teamKey;
-            renderSlots();
+            renderTitle();
         }
 
         async function handleSpin() {
@@ -468,6 +487,7 @@
 
             await unlockAudio();
             isSpinning = true;
+            renderTitle();
 
             let serverResult = null;
             if (API_URL) {
@@ -486,7 +506,6 @@
 
             drawMap[spinningTeam] = pickedNumber;
 
-            // Jika tersisa 1 tim (mis. Harimau) dan 1 nomor, otomatis assign
             const leftTeams = TEAMS.filter(t => !drawMap[t.key]);
             const leftNums = [1, 2, 3, 4].filter(n => !getUsedNumbers().has(n));
             if (leftTeams.length === 1 && leftNums.length === 1) {
@@ -496,7 +515,6 @@
                 drawMap[autoKey] = leftNums[0];
             }
 
-            // Pilih otomatis tim berikutnya yang belum dapat nomor
             const nextOpen = TEAMS.find(t => !drawMap[t.key]);
             calledTeam = nextOpen ? nextOpen.key : null;
 
@@ -510,7 +528,6 @@
             }
         }
 
-        // Kontrol keyboard: 1-4 panggil tim, Enter/Space spin
         document.addEventListener('keydown', (e) => {
             if (e.repeat) return;
 
@@ -531,7 +548,6 @@
         }, { capture: true });
         document.addEventListener('dragstart', (e) => e.preventDefault());
 
-        // Mulai dari state kosong (absolute source)
         drawMap = {};
         updateWheelDisabledSegments();
         renderSlots();
