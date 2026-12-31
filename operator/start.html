@@ -127,7 +127,6 @@
         }
 
         .squad-btn:disabled {
-            opacity: 0.7;
             cursor: not-allowed;
         }
 
@@ -139,9 +138,10 @@
         }
 
         .squad-btn.is-finished {
-            background: #fffbeb;
-            border: 1.5px solid #f59e0b;
-            color: #78350f;
+            background: #f1f5f9;
+            border: 1.5px solid #cbd5e1;
+            color: #475569;
+            opacity: 0.85;
         }
 
         .squad-btn.is-dimmed {
@@ -172,7 +172,7 @@
         }
 
         .status-chip.finished {
-            background: #d97706;
+            background: #64748b;
             color: #ffffff;
         }
 
@@ -324,7 +324,6 @@
         let busyKey = '';
         let isStarting = false;
         let pollTimer = null;
-        let tickTimer = null;
 
         function isAuthenticated() {
             return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
@@ -355,40 +354,29 @@
 
         function startLoops() {
             stopLoops();
-            tickTimer = setInterval(tickLiveTimers, 1000);
             pollTimer = setInterval(() => {
                 if (!document.hidden && isAuthenticated()) fetchSnapshot();
             }, POLL_MS);
         }
 
         function stopLoops() {
-            clearInterval(tickTimer);
             clearInterval(pollTimer);
-            tickTimer = null;
             pollTimer = null;
         }
 
-        function fmtClock(sec) {
-            const s = Math.max(0, Math.floor(Number(sec) || 0));
-            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        function normalizeRunState(rawStatus) {
+            const st = String(rawStatus || 'IDLE').trim().toUpperCase();
+            if (st === 'RUNNING') return 'RUNNING';
+            if (st === 'STOPPED' || st === 'FINISHED') return 'FINISHED';
+            return 'IDLE';
         }
 
         function getRun(teamId, squad) {
             const runId = `${teamId.toUpperCase()}-${squad}`;
             const list = (snapshot && snapshot.gameRuns) || [];
             return list.find(r => String(r.run_id || '').trim().toUpperCase() === runId) || {
-                run_id: runId, team: teamId, squad: squad, status: 'IDLE', start_time: '', end_time: ''
+                run_id: runId, team: teamId, squad: squad, status: 'IDLE'
             };
-        }
-
-        function getElapsedSec(run) {
-            if (!run || !run.start_time) return 0;
-            const startMs = new Date(run.start_time).getTime();
-            if (isNaN(startMs)) return 0;
-            const st = String(run.status || '').toUpperCase();
-            if (st === 'RUNNING') return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-            const endMs = run.end_time ? new Date(run.end_time).getTime() : startMs;
-            return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
         }
 
         function showToast(msg, isError) {
@@ -407,33 +395,20 @@
             el.className = `mono text-[10px] font-bold ${ok ? 'text-emerald-700' : 'text-red-600'}`;
         }
 
-        function tickLiveTimers() {
-            const now = Date.now();
-            document.querySelectorAll('[data-live-start]').forEach(el => {
-                const startMs = Number(el.dataset.liveStart || 0);
-                if (!startMs) return;
-                const elapsed = Math.max(0, Math.floor((now - startMs) / 1000));
-                el.textContent = `LIVE ${fmtClock(elapsed)}`;
-            });
-        }
-
         function renderGrid(force) {
             const runs = [];
             TEAMS.forEach(t => {
                 runs.push(getRun(t.id, 'A'));
                 runs.push(getRun(t.id, 'B'));
             });
-            const runningRuns = runs.filter(r => String(r.status || '').toUpperCase() === 'RUNNING');
+            const runningRuns = runs.filter(r => normalizeRunState(r.status) === 'RUNNING');
             const anyRunning = runningRuns.length > 0;
 
             const key = JSON.stringify({
-                busyKey: busyKey,
-                runs: runs.map(r => [r.run_id, r.status, r.start_time, r.end_time])
+                busyKey,
+                runs: runs.map(r => [r.run_id, normalizeRunState(r.status)])
             });
-            if (!force && key === lastKey) {
-                tickLiveTimers();
-                return;
-            }
+            if (!force && key === lastKey) return;
             lastKey = key;
 
             const summaryEl = document.getElementById('activeSummary');
@@ -447,17 +422,18 @@
             const html = TEAMS.map(t => {
                 const runA = getRun(t.id, 'A');
                 const runB = getRun(t.id, 'B');
-                const hasRunning = String(runA.status || '').toUpperCase() === 'RUNNING' || String(runB.status || '').toUpperCase() === 'RUNNING';
+                const stateA = normalizeRunState(runA.status);
+                const stateB = normalizeRunState(runB.status);
+                const hasRunning = stateA === 'RUNNING' || stateB === 'RUNNING';
                 const isFocus = focusTeam && t.id === focusTeam;
 
-                function renderBtn(squad, rangeLabel, run) {
-                    const st = String(run.status || 'IDLE').toUpperCase();
-                    const isRunning = st === 'RUNNING';
-                    const isFinished = st === 'STOPPED' || st === 'FINISHED';
+                function renderBtn(squad, rangeLabel, state) {
+                    const isRunning = state === 'RUNNING';
+                    const isFinished = state === 'FINISHED';
+                    const isIdle = state === 'IDLE';
                     const btnKey = `${t.id}-${squad}`;
                     const isBusy = busyKey === btnKey;
-                    const startMs = run.start_time ? new Date(run.start_time).getTime() : 0;
-                    const elapsed = getElapsedSec(run);
+                    const isLocked = !isIdle || isBusy || isStarting;
                     const isFocusSquad = isFocus && focusSquad === squad;
 
                     let btnCls = 'squad-btn';
@@ -466,17 +442,21 @@
                     else if (anyRunning) btnCls += ' is-dimmed';
                     if (isFocusSquad) btnCls += ' ring-2 ring-slate-900/20';
 
+                    let titleText = `START TIM ${squad}`;
                     let chipHtml = `<span class="status-chip idle">${isBusy ? 'MEMULAI...' : 'START'}</span>`;
+
                     if (isRunning) {
-                        chipHtml = `<span class="status-chip running"><span class="pulse-dot"></span><span data-live-start="${isNaN(startMs) ? 0 : startMs}">LIVE ${fmtClock(elapsed)}</span></span>`;
+                        titleText = `TIM ${squad}`;
+                        chipHtml = `<span class="status-chip running"><span class="pulse-dot"></span>RUNNING</span>`;
                     } else if (isFinished) {
-                        chipHtml = `<span class="status-chip finished">${st} ${fmtClock(elapsed)}</span>`;
+                        titleText = `TIM ${squad}`;
+                        chipHtml = `<span class="status-chip finished">SELESAI</span>`;
                     }
 
                     return `
-                        <button type="button" class="${btnCls}" data-team="${t.id}" data-squad="${squad}" ${isRunning || isBusy ? 'disabled' : ''}>
+                        <button type="button" class="${btnCls}" data-team="${t.id}" data-squad="${squad}" ${isLocked ? 'disabled' : ''}>
                             <div>
-                                <div class="display text-xs font-extrabold tracking-wide">${isRunning ? 'TIM ' + squad : 'START TIM ' + squad}</div>
+                                <div class="display text-xs font-extrabold tracking-wide">${titleText}</div>
                                 <div class="mono text-[10px] opacity-65 mt-0.5">Player ${rangeLabel}</div>
                             </div>
                             ${chipHtml}
@@ -494,8 +474,8 @@
                             <span class="mono text-[10px] font-bold text-slate-400">A:${t.rangeA} · B:${t.rangeB}</span>
                         </div>
                         <div class="flex flex-col gap-2.5">
-                            ${renderBtn('A', t.rangeA, runA)}
-                            ${renderBtn('B', t.rangeB, runB)}
+                            ${renderBtn('A', t.rangeA, stateA)}
+                            ${renderBtn('B', t.rangeB, stateB)}
                         </div>
                     </article>
                 `;
@@ -504,12 +484,17 @@
             const grid = document.getElementById('teamGrid');
             grid.innerHTML = html;
             grid.querySelectorAll('button[data-team][data-squad]').forEach(btn => {
-                btn.addEventListener('click', () => startRun(btn.dataset.team, btn.dataset.squad));
+                btn.addEventListener('click', () => {
+                    if (btn.disabled) return;
+                    startRun(btn.dataset.team, btn.dataset.squad);
+                });
             });
-            tickLiveTimers();
         }
 
         async function startRun(team, squad) {
+            const currentState = normalizeRunState(getRun(team, squad).status);
+            if (currentState !== 'IDLE') return;
+
             const label = `${team.toUpperCase()}-${squad}`;
             if (isStarting || busyKey) return;
 
