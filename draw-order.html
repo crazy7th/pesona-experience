@@ -117,7 +117,7 @@
                 0 22px 46px -18px rgba(15, 23, 42, 0.32),
                 0 0 0 6px #ffffff,
                 0 0 0 9px rgba(143, 45, 14, 0.22);
-            transition: transform 5s cubic-bezier(0.12, 0.85, 0.18, 1);
+            transition: transform 2.2s cubic-bezier(0.12, 0.85, 0.18, 1);
         }
 
         .wheel-hub {
@@ -258,7 +258,8 @@
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
-        const SPIN_DURATION_MS = 5000;
+        const PENDING_SYNC_KEY = 'NITI_V2_DRAW_PENDING_SYNC_V1';
+        const SPIN_DURATION_MS = 2200;
         const QUEUE_DELAY_MS = 2500;
 
         const KEY_TO_TEAM = {
@@ -287,12 +288,14 @@
         let soundEnabled = true;
         let audioCtx = null;
 
-        async function unlockAudio() {
+        function unlockAudio() {
             if (!soundEnabled) return null;
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return null;
             if (!audioCtx) audioCtx = new AudioCtx();
-            if (audioCtx.state === 'suspended') await audioCtx.resume();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => { });
+            }
             return audioCtx;
         }
 
@@ -343,6 +346,14 @@
         function writeLocalDraw(map) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+            } catch (_) { }
+        }
+
+        function queuePendingSync(payload) {
+            try {
+                const list = JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || '[]');
+                list.push({ ts: Date.now(), payload });
+                localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(list));
             } catch (_) { }
         }
 
@@ -409,10 +420,10 @@
                 return;
             }
 
-            headlineEl.textContent = 'ARE YOU READY?';
+            headlineEl.textContent = 'READY FOR SPIN?';
 
             const activeMeta = TEAMS.find(t => t.key === calledTeam && !drawMap[t.key]);
-            if (!isSpinning && activeMeta && showQueuedTeam) {
+            if (activeMeta && (showQueuedTeam || isSpinning)) {
                 queueEl.textContent = `[TEAM ${activeMeta.label.toUpperCase()}]`;
                 queueEl.style.color = activeMeta.accent;
                 queueEl.classList.remove('opacity-0');
@@ -462,7 +473,7 @@
                 const desiredMod = (360 - center) % 360;
                 const currentMod = ((currentRotation % 360) + 360) % 360;
                 const delta = (desiredMod - currentMod + 360) % 360;
-                currentRotation += 360 * 8 + delta;
+                currentRotation += 360 * 5 + delta;
 
                 const started = performance.now();
                 const duration = SPIN_DURATION_MS;
@@ -475,7 +486,7 @@
                     playWheelTick(p);
                     idx++;
                     if (p < 1) {
-                        hubTicker = setTimeout(stepTick, 80 + p * p * 260);
+                        hubTicker = setTimeout(stepTick, 70 + p * p * 180);
                     }
                 };
                 stepTick();
@@ -486,7 +497,7 @@
                     hub.textContent = `#${targetNumber}`;
                     playLockChime();
                     resolve();
-                }, duration + 60);
+                }, duration + 40);
             });
         }
 
@@ -516,35 +527,26 @@
             if (!availableNums.length) return;
 
             clearQueueTimer();
-            await unlockAudio();
+            unlockAudio();
             isSpinning = true;
-            showQueuedTeam = false;
+            showQueuedTeam = true;
             renderTitle();
 
-            let serverResult = null;
-            if (API_URL) {
-                try {
-                    serverResult = await api('drawTurnOrder', { team: spinningTeam });
-                } catch (err) {
-                    showToast(err.message || 'Saved locally; sync pending');
-                }
-            }
+            const pickedNumber = availableNums[Math.floor(Math.random() * availableNums.length)];
+            const remainingAfterSpin = remainingTeams.filter(t => t.key !== spinningTeam);
+            const leftNumsAfterSpin = availableNums.filter(n => n !== pickedNumber);
+            const autoTeam = (remainingAfterSpin.length === 1 && leftNumsAfterSpin.length === 1)
+                ? remainingAfterSpin[0].key
+                : null;
+            const autoOrder = autoTeam ? leftNumsAfterSpin[0] : null;
 
-            const pickedNumber = (serverResult && Number(serverResult.turnOrder))
-                ? Number(serverResult.turnOrder)
-                : availableNums[Math.floor(Math.random() * availableNums.length)];
-
+            // 1. Spin langsung tanpa menunggu API
             await animateWheelTo(pickedNumber, availableNums);
 
+            // 2. Lock hasil lokal & tampilkan
             drawMap[spinningTeam] = pickedNumber;
-
-            const leftTeams = TEAMS.filter(t => !drawMap[t.key]);
-            const leftNums = [1, 2, 3, 4].filter(n => !getUsedNumbers().has(n));
-            if (leftTeams.length === 1 && leftNums.length === 1) {
-                const autoKey = (serverResult && serverResult.autoAssignedTeam)
-                    ? String(serverResult.autoAssignedTeam).toLowerCase()
-                    : leftTeams[0].key;
-                drawMap[autoKey] = leftNums[0];
+            if (autoTeam && autoOrder) {
+                drawMap[autoTeam] = autoOrder;
             }
 
             const nextOpen = TEAMS.find(t => !drawMap[t.key]);
@@ -560,6 +562,20 @@
                 setTimeout(playCompleteFanfare, 220);
             } else {
                 armQueueTimer();
+            }
+
+            // 3. Kirim ke backend di latar belakang setelah hasil keluar
+            if (API_URL) {
+                const payload = {
+                    team: spinningTeam,
+                    turnOrder: pickedNumber,
+                    autoAssignedTeam: autoTeam,
+                    autoAssignedOrder: autoOrder
+                };
+                api('drawTurnOrder', payload).catch(err => {
+                    queuePendingSync(payload);
+                    showToast(err.message || 'Saved locally; sync pending');
+                });
             }
         }
 
