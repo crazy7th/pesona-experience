@@ -432,8 +432,8 @@
         <nav class="topbar" aria-label="Switch Zona & Batch">
             <div class="nav-group" role="group" aria-label="Zona">
                 <button type="button" class="pill min-w-[60px]" data-cp="CP1">POWER</button>
-                <button type="button" class="pill min-w-[60px]" data-cp="CP2">TRUST</button>
-                <button type="button" class="pill min-w-[60px]" data-cp="CP3">RESPECT</button>
+                <button type="button" class="pill min-w-[60px]" data-cp="CP2">RESPECT</button>
+                <button type="button" class="pill min-w-[60px]" data-cp="CP3">TRUST</button>
             </div>
             <span class="nav-sep" aria-hidden="true"></span>
             <div class="nav-group" role="group" aria-label="Batch">
@@ -499,7 +499,6 @@
             Z2_RESPECT: 'CP2', RESPECT: 'CP2', CP2: 'CP2',
             Z3_TRUST: 'CP3', TRUST: 'CP3', CP3: 'CP3'
         };
-        const GATE_STATUS_ACTIONS = ['getSnapshot', 'getRunState', 'getZoneStatus', 'getArenaState', 'getAuditState'];
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
 
         const params = new URLSearchParams(location.search);
@@ -518,10 +517,10 @@
         const portalWrap = document.getElementById('portalWrap');
         let activeScreen = 'portalScreen';
         let scanBusy = false;
+        let gateCheckInFlight = false;
         let scanTimer = null;
         let returnTimer = null;
         let gatePollTimer = null;
-        let preferredStatusAction = null;
         let isRunningGate = false;
         let lastScanId = '';
         let lastScanAt = 0;
@@ -549,6 +548,7 @@
                 clearTimeout(returnTimer);
                 clearTimeout(scanTimer);
                 scanBusy = false;
+                gateCheckInFlight = false;
                 app.classList.add('hidden');
                 gate.classList.remove('hidden');
                 const input = document.getElementById('accessKeyInput');
@@ -593,55 +593,20 @@
             if (id === 'portalScreen') focusInput();
         }
 
-        function extractRunningFromServerData(data, targetZone, targetApiZone, targetSquad) {
+        function extractRunningFromServerData(data, targetSquad) {
             if (!data || typeof data !== 'object') return false;
             if (data.isRunning === true || data.anyRunning === true || data.running === true) return true;
             if (String(data.status || '').toUpperCase() === 'RUNNING') return true;
 
-            const listCandidates = [
-                data.gameRuns,
-                data.runs,
-                data.activeRuns,
-                data.sessions,
-                data.items,
-                data.rows
-            ].filter(Array.isArray);
-
-            for (const arr of listCandidates) {
-                const matched = arr.some(entry => {
+            const runs = Array.isArray(data.gameRuns) ? data.gameRuns : [];
+            if (runs.length) {
+                return runs.some(entry => {
                     if (!entry || typeof entry !== 'object') return false;
                     const status = String(entry.status || entry.state || '').toUpperCase();
                     if (status !== 'RUNNING') return false;
-
-                    const entryZone = String(entry.zone || entry.checkpoint || '').toUpperCase();
-                    const zoneOk = !entryZone ||
-                        entryZone === targetApiZone.toUpperCase() ||
-                        entryZone === targetZone.toUpperCase() ||
-                        ZONE_TO_CP[entryZone] === cp;
-
                     const entrySquad = String(entry.squad || entry.batch || '').toUpperCase();
-                    const squadOk = !entrySquad || entrySquad === targetSquad.toUpperCase();
-                    return zoneOk && squadOk;
+                    return !entrySquad || entrySquad === String(targetSquad || '').toUpperCase();
                 });
-                if (matched) return true;
-            }
-
-            const zoneMaps = [data.zones, data.runsByZone, data.state].filter(v => v && typeof v === 'object');
-            for (const mapObj of zoneMaps) {
-                for (const [k, v] of Object.entries(mapObj)) {
-                    const keyUpper = String(k || '').toUpperCase();
-                    const keyMatch = keyUpper === targetApiZone.toUpperCase() ||
-                        keyUpper === targetZone.toUpperCase() ||
-                        ZONE_TO_CP[keyUpper] === cp;
-                    if (!keyMatch || !v) continue;
-
-                    if (typeof v === 'string' && v.toUpperCase() === 'RUNNING') return true;
-                    if (typeof v === 'object') {
-                        if (String(v.status || '').toUpperCase() === 'RUNNING') return true;
-                        const squadObj = v[targetSquad] || v[targetSquad.toLowerCase()];
-                        if (squadObj && String(squadObj.status || squadObj).toUpperCase() === 'RUNNING') return true;
-                    }
-                }
             }
 
             return false;
@@ -669,9 +634,14 @@
             }
         }
 
-        async function api(action, payload, timeoutMs = 8500) {
+        async function api(action, payload, timeoutMs = 12000) {
             const ctrl = new AbortController();
-            const t = setTimeout(() => ctrl.abort(), timeoutMs);
+            let timedOut = false;
+            const timer = setTimeout(() => {
+                timedOut = true;
+                ctrl.abort('timeout');
+            }, timeoutMs);
+
             try {
                 const res = await fetch(API_URL, {
                     method: 'POST',
@@ -684,59 +654,55 @@
                     throw new Error((json && (json.error || json.message)) || `HTTP ${res.status}`);
                 }
                 return json.data;
+            } catch (err) {
+                if (timedOut || (err && err.name === 'AbortError')) {
+                    throw new Error('Request timeout');
+                }
+                throw err;
             } finally {
-                clearTimeout(t);
+                clearTimeout(timer);
             }
         }
 
         async function checkGateRunning() {
-            if (!isAuthenticated() || scanBusy) return;
+            if (!isAuthenticated() || scanBusy || gateCheckInFlight) return;
+            gateCheckInFlight = true;
             const meta = CHECKPOINT_META[cp];
-            const payload = {
-                zone: meta.apiZone,
-                zoneKey: meta.zone,
-                checkpoint: cp,
-                squad: batch,
-                batch,
-                session: session()
-            };
+            const localRunning = getLocalArenaRunning(meta.zone);
 
-            const actionsToTry = preferredStatusAction
-                ? [preferredStatusAction, ...GATE_STATUS_ACTIONS.filter(a => a !== preferredStatusAction)]
-                : GATE_STATUS_ACTIONS;
+            try {
+                const data = await api('getSnapshot', {
+                    zone: meta.apiZone,
+                    checkpoint: cp,
+                    squad: batch,
+                    batch,
+                    session: session()
+                }, 12000);
 
-            for (const actionName of actionsToTry) {
-                try {
-                    const data = await api(actionName, payload, 4500);
-                    preferredStatusAction = actionName;
-                    const serverRunning = extractRunningFromServerData(data, meta.zone, meta.apiZone, batch);
-                    const localRunning = getLocalArenaRunning(meta.zone);
-                    applyGateState(serverRunning || localRunning, `server:${actionName}`);
-                    return;
-                } catch (err) {
-                    const msg = String((err && err.message) || '');
-                    if (/unknown action/i.test(msg) && preferredStatusAction === actionName) {
-                        preferredStatusAction = null;
-                    }
-                }
+                const serverRunning = extractRunningFromServerData(data, batch);
+                applyGateState(serverRunning || localRunning, 'server:getSnapshot');
+            } catch (_) {
+                applyGateState(localRunning, 'local-fallback');
+            } finally {
+                gateCheckInFlight = false;
             }
-
-            applyGateState(getLocalArenaRunning(meta.zone), 'local-fallback');
         }
 
         function startGatePolling() {
             stopGatePolling();
             checkGateRunning();
             gatePollTimer = setInterval(() => {
-                if (!document.hidden && !scanBusy) checkGateRunning();
-            }, 2500);
+                if (!document.hidden && !scanBusy && !gateCheckInFlight) {
+                    checkGateRunning();
+                }
+            }, 4000);
         }
 
         function backToPortal() {
             clearTimeout(returnTimer);
             portalWrap.classList.remove('is-busy', 'is-error');
-            checkGateRunning();
             showScreen('portalScreen');
+            checkGateRunning();
         }
 
         function normalizeCardTeam(rawTeam) {
@@ -826,10 +792,10 @@
             try {
                 let payload = null;
                 try {
-                    payload = await api('processRfidTap', reqPayload);
+                    payload = await api('processRfidTap', reqPayload, 15000);
                 } catch (apiErr) {
                     const msg = (apiErr && apiErr.message) || 'Ditolak server';
-                    const isTransient = /abort|timeout|failed to fetch|network|http 5\d\d/i.test(msg);
+                    const isTransient = /timeout|failed to fetch|network|http 5\d\d/i.test(msg);
                     if (isTransient) {
                         payload = tryLocalFallback(zone, rfidId);
                         if (payload) toast('Tersimpan lokal (koneksi lambat)');
