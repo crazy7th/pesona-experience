@@ -516,6 +516,38 @@
             box-shadow: 0 0 6px var(--accent);
         }
 
+        .member.is-leader {
+            order: -1;
+            border-color: rgba(255, 225, 175, .75);
+            background: linear-gradient(110deg, rgba(255, 190, 118, .28), color-mix(in srgb, var(--accent) 18%, rgba(255, 239, 218, .08)));
+            box-shadow: 0 0 16px rgba(255, 190, 118, .18), inset 0 0 10px rgba(255, 225, 175, .12);
+            font-weight: 800;
+        }
+
+        .member.is-leader:before {
+            content: "★";
+            width: auto;
+            height: auto;
+            border-radius: 0;
+            background: none;
+            box-shadow: none;
+            color: var(--gold-bright);
+            font-size: 12px;
+            line-height: 1;
+        }
+
+        .leader-badge {
+            flex: none;
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 225, 175, .65);
+            background: rgba(255, 190, 118, .22);
+            color: var(--gold-bright);
+            font: 700 10px "DM Mono";
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
         .member .pid {
             margin-left: auto;
             flex: none;
@@ -694,11 +726,9 @@
 </head>
 
 <body>
-    <!-- Background Random Names Cloud -->
     <div class="bg-name-cloud" id="bgNameCloud" aria-hidden="true"></div>
 
     <main class="shell">
-        <!-- STEP 1: opening draw -->
         <section class="draw-screen" id="drawScreen">
             <div class="draw-content">
                 <div class="portal-backdrop" aria-hidden="true">
@@ -732,7 +762,6 @@
             </div>
         </section>
 
-        <!-- STEP 2: assigned faction board -->
         <section class="team-screen hidden" id="teamScreen">
             <section class="factions" id="factions">
                 <article class="faction" data-team="tiger"
@@ -817,6 +846,13 @@
         function normalizeTeamKey(raw) {
             const key = String(raw || '').trim().toLowerCase();
             return TEAM_ALIASES[key] || '';
+        }
+
+        function parseLeaderFlag(person) {
+            const raw = person?.isLeader ?? person?.leader ?? person?.role ?? person?.position ?? '';
+            if (typeof raw === 'boolean') return raw;
+            const s = String(raw || '').trim().toLowerCase();
+            return Boolean(s) && !['false', '0', 'no', 'member', '-', 'none', 'null', 'undefined'].includes(s);
         }
 
         async function getAudioCtx() {
@@ -1015,7 +1051,7 @@
             osc.frequency.setValueAtTime(freq, now);
             osc.frequency.exponentialRampToValueAtTime(110, now + 0.045);
 
-            gain.gain.setValueAtTime(0.0021, now); //0.0001
+            gain.gain.setValueAtTime(0.0021, now);
             gain.gain.exponentialRampToValueAtTime(0.14 + ratio * 0.06, now + 0.004);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
 
@@ -1138,6 +1174,12 @@
             return array;
         }
 
+        function buildLeadersFirstQueue(participants) {
+            const leaders = shuffleArray(participants.filter(p => p.isLeader));
+            const members = shuffleArray(participants.filter(p => !p.isLeader));
+            return [...leaders, ...members];
+        }
+
         const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
         function showToast(message) {
@@ -1160,7 +1202,15 @@
                 const key = `${team}-${playerId || playerName}`;
                 if (seen.has(key)) return;
                 seen.add(key);
-                participants.push({ playerId: playerId || '-', playerName, team });
+                const isLeader = parseLeaderFlag(person);
+                const leaderLabel = String(person.leaderRole || person.leader || '').trim();
+                participants.push({
+                    playerId: playerId || '-',
+                    playerName,
+                    team,
+                    isLeader,
+                    leaderLabel: isLeader ? (leaderLabel && !['true', '1', 'yes'].includes(leaderLabel.toLowerCase()) ? leaderLabel : 'LEADER') : ''
+                });
             };
 
             if (data && data.factions && typeof data.factions === 'object') {
@@ -1213,7 +1263,7 @@
                     if (saved && Array.isArray(saved.queue) && saved.queue.length > 0) {
                         disarmAmbientListeners();
                         stopAmbientDrone();
-                        showSavedResult(saved.queue);
+                        showSavedResult(buildLeadersFirstQueue(saved.queue));
                         return;
                     }
                 }
@@ -1288,21 +1338,43 @@
         function addParticipant(person) {
             const card = document.querySelector('.faction[data-team="' + person.team + '"]');
             if (!card) throw new Error('Team card not found: ' + person.team);
+            const list = card.querySelector('.member-list');
+
             const member = document.createElement('div');
-            member.className = 'member';
+            member.className = 'member' + (person.isLeader ? ' is-leader' : '');
+
             const name = document.createElement('span');
             name.textContent = person.playerName;
+            member.append(name);
+
+            if (person.isLeader) {
+                const badge = document.createElement('span');
+                badge.className = 'leader-badge';
+                badge.textContent = person.leaderLabel || 'LEADER';
+                member.append(badge);
+            }
+
             const id = document.createElement('span');
             id.className = 'pid';
             id.textContent = '#' + person.playerId;
-            member.append(name, id);
-            card.querySelector('.member-list').appendChild(member);
+            member.append(id);
+
+            if (person.isLeader) {
+                const firstNonLeader = Array.from(list.children).find(el => !el.classList.contains('is-leader'));
+                if (firstNonLeader) {
+                    list.insertBefore(member, firstNonLeader);
+                } else {
+                    list.appendChild(member);
+                }
+            } else {
+                list.appendChild(member);
+            }
+
             card.querySelector('.count').textContent = card.querySelectorAll('.member').length;
             card.classList.add('active');
             clearTimeout(card._activeTimer);
             card._activeTimer = setTimeout(() => card.classList.remove('active'), 560);
-            const list = card.querySelector('.member-list');
-            list.scrollTop = list.scrollHeight;
+            list.scrollTop = 0;
         }
 
         function saveDrawState(queue) {
@@ -1324,7 +1396,7 @@
             $('teamScreen').classList.remove('hidden');
             resetTeams();
 
-            queue.forEach(person => addParticipant(person));
+            buildLeadersFirstQueue(queue).forEach(person => addParticipant(person));
             setNextButtonVisible(true);
         }
 
@@ -1343,7 +1415,7 @@
             const dice = $('diceCube');
             dice.classList.add('rolling');
 
-            const queue = shuffleArray(sourceData.participants);
+            const queue = buildLeadersFirstQueue(sourceData.participants);
             startGhostCloud(queue);
 
             const started = performance.now();
