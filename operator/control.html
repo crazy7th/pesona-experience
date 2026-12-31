@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
     <title>Game Control · NITI Warrior</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,10 +21,13 @@
         body {
             margin: 0;
             min-height: 100vh;
-            background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 60%, #e8eef7 100%);
+            background:
+                radial-gradient(circle at 12% 10%, rgba(239, 68, 68, 0.08), transparent 42%),
+                radial-gradient(circle at 88% 90%, rgba(15, 23, 42, 0.07), transparent 48%),
+                linear-gradient(160deg, #ffffff 0%, #f1f5f9 60%, #e8eef7 100%);
             color: #0f172a;
             font-family: "Plus Jakarta Sans", sans-serif;
-            padding: 12px;
+            padding: 14px;
         }
 
         .display {
@@ -36,105 +40,184 @@
         }
 
         .wrap {
-            max-width: 720px;
+            max-width: 780px;
             margin: 0 auto;
             display: grid;
-            gap: 10px;
+            gap: 12px;
         }
 
-        .bar {
+        .top-row {
             display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
             align-items: center;
             justify-content: space-between;
-            background: rgba(255, 255, 255, .94);
-            border: 1px solid rgba(15, 23, 42, .1);
-            border-radius: 16px;
-            padding: 8px 10px;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+            gap: 10px;
+            padding: 2px 4px;
+        }
+
+        .sync-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.88);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1.5px solid color-mix(in srgb, var(--accent) 34%, rgba(15, 23, 42, 0.1));
+            box-shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
+        }
+
+        .toolbar {
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
         }
 
         .group {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px;
+            gap: 5px;
             align-items: center;
         }
 
         .pill {
-            border: 1px solid rgba(15, 23, 42, .15);
-            background: #fff;
-            color: #334155;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: #ffffff;
+            color: #475569;
             border-radius: 10px;
-            padding: 6px 10px;
+            padding: 6px 11px;
             font-family: "Orbitron", sans-serif;
             font-size: 10px;
             font-weight: 800;
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all .15s ease;
+        }
+
+        .pill .order-tag {
+            font-family: "DM Mono", monospace;
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.08);
+            color: inherit;
         }
 
         .pill.active {
             background: #0f172a;
-            color: #fff;
+            color: #ffffff;
             border-color: #0f172a;
         }
 
-        .card {
-            background: #fff;
-            border-radius: 22px;
-            overflow: hidden;
-            border: 1.5px solid color-mix(in srgb, var(--accent) 45%, rgba(15, 23, 42, .1));
-            box-shadow: 0 16px 36px rgba(15, 23, 42, .08);
+        .pill.active .order-tag {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .pill.is-live-dot::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: #10b981;
         }
 
         .card-head {
-            background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 20%, #fff), color-mix(in srgb, var(--accent) 8%, #f8fafc));
-            padding: 12px 14px;
+            padding: 16px 18px;
+            background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, #ffffff), #ffffff 70%);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+
+        .status-badge {
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            letter-spacing: .04em;
+        }
+
+        .status-badge.idle {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+
+        .status-badge.running {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .status-badge.finished {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .idle-notice {
+            margin: 12px 16px 0;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            color: #475569;
+            font-size: 12px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(15, 23, 42, .08));
-        }
-
-        .card-title {
-            font-size: 18px;
-            font-weight: 900;
-            color: #0f172a;
-        }
-
-        .run-pill {
-            font-family: "DM Mono", monospace;
-            font-size: 10px;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 999px;
-            background: #e2e8f0;
-            color: #334155;
-        }
-
-        .run-pill.is-running {
-            background: #d1fae5;
-            color: #065f46;
         }
 
         .list {
-            padding: 10px;
+            padding: 14px 16px 16px;
             display: grid;
-            gap: 6px;
+            gap: 7px;
         }
 
         .row {
             display: grid;
-            grid-template-columns: 44px 1fr auto auto;
+            grid-template-columns: 48px 1fr 64px auto;
             align-items: center;
-            gap: 8px;
-            padding: 8px 10px;
-            border-radius: 12px;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 13px;
             background: #f8fafc;
-            border: 1px solid rgba(15, 23, 42, .08);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .row.is-idle {
+            background: #fafafa;
+            border-style: dashed;
+            opacity: 0.78;
         }
 
         .row.done {
@@ -166,20 +249,27 @@
         .time {
             font-size: 11px;
             font-weight: 700;
-            min-width: 44px;
             text-align: right;
+            color: #475569;
         }
 
         .btn-fin {
             border: none;
-            border-radius: 9px;
-            padding: 7px 11px;
+            border-radius: 10px;
+            padding: 7px 12px;
             background: #059669;
-            color: #fff;
+            color: #ffffff;
             font-family: "Orbitron", sans-serif;
             font-size: 10px;
             font-weight: 800;
+            letter-spacing: .05em;
             cursor: pointer;
+        }
+
+        .btn-fin:disabled {
+            background: #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
         }
 
         .btn-fin.is-done {
@@ -189,11 +279,11 @@
         }
 
         .btn-mini {
-            border: 1px solid rgba(15, 23, 42, .18);
-            background: #fff;
-            color: #475569;
-            border-radius: 8px;
-            padding: 6px 9px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: #ffffff;
+            color: #334155;
+            border-radius: 10px;
+            padding: 7px 11px;
             font-size: 11px;
             font-weight: 700;
             cursor: pointer;
@@ -206,7 +296,13 @@
             background: #fef2f2;
         }
 
-        /* Popup Modal & Toast */
+        .shortcuts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 2px 4px;
+        }
+
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -226,24 +322,23 @@
         .modal-box {
             width: 100%;
             max-width: 400px;
-            background: #fff;
+            background: #ffffff;
             border-radius: 20px;
             padding: 18px;
             box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
-            border: 1px solid rgba(15, 23, 42, 0.1);
         }
 
         .toast {
             position: fixed;
-            bottom: 16px;
+            bottom: 18px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 70;
             display: none;
-            padding: 10px 14px;
+            padding: 10px 16px;
             border-radius: 12px;
             background: #0f172a;
-            color: #fff;
+            color: #ffffff;
             font-family: "DM Mono", monospace;
             font-size: 12px;
             font-weight: 700;
@@ -262,38 +357,62 @@
 
 <body>
     <div class="wrap">
-        <div class="bar">
-            <div class="group" id="teamPills"></div>
-            <div class="group" id="batchPills">
-                <button type="button" class="pill" data-batch="A">TIM A</button>
-                <button type="button" class="pill" data-batch="B">TIM B</button>
+        <header class="top-row">
+            <div>
+                <div class="mono text-[10px] font-bold tracking-[.22em] text-slate-400 uppercase">Operator Control</div>
+                <h1 class="display text-lg sm:text-xl font-black text-slate-900 leading-tight">NITI Warrior</h1>
             </div>
-            <div class="group" id="cpPills">
-                <button type="button" class="pill" data-cp="1">Z1 POWER</button>
-                <button type="button" class="pill" data-cp="2">Z2 RESPECT</button>
-                <button type="button" class="pill" data-cp="3">Z3 TRUST</button>
+            <div class="sync-chip">
+                <span id="syncDot" style="width:8px;height:8px;border-radius:999px;background:#94a3b8;"></span>
+                <span id="syncText">SYNC</span>
             </div>
-        </div>
+        </header>
 
-        <article class="card" id="groupCard" style="--accent:#d97706">
+        <article class="card" id="groupCard" style="--accent:#ef4444">
+            <div class="toolbar">
+                <div class="group" id="teamPills"></div>
+                <div class="group">
+                    <button type="button" class="pill" data-batch="A">TIM A</button>
+                    <button type="button" class="pill" data-batch="B">TIM B</button>
+                </div>
+                <div class="group">
+                    <button type="button" class="pill" data-cp="1">Z1 POWER</button>
+                    <button type="button" class="pill" data-cp="2">Z2 RESPECT</button>
+                    <button type="button" class="pill" data-cp="3">Z3 TRUST</button>
+                </div>
+            </div>
+
             <div class="card-head">
                 <div>
-                    <div class="flex items-center gap-2">
-                        <div class="display card-title" id="cardHeading">HARIMAU · TIM A · Z1 POWER</div>
-                        <span class="run-pill" id="runStatusPill">IDLE</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="display card-title" id="cardHeading">MACAN · TIM A · Z1 POWER</div>
+                        <span class="status-badge idle" id="runStatusBadge">IDLE · MENUNGGU START</span>
+                        <span class="mono text-xs font-bold text-emerald-700" id="liveClock"></span>
                     </div>
-                    <div class="mono" style="font-size:11px;color:#475569;" id="cardMeta">0/10 SELESAI</div>
+                    <div class="mono text-[11px] text-slate-500 mt-1" id="cardMeta">0/10 SELESAI · URUTAN #1</div>
                 </div>
                 <div class="group">
                     <a id="linkShowdown" href="../showdown.html" class="btn-mini">Showdown</a>
                     <button type="button" class="btn-mini btn-danger" id="resetBtn">Reset Run</button>
                 </div>
             </div>
+
+            <div class="idle-notice" id="idleNotice" style="display:none;">
+                <span>Run belum dimulai. Aksi <strong>FINISH</strong> dikunci agar tidak mencatatkan log sebelum
+                    start.</span>
+                <a href="start.html" class="btn-mini">Buka Start Kelompok</a>
+            </div>
+
             <div class="list" id="playerRows"></div>
         </article>
+
+        <nav class="shortcuts" aria-label="Shortcut Operator">
+            <a href="start.html" class="btn-mini">Start Kelompok</a>
+            <a href="scanner.html" class="btn-mini">Scanner Zona</a>
+            <a href="../showdown.html" class="btn-mini">Showdown TV</a>
+        </nav>
     </div>
 
-    <!-- Popup Konfirmasi -->
     <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-box">
             <div class="display text-sm font-black text-slate-900" id="modalTitle">Konfirmasi Reset</div>
@@ -305,14 +424,13 @@
         </div>
     </div>
 
-    <!-- Popup Toast -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 4000;
 
-        const TEAMS = [
+        const DEFAULT_TEAMS = [
             { id: 'macan', name: 'MACAN', accent: '#ef4444', offsetA: 0, offsetB: 10 },
             { id: 'harimau', name: 'HARIMAU', accent: '#d97706', offsetA: 20, offsetB: 30 },
             { id: 'ular', name: 'ULAR', accent: '#2563eb', offsetA: 40, offsetB: 50 },
@@ -321,12 +439,13 @@
         const CP_TO_ZONE = { 1: 'Z1_POWER', 2: 'Z2_RESPECT', 3: 'Z3_TRUST' };
 
         const q = new URLSearchParams(location.search);
-        let team = TEAMS.some(t => t.id === (q.get('team') || '').toLowerCase()) ? q.get('team').toLowerCase() : 'harimau';
+        let team = (q.get('team') || 'macan').toLowerCase();
         let batch = ['A', 'B'].includes((q.get('batch') || '').toUpperCase()) ? q.get('batch').toUpperCase() : 'A';
         let cp = [1, 2, 3].includes(Number(q.get('cp'))) ? Number(q.get('cp')) : 1;
 
-        let snapshot = { gameRuns: [], zoneLogs: [] };
+        let snapshot = { gameRuns: [], zoneLogs: [], drawOrder: [] };
         let pendingConfirm = null;
+        let userPickedTeam = q.has('team');
 
         const $ = id => document.getElementById(id);
 
@@ -341,6 +460,11 @@
             el.className = `toast is-show${isError ? ' is-error' : ''}`;
             clearTimeout(window.__toastTimer);
             window.__toastTimer = setTimeout(() => { el.className = 'toast'; }, 2800);
+        }
+
+        function setSync(ok, text) {
+            $('syncDot').style.background = ok ? '#10b981' : '#ef4444';
+            $('syncText').textContent = text;
         }
 
         function openConfirm(title, desc, onOk) {
@@ -368,26 +492,79 @@
             return json.data;
         }
 
-        function renderPills() {
-            $('teamPills').innerHTML = TEAMS.map(t =>
-                `<button type="button" class="pill ${t.id === team ? 'active' : ''}" data-team="${t.id}">${t.name}</button>`
-            ).join('');
-            document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
-            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', Number(b.dataset.cp) === cp));
+        function getOrderedTeams() {
+            const rawOrder = (snapshot && snapshot.drawOrder) || [];
+            const orderIds = rawOrder
+                .map(item => String((item && (item.team || item.team_id || item)) || '').trim().toLowerCase())
+                .filter(Boolean);
+
+            const byId = Object.fromEntries(DEFAULT_TEAMS.map(t => [t.id, t]));
+            const ordered = [];
+            orderIds.forEach(id => {
+                if (byId[id] && !ordered.some(t => t.id === id)) ordered.push(byId[id]);
+            });
+            DEFAULT_TEAMS.forEach(t => {
+                if (!ordered.some(x => x.id === t.id)) ordered.push(t);
+            });
+            return ordered;
         }
 
-        function render() {
-            renderPills();
+        function getRun(teamId, squad) {
+            const runId = `${teamId.toUpperCase()}-${squad}`;
+            return ((snapshot && snapshot.gameRuns) || []).find(
+                r => String(r.run_id || '').trim().toUpperCase() === runId
+            ) || { run_id: runId, team: teamId, squad: squad, status: 'IDLE', start_time: '', end_time: '' };
+        }
+
+        function tickClock() {
+            const run = getRun(team, batch);
+            const st = String(run.status || 'IDLE').toUpperCase();
+            const startMs = run.start_time ? new Date(run.start_time).getTime() : 0;
+            if (st === 'RUNNING' && !isNaN(startMs) && startMs > 0) {
+                const elapsed = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+                $('liveClock').textContent = `ELAPSED ${fmtSec(elapsed)}`;
+            } else {
+                $('liveClock').textContent = '';
+            }
+        }
+
+        function render(orderedTeams) {
+            const teams = orderedTeams || getOrderedTeams();
+            if (!userPickedTeam && teams.length) team = teams[0].id;
+
+            const orderIndex = teams.findIndex(t => t.id === team);
+            const meta = teams[orderIndex] || teams[0];
+            team = meta.id;
+
+            $('teamPills').innerHTML = teams.map((t, idx) => {
+                const run = getRun(t.id, batch);
+                const isRunning = String(run.status || '').toUpperCase() === 'RUNNING';
+                return `
+                    <button type="button" class="pill ${t.id === team ? 'active' : ''} ${isRunning ? 'is-live-dot' : ''}" data-team="${t.id}">
+                        <span class="order-tag">#${idx + 1}</span>
+                        <span>${t.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
+            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', Number(b.dataset.cp) === cp));
+
             const zone = CP_TO_ZONE[cp];
-            const meta = TEAMS.find(t => t.id === team) || TEAMS[0];
             const runId = `${team.toUpperCase()}-${batch}`;
-            const run = ((snapshot && snapshot.gameRuns) || []).find(r => String(r.run_id || '').trim().toUpperCase() === runId) || { status: 'IDLE' };
+            const run = getRun(team, batch);
             const runStatus = String(run.status || 'IDLE').toUpperCase();
+            const isIdle = runStatus === 'IDLE';
+            const isRunning = runStatus === 'RUNNING';
+            const isFinished = runStatus === 'STOPPED' || runStatus === 'FINISHED';
 
             $('groupCard').style.setProperty('--accent', meta.accent);
             $('cardHeading').textContent = `${meta.name} · TIM ${batch} · ${zone.replace('_', ' ')}`;
-            $('runStatusPill').textContent = runStatus;
-            $('runStatusPill').className = `run-pill${runStatus === 'RUNNING' ? ' is-running' : ''}`;
+
+            const badge = $('runStatusBadge');
+            badge.textContent = isIdle ? 'IDLE · MENUNGGU START' : runStatus;
+            badge.className = `status-badge ${isRunning ? 'running' : (isFinished ? 'finished' : 'idle')}`;
+            $('idleNotice').style.display = isIdle ? 'flex' : 'none';
             $('linkShowdown').href = `../showdown.html?team=${team}&squad=${batch}`;
 
             const offset = batch === 'A' ? meta.offsetA : meta.offsetB;
@@ -402,14 +579,15 @@
                 const slotNum = offset + idx + 1;
                 const slotLabel = `Player-${slotNum}`;
                 const slotKey = `${runId}_${zone}_P${String(slotNum).padStart(2, '0')}`;
-                const rec = logs.find(r => String(r.slot_key || '').trim() === slotKey || String(r.slot_label || '').trim() === slotLabel);
+                const rec = logs.find(
+                    r => String(r.slot_key || '').trim() === slotKey || String(r.slot_label || '').trim() === slotLabel
+                );
                 const st = String((rec && rec.status) || 'PENDING').toUpperCase();
-
                 const isFail = st === 'TIMEOUT';
                 const isDone = st === 'CLEAR';
                 if (isDone || isFail) doneCount++;
 
-                const rowCls = isFail ? 'fail' : (isDone ? 'done' : '');
+                const rowCls = isFail ? 'fail' : (isDone ? 'done' : (isIdle ? 'is-idle' : ''));
                 const timeText = isDone ? fmtSec(rec && rec.elapsed_sec) : (isFail ? `TO ${fmtSec(rec && rec.elapsed_sec)}` : '--:--');
 
                 return `
@@ -417,35 +595,47 @@
                         <span class="mono pid">#${slotNum}</span>
                         <span class="pname">${slotLabel}</span>
                         <span class="mono time">${timeText}</span>
-                        <button type="button" class="btn-fin ${isDone ? 'is-done' : ''}" data-slot="${slotKey}" data-label="${slotLabel}">
+                        <button type="button" class="btn-fin ${isDone ? 'is-done' : ''}" data-slot="${slotKey}" data-label="${slotLabel}" ${isIdle ? 'disabled' : ''}>
                             ${isDone ? 'CLEAR' : 'FINISH'}
                         </button>
                     </div>
                 `;
             }).join('');
 
-            $('cardMeta').textContent = `${doneCount}/10 SELESAI`;
+            $('cardMeta').textContent = `${doneCount}/10 SELESAI · GILIRAN #${orderIndex + 1}`;
             $('playerRows').innerHTML = rowsHtml;
+            tickClock();
         }
 
         async function fetchSnapshot() {
             try {
-                const data = await apiCall({ action: 'getSnapshot' });
-                snapshot = data || { gameRuns: [], zoneLogs: [] };
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({ action: 'getSnapshot' })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                if (!json || !json.success || !json.data) throw new Error('Bad JSON');
+                snapshot = json.data;
+                setSync(true, 'LIVE');
                 render();
-            } catch (_) { }
+            } catch (_) {
+                setSync(false, 'SYNC ERR');
+            }
         }
 
         document.addEventListener('click', async e => {
             const tBtn = e.target.closest('[data-team]');
-            if (tBtn) { team = tBtn.dataset.team; render(); return; }
+            if (tBtn) { team = tBtn.dataset.team; userPickedTeam = true; render(); return; }
             const bBtn = e.target.closest('[data-batch]');
             if (bBtn) { batch = bBtn.dataset.batch; render(); return; }
             const cBtn = e.target.closest('[data-cp]');
             if (cBtn) { cp = Number(cBtn.dataset.cp); render(); return; }
 
             const finBtn = e.target.closest('[data-slot]');
-            if (finBtn) {
+            if (finBtn && !finBtn.disabled) {
                 const slotKey = finBtn.dataset.slot;
                 const label = finBtn.dataset.label;
                 try {
@@ -484,6 +674,7 @@
 
         render();
         fetchSnapshot();
+        setInterval(tickClock, 1000);
         setInterval(() => { if (!document.hidden) fetchSnapshot(); }, POLL_MS);
     </script>
 </body>

@@ -74,11 +74,27 @@
             cursor: pointer;
             border: none;
             background: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .pill .order-tag {
+            font-family: "DM Mono", monospace;
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.08);
+            color: inherit;
         }
 
         .pill.active {
             background: #0f172a;
             color: #ffffff;
+        }
+
+        .pill.active .order-tag {
+            background: rgba(255, 255, 255, 0.22);
         }
 
         .team-pill.active {
@@ -193,12 +209,9 @@
 <body>
     <div class="relative z-10 min-h-screen w-full px-3 sm:px-5 pt-3 pb-14 flex flex-col gap-3 max-w-6xl mx-auto">
         <header class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5 dock rounded-2xl p-1">
+            <div class="flex flex-wrap items-center gap-1.5 dock rounded-2xl p-1" id="teamDock">
                 <button type="button" class="pill" data-team="AUTO">AUTO</button>
-                <button type="button" class="pill team-pill" data-team="macan">MACAN</button>
-                <button type="button" class="pill team-pill" data-team="harimau">HARIMAU</button>
-                <button type="button" class="pill team-pill" data-team="ular">ULAR</button>
-                <button type="button" class="pill team-pill" data-team="buaya">BUAYA</button>
+                <span id="teamTabs"></span>
             </div>
 
             <div class="flex items-center gap-2">
@@ -220,7 +233,7 @@
                     <div class="w-2 h-10 rounded-full" style="background: var(--accent)"></div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h1 id="teamTitle" class="display text-xl sm:text-2xl font-black text-slate-900">HARIMAU-A
+                            <h1 id="teamTitle" class="display text-xl sm:text-2xl font-black text-slate-900">MACAN-A
                             </h1>
                             <span id="runStatusBadge"
                                 class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">IDLE</span>
@@ -266,14 +279,14 @@
             ular: { id: 'ular', name: 'ULAR', accent: '#2563eb' },
             buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669' }
         };
-        const TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
+        const DEFAULT_TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
 
         const q = new URLSearchParams(location.search);
         let selectedMode = (q.get('team') || 'AUTO').toLowerCase();
         if (selectedMode !== 'auto' && !TEAM_META[selectedMode]) selectedMode = 'auto';
         let viewSquad = ['A', 'B'].includes((q.get('squad') || '').toUpperCase()) ? q.get('squad').toUpperCase() : 'A';
 
-        let snapshot = { config: {}, gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
+        let snapshot = { config: {}, gameRuns: [], zoneLogs: [], penalties: [], summary: [], drawOrder: [] };
         let lastKey = '';
         let failCount = 0;
 
@@ -299,6 +312,34 @@
             return 0;
         }
 
+        function getTeamOrder() {
+            const rawOrder = (snapshot && snapshot.drawOrder) || [];
+            const ids = rawOrder
+                .map(item => String((item && (item.team || item.team_id || item)) || '').trim().toLowerCase())
+                .filter(Boolean);
+            const ordered = [];
+            ids.forEach(id => {
+                if (TEAM_META[id] && !ordered.includes(id)) ordered.push(id);
+            });
+            DEFAULT_TEAM_ORDER.forEach(id => {
+                if (!ordered.includes(id)) ordered.push(id);
+            });
+            return ordered;
+        }
+
+        function renderTeamTabs(teamOrder) {
+            const container = document.getElementById('teamTabs');
+            container.innerHTML = teamOrder.map((id, idx) => {
+                const meta = TEAM_META[id];
+                const isActive = selectedMode === id;
+                return `<button type="button" class="pill team-pill ${isActive ? 'active' : ''}" data-team="${id}"><span class="order-tag">#${idx + 1}</span><span>${meta.name}</span></button>`;
+            }).join('');
+
+            document.querySelectorAll('[data-team]').forEach(b => {
+                b.classList.toggle('active', b.dataset.team.toLowerCase() === selectedMode);
+            });
+        }
+
         function getRun(teamKey, squad) {
             const runId = `${teamKey.toUpperCase()}-${squad}`;
             return (snapshot.gameRuns || []).find(r => String(r.run_id || '').trim().toUpperCase() === runId) || {
@@ -306,19 +347,20 @@
             };
         }
 
-        function resolveActiveTeam() {
+        function resolveActiveTeam(teamOrder) {
+            const order = teamOrder || getTeamOrder();
             if (selectedMode !== 'auto' && TEAM_META[selectedMode]) return selectedMode;
-            const running = TEAM_ORDER
+            const running = order
                 .map(t => getRun(t, viewSquad))
                 .filter(r => String(r.status || '').toUpperCase() === 'RUNNING' && r.start_time)
                 .sort((a, b) => new Date(b.start_time).getTime() - new Date(a.start_time).getTime());
-            if (running.length) return String(running[0].team || 'macan').toLowerCase();
+            if (running.length) return String(running[0].team || order[0]).toLowerCase();
 
-            const recent = TEAM_ORDER
+            const recent = order
                 .map(t => getRun(t, viewSquad))
                 .filter(r => r.start_time || r.end_time)
                 .sort((a, b) => new Date(b.end_time || b.start_time).getTime() - new Date(a.end_time || a.start_time).getTime());
-            return recent.length ? String(recent[0].team || 'macan').toLowerCase() : 'macan';
+            return recent.length ? String(recent[0].team || order[0]).toLowerCase() : order[0];
         }
 
         function getRunElapsedSec(run) {
@@ -332,7 +374,8 @@
         }
 
         function tickTimers() {
-            const activeTeam = resolveActiveTeam();
+            const teamOrder = getTeamOrder();
+            const activeTeam = resolveActiveTeam(teamOrder);
             const run = getRun(activeTeam, viewSquad);
             const cfg = (snapshot && snapshot.config) || {};
             const capSec = (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
@@ -353,11 +396,13 @@
         }
 
         function renderMatrix(force = false) {
-            const activeTeam = resolveActiveTeam();
+            const teamOrder = getTeamOrder();
+            renderTeamTabs(teamOrder);
+
+            const activeTeam = resolveActiveTeam(teamOrder);
             const meta = TEAM_META[activeTeam] || TEAM_META.macan;
             document.documentElement.style.setProperty('--accent', meta.accent);
 
-            document.querySelectorAll('[data-team]').forEach(b => b.classList.toggle('active', b.dataset.team === selectedMode));
             document.querySelectorAll('[data-squad]').forEach(b => b.classList.toggle('active', b.dataset.squad === viewSquad));
 
             const run = getRun(activeTeam, viewSquad);
@@ -374,7 +419,7 @@
             const avgSec = Number(summaryRow.avg_time_sec || 0);
 
             const key = JSON.stringify({
-                activeTeam, viewSquad, runStatus,
+                teamOrder, activeTeam, viewSquad, runStatus,
                 startTime: run && run.start_time ? run.start_time : '',
                 endTime: run && run.end_time ? run.end_time : '',
                 totalPts, penaltyPts, avgSec,
@@ -450,7 +495,7 @@
 
             document.getElementById('playerMatrix').innerHTML = rowsHtml;
 
-            const runningList = TEAM_ORDER
+            const runningList = teamOrder
                 .map(t => getRun(t, viewSquad))
                 .filter(r => String((r && r.status) || '').toUpperCase() === 'RUNNING')
                 .map(r => {
@@ -500,16 +545,21 @@
             history.replaceState(null, '', u.toString());
         }
 
-        document.querySelectorAll('[data-team]').forEach(b => b.addEventListener('click', () => {
-            selectedMode = b.dataset.team.toLowerCase();
-            syncUrl();
-            renderMatrix(true);
-        }));
-        document.querySelectorAll('[data-squad]').forEach(b => b.addEventListener('click', () => {
-            viewSquad = b.dataset.squad;
-            syncUrl();
-            renderMatrix(true);
-        }));
+        document.addEventListener('click', e => {
+            const tBtn = e.target.closest('[data-team]');
+            if (tBtn) {
+                selectedMode = tBtn.dataset.team.toLowerCase();
+                syncUrl();
+                renderMatrix(true);
+                return;
+            }
+            const sBtn = e.target.closest('[data-squad]');
+            if (sBtn) {
+                viewSquad = sBtn.dataset.squad;
+                syncUrl();
+                renderMatrix(true);
+            }
+        });
 
         renderMatrix(true);
         fetchSnapshot();
