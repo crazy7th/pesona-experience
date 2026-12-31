@@ -313,10 +313,23 @@
         }
 
         function getTeamOrder() {
-            const rawOrder = (snapshot && snapshot.drawOrder) || [];
+            const rawOrder = Array.isArray(snapshot && snapshot.drawOrder) ? snapshot.drawOrder.slice() : [];
+
+            rawOrder.sort((a, b) => {
+                const numA = Number(a && (a.order ?? a.order_no ?? a.draw_order ?? a.rank ?? a.no ?? a.num ?? a.slot ?? a.index));
+                const numB = Number(b && (b.order ?? b.order_no ?? b.draw_order ?? b.rank ?? b.no ?? b.num ?? b.slot ?? b.index));
+                const validA = Number.isFinite(numA) && numA > 0;
+                const validB = Number.isFinite(numB) && numB > 0;
+                if (validA && validB) return numA - numB;
+                if (validA) return -1;
+                if (validB) return 1;
+                return 0;
+            });
+
             const ids = rawOrder
                 .map(item => String((item && (item.team || item.team_id || item)) || '').trim().toLowerCase())
                 .filter(Boolean);
+
             const ordered = [];
             ids.forEach(id => {
                 if (TEAM_META[id] && !ordered.includes(id)) ordered.push(id);
