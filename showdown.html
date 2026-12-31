@@ -310,8 +310,9 @@
         function tickTimers() {
             const activeTeam = resolveActiveTeam();
             const run = getRun(activeTeam, viewSquad);
-            const capSec = (Number(snapshot.config?.TIMEOUT_GLOBAL_MIN) || 45) * 60;
-            const status = String(run.status || 'IDLE').toUpperCase();
+            const cfg = (snapshot && snapshot.config) || {};
+            const capSec = (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
+            const status = String((run && run.status) || 'IDLE').toUpperCase();
             const elapsed = getRunElapsedSec(run);
             const remaining = status === 'IDLE' ? capSec : Math.max(0, capSec - elapsed);
 
@@ -336,19 +337,27 @@
             document.querySelectorAll('[data-squad]').forEach(b => b.classList.toggle('active', b.dataset.squad === viewSquad));
 
             const run = getRun(activeTeam, viewSquad);
-            const runStatus = String(run.status || 'IDLE').toUpperCase();
+            const runStatus = String((run && run.status) || 'IDLE').toUpperCase();
             const runElapsed = getRunElapsedSec(run);
-            const logs = (snapshot.zoneLogs || []).filter(
+            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
                 r => String(r.team || '').toLowerCase() === activeTeam && String(r.squad || '').toUpperCase() === viewSquad
             );
 
-            const summaryRow = (snapshot.summary || []).find(s => String(s.team || '').toLowerCase() === activeTeam) || {};
+            const summaryList = (snapshot && snapshot.summary) || [];
+            const summaryRow = summaryList.find(s => String(s.team || '').toLowerCase() === activeTeam) || {};
             const totalPts = Number(summaryRow.final_total || 0);
             const penaltyPts = Number(summaryRow.penalty_pts || 0);
             const avgSec = Number(summaryRow.avg_time_sec || 0);
 
             const key = JSON.stringify({
-                activeTeam, viewSquad, runStatus, run.start_time, run.end_time, totalPts, penaltyPts, avgSec,
+                activeTeam,
+                viewSquad,
+                runStatus,
+                startTime: run && run.start_time ? run.start_time : '',
+                endTime: run && run.end_time ? run.end_time : '',
+                totalPts,
+                penaltyPts,
+                avgSec,
                 logs: logs.map(r => [r.slot_key, r.zone, r.slot_label, r.status, r.elapsed_sec, r.base_pts, r.bonus_pts])
             });
             if (!force && key === lastKey) {
@@ -380,16 +389,16 @@
                         r => String(r.zone || '').toUpperCase() === zone &&
                             (String(r.slot_label || '') === slotLabel || String(r.slot_key || '').endsWith(`_P${String(slotNum).padStart(2, '0')}`))
                     );
-                    const st = String(rec?.status || 'PENDING').toUpperCase();
+                    const st = String((rec && rec.status) || 'PENDING').toUpperCase();
                     if (st === 'CLEAR') {
-                        const pts = (Number(rec.base_pts) || 0) + (Number(rec.bonus_pts) || 0);
+                        const pts = (Number(rec && rec.base_pts) || 0) + (Number(rec && rec.bonus_pts) || 0);
                         playerPts += pts;
-                        return `<div class="zone-cell clear">${fmtClock(rec.elapsed_sec)} · +${pts}</div>`;
+                        return `<div class="zone-cell clear">${fmtClock(rec && rec.elapsed_sec)} · +${pts}</div>`;
                     }
                     allClear = false;
                     if (st === 'TIMEOUT') {
                         anyTimeout = true;
-                        return `<div class="zone-cell timeout">TO ${fmtClock(rec.elapsed_sec)}</div>`;
+                        return `<div class="zone-cell timeout">TO ${fmtClock(rec && rec.elapsed_sec)}</div>`;
                     }
                     if (runStatus === 'RUNNING') {
                         return `<div class="zone-cell live" data-live-zone="1">${fmtClock(runElapsed)}</div>`;
@@ -399,21 +408,24 @@
 
                 const rowCls = anyTimeout ? 'is-timeout' : (allClear ? 'is-done' : (runStatus === 'RUNNING' ? 'is-live' : ''));
                 return `
-                    <div class="player-row ${rowCls} matrix-grid">
-                        <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
-                        <span class="text-sm font-extrabold truncate">${slotLabel}</span>
-                        ${cells.join('')}
-                        <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
-                    </div>
-                `;
+      <div class="player-row ${rowCls} matrix-grid">
+        <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
+        <span class="text-sm font-extrabold truncate">${slotLabel}</span>
+        ${cells.join('')}
+        <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
+      </div>
+    `;
             }).join('');
 
             document.getElementById('playerMatrix').innerHTML = rowsHtml;
 
             const runningList = TEAM_ORDER
                 .map(t => getRun(t, viewSquad))
-                .filter(r => String(r.status || '').toUpperCase() === 'RUNNING')
-                .map(r => `${TEAM_META[String(r.team).toLowerCase()]?.name || r.team}-${viewSquad}`);
+                .filter(r => String((r && r.status) || '').toUpperCase() === 'RUNNING')
+                .map(r => {
+                    const tKey = String((r && r.team) || '').toLowerCase();
+                    return `${(TEAM_META[tKey] && TEAM_META[tKey].name) || r.team}-${viewSquad}`;
+                });
             document.getElementById('footerInfo').textContent = runningList.length
                 ? `TIM AKTIF DI ${viewSquad}: ${runningList.join(', ')} · MODE: ${selectedMode.toUpperCase()}`
                 : `TIDAK ADA TIM RUNNING DI ${viewSquad} · MODE: ${selectedMode.toUpperCase()}`;
