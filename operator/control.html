@@ -173,7 +173,7 @@
 
         .row {
             display: grid;
-            grid-template-columns: 46px 1fr 64px auto;
+            grid-template-columns: 46px 1fr 78px auto;
             align-items: center;
             gap: 10px;
             padding: 8px 12px;
@@ -381,13 +381,15 @@
             { id: 'buaya', name: 'BUAYA', accent: '#059669', baseOffset: 0 }
         ];
         const CP_TO_ZONE = { 1: 'Z1_POWER', 2: 'Z2_RESPECT', 3: 'Z3_TRUST' };
+        const ZONE_TIMEOUT_MIN = { Z1_POWER: 15, Z2_RESPECT: 30, Z3_TRUST: 45 };
+        const ZONE_BONUS_MIN = { Z1_POWER: 5, Z2_RESPECT: 10, Z3_TRUST: 15 };
 
         const q = new URLSearchParams(location.search);
         let team = (q.get('team') || '').toLowerCase();
         let batch = ['A', 'B'].includes((q.get('batch') || '').toUpperCase()) ? q.get('batch').toUpperCase() : 'A';
         let cp = [1, 2, 3].includes(Number(q.get('cp'))) ? Number(q.get('cp')) : 1;
 
-        let snapshot = { gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
+        let snapshot = { config: {}, gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
         let pendingConfirm = null;
         let userPickedTeam = STATIC_TEAMS.some(t => t.id === team);
 
@@ -403,7 +405,7 @@
             el.textContent = msg;
             el.className = `toast is-show${isError ? ' is-error' : ''}`;
             clearTimeout(window.__toastTimer);
-            window.__toastTimer = setTimeout(() => { el.className = 'toast'; }, 2600);
+            window.__toastTimer = setTimeout(() => { el.className = 'toast'; }, 2800);
         }
 
         function openConfirm(title, desc, onOk) {
@@ -440,6 +442,30 @@
             return ((snapshot && snapshot.gameRuns) || []).find(
                 r => String(r.run_id || '').trim().toUpperCase() === runId
             ) || { run_id: runId, team: teamId, squad, status: 'IDLE', start_time: '', end_time: '' };
+        }
+
+        function getGlobalElapsedSec(run) {
+            if (!run || !run.start_time) return 0;
+            const startMs = new Date(run.start_time).getTime();
+            if (isNaN(startMs) || startMs <= 0) return 0;
+            const st = String(run.status || '').toUpperCase();
+            if (st === 'RUNNING') return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+            const endMs = run.end_time ? new Date(run.end_time).getTime() : startMs;
+            return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
+        }
+
+        function getZoneTimeoutSec(zoneKey) {
+            const cfg = (snapshot && snapshot.config) || {};
+            if (zoneKey === 'Z1_POWER') return (Number(cfg.TIMEOUT_ZONE_MIN) || ZONE_TIMEOUT_MIN.Z1_POWER) * 60;
+            if (zoneKey === 'Z2_RESPECT') return (Number(cfg.TIMEOUT_ZONE_MIN) * 2 || ZONE_TIMEOUT_MIN.Z2_RESPECT) * 60;
+            return (Number(cfg.TIMEOUT_GLOBAL_MIN) || ZONE_TIMEOUT_MIN.Z3_TRUST) * 60;
+        }
+
+        function getZoneBonusCutoffSec(zoneKey) {
+            const cfg = (snapshot && snapshot.config) || {};
+            if (zoneKey === 'Z1_POWER') return (Number(cfg.BONUS_CUTOFF_Z1_MIN) || ZONE_BONUS_MIN.Z1_POWER) * 60;
+            if (zoneKey === 'Z2_RESPECT') return (Number(cfg.BONUS_CUTOFF_Z2_MIN) || ZONE_BONUS_MIN.Z2_RESPECT) * 60;
+            return (Number(cfg.BONUS_CUTOFF_Z3_MIN) || ZONE_BONUS_MIN.Z3_TRUST) * 60;
         }
 
         function formatSlotLabel(meta, squad, slotNum, rawLabel) {
@@ -486,11 +512,9 @@
         function tickClock() {
             const run = getRun(team, batch);
             const st = String(run.status || 'IDLE').toUpperCase();
-            const startMs = run.start_time ? new Date(run.start_time).getTime() : 0;
             const chip = $('clockChip');
-            if (st === 'RUNNING' && !isNaN(startMs) && startMs > 0) {
-                const elapsed = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-                chip.textContent = fmtSec(elapsed);
+            if (st === 'RUNNING' && run.start_time) {
+                chip.textContent = fmtSec(getGlobalElapsedSec(run));
                 chip.style.display = '';
             } else {
                 chip.style.display = 'none';
@@ -558,7 +582,10 @@
 
                 const slotLabel = formatSlotLabel(meta, batch, slotNum, rec && rec.slot_label);
                 const rowCls = isFail ? 'fail' : (isDone ? 'done' : (isIdle ? 'locked' : ''));
-                const timeText = isDone ? fmtSec(rec && rec.elapsed_sec) : (isFail ? `TO ${fmtSec(rec && rec.elapsed_sec)}` : '--:--');
+                const bonusFlag = isDone && Number(rec && rec.bonus_pts) > 0 ? ' +B' : '';
+                const timeText = isDone
+                    ? `${fmtSec(rec && rec.elapsed_sec)}${bonusFlag}`
+                    : (isFail ? `TO ${fmtSec(rec && rec.elapsed_sec)}` : '--:--');
                 const btnCls = isDone ? 'is-done' : (isFail ? 'is-fail' : '');
                 const btnText = isDone ? 'CLEAR' : (isFail ? 'TIMEOUT' : 'FINISH');
 
@@ -606,9 +633,22 @@
             if (finBtn && !finBtn.disabled) {
                 const slotKey = finBtn.dataset.slot;
                 const label = finBtn.dataset.label;
+                const zone = CP_TO_ZONE[cp];
+                const run = getRun(team, batch);
+                const globalElapsedSec = getGlobalElapsedSec(run);
+                const timeoutSec = getZoneTimeoutSec(zone);
+                const isTimeout = globalElapsedSec > timeoutSec;
+                const status = isTimeout ? 'TIMEOUT' : 'CLEAR';
+                const hasBonus = !isTimeout && globalElapsedSec < getZoneBonusCutoffSec(zone);
+
                 try {
-                    await apiCall({ action: 'manualFinishSlot', slotKey, status: 'CLEAR' });
-                    showToast(`${label} CLEAR`, false);
+                    await apiCall({ action: 'manualFinishSlot', slotKey, status, elapsedSec: globalElapsedSec });
+                    showToast(
+                        isTimeout
+                            ? `${label} TIMEOUT (> ${fmtSec(timeoutSec)})`
+                            : `${label} CLEAR${hasBonus ? ' + BONUS' : ''}`,
+                        isTimeout
+                    );
                     await fetchSnapshot();
                 } catch (err) {
                     showToast(`Gagal: ${err.message}`, true);
