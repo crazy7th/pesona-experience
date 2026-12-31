@@ -78,10 +78,31 @@
             transition: all .15s ease;
         }
 
-        .nav-link:hover {
+        .nav-link:hover:not(:disabled) {
             background: #0f172a;
             color: #ffffff;
             border-color: #0f172a;
+        }
+
+        .nav-link:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-sync {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-sync.is-loading svg {
+            animation: spinSync .7s linear infinite;
+        }
+
+        @keyframes spinSync {
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         .team-card {
@@ -273,6 +294,17 @@
                     <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span id="syncText" class="mono text-[10px] font-bold tracking-[0.14em] text-slate-600">SYNC</span>
                 </div>
+                <button id="syncBtn" type="button" class="nav-link btn-sync cursor-pointer"
+                    title="Sinkronkan status run dari server">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                        <path d="M16 16h5v5" />
+                    </svg>
+                    <span>SYNC</span>
+                </button>
                 <button id="lockBtn" type="button" class="nav-link cursor-pointer">Lock</button>
             </div>
         </header>
@@ -284,8 +316,8 @@
         <section id="activeBanner"
             class="dock rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <span id="activeSummary" class="mono text-xs font-bold text-slate-600">Memuat status kelompok...</span>
-            <span class="mono text-[10px] text-slate-400">Global start berlaku untuk Z1 Power, Z2 Respect, Z3
-                Trust</span>
+            <span id="statusCounts" class="mono text-[10px] font-bold text-slate-500">RUN: 0 · SELESAI: 0 · IDLE:
+                8</span>
         </section>
 
         <!-- Shortcut Navigasi (Setelah Card Utama & Ticker) -->
@@ -323,6 +355,7 @@
         let failCount = 0;
         let busyKey = '';
         let isStarting = false;
+        let isSyncing = false;
         let pollTimer = null;
 
         function isAuthenticated() {
@@ -402,6 +435,8 @@
                 runs.push(getRun(t.id, 'B'));
             });
             const runningRuns = runs.filter(r => normalizeRunState(r.status) === 'RUNNING');
+            const finishedRuns = runs.filter(r => normalizeRunState(r.status) === 'FINISHED');
+            const idleCount = runs.length - runningRuns.length - finishedRuns.length;
             const anyRunning = runningRuns.length > 0;
 
             const key = JSON.stringify({
@@ -417,6 +452,11 @@
                 summaryEl.innerHTML = `<span class="text-emerald-700">● ${runningRuns.length} TIM RUNNING:</span> ${names.join(' · ')}`;
             } else {
                 summaryEl.textContent = 'Belum ada kelompok yang sedang RUNNING.';
+            }
+
+            const countsEl = document.getElementById('statusCounts');
+            if (countsEl) {
+                countsEl.textContent = `RUN: ${runningRuns.length} · SELESAI: ${finishedRuns.length} · IDLE: ${idleCount}`;
             }
 
             const html = TEAMS.map(t => {
@@ -521,7 +561,7 @@
                 }
 
                 showToast(`${label} dimulai!`, false);
-                await fetchSnapshot();
+                await fetchSnapshot({ forceRender: true });
             } catch (err) {
                 showToast(`Gagal start ${label}: ${err.message}`, true);
             } finally {
@@ -531,9 +571,19 @@
             }
         }
 
-        async function fetchSnapshot() {
+        async function fetchSnapshot(options) {
+            const opts = options || {};
+            if (isSyncing) return;
+            isSyncing = true;
+
+            const syncBtn = document.getElementById('syncBtn');
+            if (syncBtn) {
+                syncBtn.classList.add('is-loading');
+                syncBtn.disabled = true;
+            }
+
             try {
-                const res = await fetch(API_URL, {
+                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     cache: 'no-store',
@@ -545,12 +595,25 @@
                 snapshot = json.data;
                 failCount = 0;
                 setSync(true, 'LIVE');
-                renderGrid(false);
-            } catch (_) {
+                renderGrid(Boolean(opts.forceRender));
+                if (opts.notify) showToast('Status run tersinkron', false);
+            } catch (err) {
                 failCount++;
                 if (failCount >= 2) setSync(false, 'SYNC ERR');
+                if (opts.notify) showToast(`Sync gagal: ${err.message}`, true);
+            } finally {
+                isSyncing = false;
+                if (syncBtn) {
+                    syncBtn.classList.remove('is-loading');
+                    syncBtn.disabled = false;
+                }
             }
         }
+
+        document.getElementById('syncBtn').addEventListener('click', () => {
+            if (!isAuthenticated()) return;
+            fetchSnapshot({ forceRender: true, notify: true });
+        });
 
         document.getElementById('authForm').addEventListener('submit', e => {
             e.preventDefault();
