@@ -276,6 +276,9 @@ function handleRequest_(rawPayload) {
             case 'drawTurnOrder':
                 data = drawTurnOrder_(normalizeTeam_(payload.team));
                 break;
+            case 'saveDrawOrder':
+                data = saveDrawOrder_(payload.entries);
+                break;
             case 'startRun':
                 data = setRunState_(
                     normalizeTeam_(payload.team),
@@ -569,6 +572,44 @@ function drawTurnOrder_(team) {
     }
 
     return { turnOrder: picked, team, autoAssignedTeam: autoTeam };
+}
+
+function saveDrawOrder_(entries) {
+    if (!Array.isArray(entries) || entries.length !== 4) {
+        throw new Error('entries harus berisi tepat 4 tim.');
+    }
+
+    const usedTeams = new Set();
+    const usedOrders = new Set();
+    const now = new Date().toISOString();
+    const rows = entries.map(item => {
+        const team = normalizeTeam_(item && item.team);
+        const turnOrder = Number(item && item.turnOrder);
+
+        if (TEAMS.indexOf(team) === -1) throw new Error(`Invalid team: ${item && item.team}`);
+        if (!Number.isInteger(turnOrder) || turnOrder < 1 || turnOrder > 4) {
+            throw new Error(`Invalid turnOrder: ${item && item.turnOrder}`);
+        }
+        if (usedTeams.has(team)) throw new Error(`Duplicate team: ${team}`);
+        if (usedOrders.has(turnOrder)) throw new Error(`Duplicate turnOrder: ${turnOrder}`);
+
+        usedTeams.add(team);
+        usedOrders.add(turnOrder);
+        return [turnOrder, team, now];
+    }).sort((a, b) => a[0] - b[0]);
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ensureSheet_(ss, 'DrawOrder', ['turn_order', 'team', 'drawn_at']);
+    const lastRow = sh.getLastRow();
+    if (lastRow > 1) {
+        sh.getRange(2, 1, lastRow - 1, 3).clearContent();
+    }
+    sh.getRange(2, 1, rows.length, 3).setValues(rows);
+
+    return {
+        saved: true,
+        drawOrder: rows.map(r => ({ turn_order: r[0], team: r[1], drawn_at: r[2] }))
+    };
 }
 
 function setRunState_(team, squad, status, forceStop, payload) {
