@@ -25,7 +25,9 @@
             --green: #5ac99c;
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
         }
 
@@ -390,7 +392,7 @@
             flex-direction: column;
             align-items: stretch;
             justify-content: center;
-            padding: 8px 12px;
+            padding: 8px 12px 74px;
         }
 
         .factions {
@@ -546,6 +548,59 @@
             background: color-mix(in srgb, var(--accent) 15%, transparent);
         }
 
+        /* Floating Next Button (Bottom Center) */
+        .next-fab {
+            position: fixed;
+            left: 50%;
+            bottom: clamp(16px, 2.4vh, 28px);
+            transform: translateX(-50%);
+            z-index: 12;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 28px;
+            border: 1px solid rgba(255, 241, 223, .92);
+            border-radius: 999px;
+            color: #1b0803;
+            background: linear-gradient(110deg, #f2a65e, #ffe4c2 48%, #d97838);
+            box-shadow:
+                0 0 0 6px rgba(255, 190, 118, .12),
+                0 16px 42px rgba(0, 0, 0, .55),
+                0 0 32px rgba(217, 83, 30, .42);
+            text-decoration: none;
+            font: 900 clamp(12px, 1.25vw, 15px) "Orbitron";
+            letter-spacing: .16em;
+            white-space: nowrap;
+            backdrop-filter: blur(8px);
+            animation: fabEnter .48s cubic-bezier(.16, 1, .3, 1) both;
+            transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
+        }
+
+        .next-fab:hover {
+            transform: translateX(-50%) translateY(-3px) scale(1.03);
+            filter: brightness(1.08);
+            box-shadow:
+                0 0 0 8px rgba(255, 190, 118, .16),
+                0 20px 52px rgba(0, 0, 0, .62),
+                0 0 42px rgba(255, 190, 118, .52);
+        }
+
+        .next-fab:active {
+            transform: translateX(-50%) scale(.98);
+        }
+
+        @keyframes fabEnter {
+            from {
+                opacity: 0;
+                transform: translate(-50%, 18px) scale(.94);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+        }
+
         .replay-btn {
             display: none;
             position: fixed;
@@ -572,7 +627,7 @@
             position: fixed;
             z-index: 20;
             left: 50%;
-            bottom: 24px;
+            bottom: 84px;
             transform: translate(-50%, 15px);
             opacity: 0;
             pointer-events: none;
@@ -598,6 +653,7 @@
             .team-screen {
                 overflow: auto;
                 justify-content: flex-start;
+                padding-bottom: 92px;
             }
 
             .faction {
@@ -611,12 +667,17 @@
             }
 
             .team-screen {
-                padding: 10px;
+                padding: 10px 10px 92px;
             }
 
             .factions {
                 grid-template-columns: 1fr;
                 gap: 10px;
+            }
+
+            .next-fab {
+                padding: 13px 22px;
+                letter-spacing: .12em;
             }
         }
 
@@ -712,6 +773,11 @@
                 </article>
             </section>
 
+            <a class="next-fab hidden" id="nextHowToBtn" href="howto.html">
+                <span>HOW TO PLAY</span>
+                <span class="cta-arrow">→</span>
+            </a>
+
             <button class="replay-btn hidden" id="replayBtn">↻ REPLAY DRAW</button>
         </section>
     </main>
@@ -739,7 +805,14 @@
         let audioCtx = null;
         let masterGain = null;
         let ambientNodes = null;
+        let ambientTimer = null;
         let ambientArmed = false;
+
+        function setNextButtonVisible(visible) {
+            const btn = $('nextHowToBtn');
+            if (!btn) return;
+            btn.classList.toggle('hidden', !visible);
+        }
 
         function normalizeTeamKey(raw) {
             const key = String(raw || '').trim().toLowerCase();
@@ -765,75 +838,141 @@
             return audioCtx;
         }
 
+        function triggerPortalSwish(ctx) {
+            if (isDrawing || !masterGain || !ambientNodes || ctx.state !== 'running') return;
+
+            const now = ctx.currentTime;
+            const dur = 1.95 + Math.random() * 0.45;
+            const { noiseBuffer, ambGain } = ambientNodes;
+
+            const subOsc = ctx.createOscillator();
+            const subLp = ctx.createBiquadFilter();
+            const subGain = ctx.createGain();
+            subOsc.type = 'sine';
+            subOsc.frequency.setValueAtTime(68, now);
+            subOsc.frequency.exponentialRampToValueAtTime(104, now + dur * 0.58);
+            subOsc.frequency.exponentialRampToValueAtTime(56, now + dur);
+
+            subLp.type = 'lowpass';
+            subLp.frequency.setValueAtTime(210, now);
+            subGain.gain.setValueAtTime(0.0001, now);
+            subGain.gain.exponentialRampToValueAtTime(0.032, now + 0.25);
+            subGain.gain.setValueAtTime(0.022, now + dur * 0.72);
+            subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+            subOsc.connect(subLp);
+            subLp.connect(subGain);
+            subGain.connect(ambGain);
+            subOsc.start(now);
+            subOsc.stop(now + dur + 0.08);
+
+            const bands = [
+                { f0: 480, f1: 1950, f2: 920, q: 3.8, peak: 0.055 },
+                { f0: 1180, f1: 3400, f2: 1650, q: 5.0, peak: 0.028 }
+            ];
+
+            bands.forEach((band, idx) => {
+                const src = ctx.createBufferSource();
+                src.buffer = noiseBuffer;
+                src.loop = true;
+
+                const bp = ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.Q.value = band.q;
+                const jitter = 0.9 + Math.random() * 0.22;
+                bp.frequency.setValueAtTime(band.f0 * jitter, now);
+                bp.frequency.exponentialRampToValueAtTime(band.f1 * jitter, now + dur * 0.52);
+                bp.frequency.exponentialRampToValueAtTime(band.f2 * jitter, now + dur * 0.95);
+
+                const g = ctx.createGain();
+                const peak = band.peak * (idx === 0 ? 1 : 0.85);
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.exponentialRampToValueAtTime(peak, now + 0.22);
+                g.gain.setValueAtTime(peak * 0.7, now + dur * 0.68);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+                src.connect(bp);
+                bp.connect(g);
+                g.connect(ambGain);
+                src.start(now, Math.random() * 1.5);
+                src.stop(now + dur + 0.08);
+            });
+
+            const shimmerSrc = ctx.createBufferSource();
+            shimmerSrc.buffer = noiseBuffer;
+            shimmerSrc.loop = true;
+
+            const shimmerBp = ctx.createBiquadFilter();
+            shimmerBp.type = 'bandpass';
+            shimmerBp.Q.value = 6.2;
+            const tailStart = now + dur * 0.42;
+            shimmerBp.frequency.setValueAtTime(2400, tailStart);
+            shimmerBp.frequency.exponentialRampToValueAtTime(4600, now + dur);
+
+            const shimmerGain = ctx.createGain();
+            shimmerGain.gain.setValueAtTime(0.0001, now);
+            shimmerGain.gain.setValueAtTime(0.0001, tailStart);
+            shimmerGain.gain.exponentialRampToValueAtTime(0.016, tailStart + 0.45);
+            shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.04);
+
+            shimmerSrc.connect(shimmerBp);
+            shimmerBp.connect(shimmerGain);
+            shimmerGain.connect(ambGain);
+            shimmerSrc.start(tailStart, Math.random() * 1.5);
+            shimmerSrc.stop(now + dur + 0.1);
+        }
+
+        function scheduleNextSwish(ctx) {
+            clearTimeout(ambientTimer);
+            if (isDrawing || !ambientNodes) return;
+            const gapMs = 3200 + Math.random() * 3000;
+            ambientTimer = setTimeout(() => {
+                triggerPortalSwish(ctx);
+                scheduleNextSwish(ctx);
+            }, gapMs);
+        }
+
         async function startAmbientDrone() {
             if (isDrawing) return;
             const ctx = await getAudioCtx();
             if (!ctx || !masterGain || isDrawing || ctx.state !== 'running') return;
 
             if (ambientNodes) {
-                const now = ctx.currentTime;
-                ambientNodes.ambGain.gain.setTargetAtTime(0.055, now, 0.4);
+                ambientNodes.ambGain.gain.setTargetAtTime(0.85, ctx.currentTime, 0.25);
+                scheduleNextSwish(ctx);
                 return;
             }
 
-            const now = ctx.currentTime;
-
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(320, now);
-            filter.Q.setValueAtTime(0.5, now);
+            const noiseLen = Math.floor(ctx.sampleRate * 2.4);
+            const noiseBuffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+            const ch = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseLen; i++) {
+                ch[i] = Math.random() * 2 - 1;
+            }
 
             const ambGain = ctx.createGain();
-            ambGain.gain.setValueAtTime(0.0001, now);
-            ambGain.gain.exponentialRampToValueAtTime(0.055, now + 1.8);
-
-            // Dua sine bersih (D2 + A2) supaya tidak berbau "radio rusak"
-            const oscLow = ctx.createOscillator();
-            oscLow.type = 'sine';
-            oscLow.frequency.setValueAtTime(73.42, now);
-
-            const oscFifth = ctx.createOscillator();
-            oscFifth.type = 'sine';
-            oscFifth.frequency.setValueAtTime(110.0, now);
-
-            // Denyut volume halus (bukan sweep frekuensi)
-            const pulseGain = ctx.createGain();
-            pulseGain.gain.setValueAtTime(0.75, now);
-
-            const lfo = ctx.createOscillator();
-            lfo.type = 'sine';
-            lfo.frequency.setValueAtTime(0.12, now);
-
-            const lfoDepth = ctx.createGain();
-            lfoDepth.gain.setValueAtTime(0.25, now);
-
-            lfo.connect(lfoDepth);
-            lfoDepth.connect(pulseGain.gain);
-
-            oscLow.connect(filter);
-            oscFifth.connect(filter);
-            filter.connect(pulseGain);
-            pulseGain.connect(ambGain);
+            ambGain.gain.setValueAtTime(0.85, ctx.currentTime);
             ambGain.connect(masterGain);
 
-            oscLow.start(now);
-            oscFifth.start(now);
-            lfo.start(now);
+            ambientNodes = { noiseBuffer, ambGain };
 
-            ambientNodes = { oscLow, oscFifth, lfo, lfoDepth, pulseGain, ambGain, filter };
+            triggerPortalSwish(ctx);
+            scheduleNextSwish(ctx);
         }
 
         function stopAmbientDrone() {
+            clearTimeout(ambientTimer);
+            ambientTimer = null;
             if (!ambientNodes || !audioCtx) return;
-            const { oscLow, oscFifth, lfo, ambGain } = ambientNodes;
+            const { ambGain } = ambientNodes;
             const now = audioCtx.currentTime;
             try {
                 ambGain.gain.cancelScheduledValues(now);
                 ambGain.gain.setValueAtTime(Math.max(0.0001, ambGain.gain.value), now);
-                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-                [oscLow, oscFifth, lfo].forEach(node => {
-                    if (node && typeof node.stop === 'function') node.stop(now + 0.52);
-                });
+                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+                setTimeout(() => {
+                    try { ambGain.disconnect(); } catch (_) { }
+                }, 360);
             } catch (_) { }
             ambientNodes = null;
         }
@@ -1142,6 +1281,7 @@
                 card.querySelector('.count').textContent = '0';
                 card.classList.remove('active');
             });
+            setNextButtonVisible(false);
             $('replayBtn').classList.add('hidden');
         }
 
@@ -1185,11 +1325,13 @@
             resetTeams();
 
             queue.forEach(person => addParticipant(person));
+            setNextButtonVisible(true);
         }
 
         async function runDraw() {
             if (!sourceData || isDrawing || !sourceData.total) return;
             isDrawing = true;
+            setNextButtonVisible(false);
             disarmAmbientListeners();
             stopAmbientDrone();
             await getAudioCtx();
@@ -1243,6 +1385,7 @@
 
             playBoardComplete();
             isDrawing = false;
+            setNextButtonVisible(true);
         }
 
         armAmbientListeners();
