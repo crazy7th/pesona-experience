@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#140603">
+    <title>Zone Scan · NITI Warrior</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --cp-glow: rgba(217, 83, 30, .30);
+            --cp-accent: #ffbe76;
+            --cp-ring: rgba(255, 190, 118, .88);
+            --cp-sweep-a: rgba(255, 170, 82, .36);
+            --cp-sweep-b: rgba(255, 120, 48, .08);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #140603;
+            color: #fff3e4;
+            overflow: hidden;
+            user-select: none;
+            font-family: "Plus Jakarta Sans", sans-serif;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 50% 48%, var(--cp-glow), rgba(16, 4, 2, .95) 70%),
+                repeating-radial-gradient(circle at 50% 50%, rgba(255, 190, 118, .03) 0 2px, transparent 2px 44px);
+            z-index: 0;
+            pointer-events: none;
+            transition: background .35s ease;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+        }
+
+        .topbar {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(20, 6, 3, .82);
+            border: 1px solid rgba(255, 190, 118, .28);
+            backdrop-filter: blur(10px);
+        }
+
+        .pill {
+            border: 1px solid rgba(255, 190, 118, .25);
+            background: transparent;
+            color: #fff3e4;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .pill.active {
+            background: var(--cp-accent);
+            color: #160602;
+            border-color: var(--cp-accent);
+            font-weight: 700;
+        }
+
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 64px clamp(16px, 4vw, 40px) 24px;
+            z-index: 2;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .portal-wrap {
+            position: relative;
+            width: min(68vmin, 430px);
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+        }
+
+        .portal-ring-outer {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 255, 255, .24);
+            animation: spinSlow 22s linear infinite;
+        }
+
+        .portal-ring-mid {
+            position: absolute;
+            inset: 7%;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--cp-ring);
+            border-right-color: var(--cp-sweep-a);
+            animation: spinFast 5.5s linear infinite;
+        }
+
+        .portal-sweep {
+            position: absolute;
+            inset: 10%;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, var(--cp-sweep-a) 0deg, var(--cp-sweep-b) 65deg, transparent 130deg 360deg);
+            -webkit-mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+            mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+            animation: spinFast 3.4s linear infinite;
+        }
+
+        .portal-pulse {
+            position: absolute;
+            inset: 13%;
+            border-radius: 50%;
+            border: 1.5px solid var(--cp-sweep-a);
+            animation: pulseRing 2.2s ease-out infinite;
+        }
+
+        .portal {
+            position: relative;
+            width: 74%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            border: 1.5px solid color-mix(in srgb, var(--cp-accent) 68%, transparent);
+            background: radial-gradient(circle, var(--cp-glow), rgba(20, 5, 3, .92) 74%);
+            box-shadow: 0 0 65px var(--cp-glow), inset 0 0 34px rgba(255, 255, 255, .08);
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        }
+
+        .portal-wrap.is-locked {
+            opacity: .65;
+            filter: grayscale(.35);
+        }
+
+        .portal-wrap.is-busy .portal-sweep,
+        .portal-wrap.is-busy .portal-ring-mid {
+            animation-duration: .8s;
+        }
+
+        .portal-wrap.is-error .portal {
+            border-color: #f87171;
+            box-shadow: 0 0 75px rgba(239, 68, 68, .55);
+        }
+
+        @keyframes spinSlow {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spinFast {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
+        @keyframes pulseRing {
+            0% {
+                transform: scale(.86);
+                opacity: .75;
+            }
+
+            100% {
+                transform: scale(1.16);
+                opacity: 0;
+            }
+        }
+
+        .card {
+            width: min(92vw, 440px);
+            border-radius: 26px;
+            padding: 36px;
+            border: 1px solid rgba(255, 220, 175, .45);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
+        }
+
+        .card.tiger {
+            background: linear-gradient(145deg, #8f1622, #240408);
+        }
+
+        .card.cobra {
+            background: linear-gradient(145deg, #11478f, #041024);
+        }
+
+        .card.crocodile {
+            background: linear-gradient(145deg, #106e4d, #031a12);
+        }
+
+        .card.leopard {
+            background: linear-gradient(145deg, #87620e, #1f1502);
+        }
+
+        #rfidInput {
+            position: fixed;
+            left: -9999px;
+            opacity: 0;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(60, 14, 10, .95);
+            border: 1px solid rgba(255, 190, 118, .5);
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity .15s ease;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="topbar" aria-label="Switch Zona & Batch">
+        <button type="button" class="pill" data-cp="CP1">POWER</button>
+        <button type="button" class="pill" data-cp="CP2">TRUST</button>
+        <button type="button" class="pill" data-cp="CP3">RESPECT</button>
+        <button type="button" class="pill" data-batch="A">BATCH A</button>
+        <button type="button" class="pill" data-batch="B">BATCH B</button>
+        <button type="button" class="pill" data-reader="A">READER A</button>
+        <button type="button" class="pill" data-reader="B">READER B</button>
+    </nav>
+
+    <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID input">
+    <div id="toast" role="status"></div>
+
+    <section id="portalScreen" class="screen active">
+        <div id="portalWrap" class="portal-wrap is-locked">
+            <div class="portal-ring-outer"></div>
+            <div class="portal-ring-mid"></div>
+            <div class="portal-sweep"></div>
+            <div class="portal-pulse"></div>
+            <div class="portal">
+                <div class="text-center px-4">
+                    <div id="portalValue" class="mono text-[11px] tracking-[.28em] uppercase text-[#fff3e4]/65 mb-1">
+                        POWER</div>
+                    <div id="portalText" class="display text-3xl sm:text-4xl font-bold" style="color: var(--cp-accent)">
+                        WAIT START</div>
+                    <div id="portalSub" class="mono text-[11px] tracking-[.22em] text-[#fff3e4]/75 mt-1.5">CP1_A · BATCH
+                        A</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="revealScreen" class="screen">
+        <article id="playerCard" class="card tiger text-left cursor-pointer" title="Tap untuk lanjut">
+            <div id="playerName" class="display text-4xl font-extrabold text-white break-words">-</div>
+            <div class="h-px bg-white/25 my-5"></div>
+            <div class="flex items-center justify-between gap-3">
+                <div id="teamName" class="display text-2xl font-bold text-[#ffbe76]">-</div>
+                <div id="elapsedBadge" class="mono text-sm text-white/85">00:00</div>
+            </div>
+        </article>
+    </section>
+
+    <script src="../shared/arena-store.js"></script>
+    <script>
+        const CHECKPOINT_META = {
+            CP1: { zone: 'power', value: 'POWER', glow: 'rgba(217,83,30,.30)', accent: '#ffbe76', ring: 'rgba(255,190,118,.88)', sweepA: 'rgba(255,170,82,.36)', sweepB: 'rgba(255,120,48,.08)' },
+            CP2: { zone: 'trust', value: 'TRUST', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
+            CP3: { zone: 'respect', value: 'RESPECT', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
+        };
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const params = new URLSearchParams(location.search);
+
+        let cp = CHECKPOINT_META[(params.get('cp') || 'CP1').toUpperCase()] ? (params.get('cp') || 'CP1').toUpperCase() : 'CP1';
+        let batch = ArenaStore.normalizeBatch(params.get('batch') || 'A');
+        let readerSlot = ['A', 'B'].includes((params.get('reader') || 'A').toUpperCase()) ? (params.get('reader') || 'A').toUpperCase() : 'A';
+        const session = () => (batch === 'B' ? 'S2' : 'S1');
+
+        const rfidInput = document.getElementById('rfidInput');
+        const portalWrap = document.getElementById('portalWrap');
+        let activeScreen = 'portalScreen';
+        let scanBusy = false;
+        let scanTimer = null;
+        let returnTimer = null;
+        let isRunningGate = false;
+
+        function applyThemeAndPills() {
+            const meta = CHECKPOINT_META[cp];
+            const s = document.documentElement.style;
+            s.setProperty('--cp-glow', meta.glow);
+            s.setProperty('--cp-accent', meta.accent);
+            s.setProperty('--cp-ring', meta.ring);
+            s.setProperty('--cp-sweep-a', meta.sweepA);
+            s.setProperty('--cp-sweep-b', meta.sweepB);
+
+            document.getElementById('portalValue').textContent = meta.value;
+            document.getElementById('portalSub').textContent = `${cp}_${readerSlot} · BATCH ${batch}`;
+            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', b.dataset.cp === cp));
+            document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
+            document.querySelectorAll('[data-reader]').forEach(b => b.classList.toggle('active', b.dataset.reader === readerSlot));
+        }
+
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg; el.classList.add('show');
+            clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+
+        function focusInput() {
+            if (activeScreen !== 'portalScreen' || !isRunningGate) return;
+            try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
+        }
+
+        function showScreen(id) {
+            activeScreen = id;
+            document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+            if (id === 'portalScreen') focusInput();
+        }
+
+        function checkGateRunning() {
+            const zone = CHECKPOINT_META[cp].zone;
+            const anyRunning = ArenaStore.TEAMS.some(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
+            isRunningGate = anyRunning;
+            portalWrap.classList.toggle('is-locked', !isRunningGate);
+            if (!scanBusy) {
+                document.getElementById('portalText').textContent = isRunningGate ? 'TAP' : 'WAIT START';
+            }
+            focusInput();
+        }
+
+        async function api(action, payload) {
+            const res = await fetch(API_URL, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.assign({ action }, payload || {}))
+            });
+            const json = await res.json();
+            if (!res.ok || !json || json.success !== true) throw new Error((json && json.error) || 'Gagal');
+            return json.data;
+        }
+
+        function backToPortal() {
+            clearTimeout(returnTimer);
+            portalWrap.classList.remove('is-busy', 'is-error');
+            checkGateRunning();
+            showScreen('portalScreen');
+        }
+
+        function showReveal(data) {
+            const team = ArenaStore.normalizeTeam(data.team || 'tiger');
+            const label = ArenaStore.resolveAnonLabel(team, batch, data.playerId || data.rfidId || '', data.playerName || '');
+            document.getElementById('playerCard').className = `card ${team} text-left cursor-pointer`;
+            document.getElementById('playerName').textContent = label;
+            document.getElementById('teamName').textContent = team.toUpperCase();
+            const sec = Math.floor((data.elapsedMs || 0) / 1000);
+            document.getElementById('elapsedBadge').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+            showScreen('revealScreen');
+            clearTimeout(returnTimer);
+            returnTimer = setTimeout(backToPortal, 1300);
+        }
+
+        async function captureScan() {
+            if (scanBusy || activeScreen !== 'portalScreen') return;
+            const rfidId = String(rfidInput.value || '').replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
+            rfidInput.value = '';
+            if (!rfidId) return;
+
+            if (!isRunningGate) {
+                portalWrap.classList.add('is-error');
+                toast('Belum di-start operator');
+                setTimeout(backToPortal, 500);
+                return;
+            }
+
+            scanBusy = true;
+            portalWrap.classList.remove('is-error');
+            portalWrap.classList.add('is-busy');
+            document.getElementById('portalText').textContent = 'SCAN';
+
+            const zone = CHECKPOINT_META[cp].zone;
+            try {
+                let payload = null;
+                try {
+                    payload = await api('processRfidTap', { rfidId, session: session(), checkpoint: cp, readerId: `${cp}_${readerSlot}`, readerSlot });
+                } catch (_) {
+                    const runningTeam = ArenaStore.TEAMS.find(t => ArenaStore.getRun(zone, t.id, batch).status === 'RUNNING');
+                    if (runningTeam) {
+                        const rec = ArenaStore.recordFinish({ zone, team: runningTeam.id, batch, rfid: rfidId });
+                        if (rec.ok) payload = { playerId: rec.entry.rfid, playerName: rec.entry.playerName, team: runningTeam.id, elapsedMs: rec.entry.elapsedMs };
+                    }
+                }
+                if (!payload) throw new Error('Scan ditolak');
+                showReveal(payload);
+            } catch (err) {
+                portalWrap.classList.add('is-error');
+                toast(err.message || 'Ditolak');
+                setTimeout(backToPortal, 500);
+            } finally {
+                scanBusy = false;
+                rfidInput.value = '';
+                if (activeScreen === 'portalScreen') focusInput();
+            }
+        }
+
+        document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { cp = b.dataset.cp; applyThemeAndPills(); checkGateRunning(); }));
+        document.querySelectorAll('[data-batch]').forEach(b => b.addEventListener('click', () => { batch = b.dataset.batch; applyThemeAndPills(); checkGateRunning(); }));
+        document.querySelectorAll('[data-reader]').forEach(b => b.addEventListener('click', () => { readerSlot = b.dataset.reader; applyThemeAndPills(); }));
+        document.getElementById('playerCard').addEventListener('click', backToPortal);
+
+        rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); } });
+        rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, 180); });
+        document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button')) setTimeout(focusInput, 20); });
+        window.addEventListener('arena:updated', checkGateRunning);
+        setInterval(checkGateRunning, 1500);
+
+        applyThemeAndPills();
+        checkGateRunning();
+    </script>
+</body>
+
+</html>

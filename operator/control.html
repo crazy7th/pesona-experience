@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Control · NITI Warrior</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #140603;
+            color: #fff3e4;
+            font-family: system-ui, sans-serif;
+            padding: 24px;
+        }
+
+        .wrap {
+            max-width: 940px;
+            margin: 0 auto;
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            padding: 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 190, 118, .3);
+            background: #1f0904;
+            display: grid;
+            gap: 12px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        input,
+        select,
+        button {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 190, 118, .4);
+            background: #120402;
+            color: #fff;
+        }
+
+        button {
+            background: #ffbe76;
+            color: #1b0803;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button.danger {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        button.ghost {
+            background: transparent;
+            color: #ffbe76;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: ui-monospace, monospace;
+            font-size: 12px;
+        }
+
+        th,
+        td {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255, 190, 118, .15);
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div class="row" style="justify-content: space-between;">
+            <h1 style="margin:0;">#4 Admin Control &amp; Force Finish</h1>
+            <a id="openShowdown" href="../showdown.html" target="_blank" style="color:#ffbe76;">Buka Showdown →</a>
+        </div>
+
+        <div class="card">
+            <strong>Kontrol Kompetisi</strong>
+            <div class="row">
+                <select id="zone"></select>
+                <select id="team"></select>
+                <select id="batch">
+                    <option value="A">Batch A (S1)</option>
+                    <option value="B">Batch B (S2)</option>
+                </select>
+                <button type="button" id="startCompBtn">▶ Start</button>
+                <button type="button" id="stopCompBtn" class="ghost">■ Stop</button>
+                <button type="button" id="resetRunBtn" class="danger">Reset Run</button>
+            </div>
+        </div>
+
+        <form class="card" id="forceForm">
+            <strong>Force Finish Player (Label Anonim Otomatis)</strong>
+            <div class="row">
+                <select id="slotSelect" title="Pilih nomor slot 1-10"></select>
+                <input id="rfid" placeholder="No / RFID (opsional jika pakai slot)" style="min-width:210px;">
+                <select id="status">
+                    <option value="DONE">FORCE DONE (CLEAR)</option>
+                    <option value="FAILED">MARK FAILED</option>
+                </select>
+                <button type="submit">Force Finish</button>
+            </div>
+        </form>
+
+        <div class="card">
+            <strong>Log Finish / Override</strong>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Zona</th>
+                        <th>Tim</th>
+                        <th>Batch</th>
+                        <th>RFID</th>
+                        <th>Label</th>
+                        <th>Elapsed</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="logBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="../shared/arena-store.js"></script>
+    <script>
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const ADMIN_PASSCODE = '2787';
+        const $ = id => document.getElementById(id);
+        const ZONE_TO_CP = { power: 'CP1', trust: 'CP2', respect: 'CP3' };
+
+        function guardPasscode() {
+            const k = 'POTW_ADMIN_PASSCODE';
+            if (localStorage.getItem(k) === ADMIN_PASSCODE) return true;
+            const input = prompt('Masukkan Admin Passcode:');
+            if (input === ADMIN_PASSCODE) { localStorage.setItem(k, input); return true; }
+            alert('Passcode salah.');
+            return false;
+        }
+
+        async function callApi(action, payload) {
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.assign({ action }, payload))
+                });
+            } catch (_) { }
+        }
+
+        function populateSlots() {
+            const team = $('team').value || 'tiger';
+            const batch = $('batch').value || 'A';
+            const roster = ArenaStore.buildAnonRoster(team, batch, 10);
+            $('slotSelect').innerHTML = roster.map(r =>
+                `<option value="${r.playerId}">${r.playerName} (#${r.playerId})</option>`
+            ).join('');
+            const batchNum = batch === 'B' ? 2 : 1;
+            const cpNum = $('zone').value === 'trust' ? 2 : $('zone').value === 'respect' ? 3 : 1;
+            $('openShowdown').href = `../showdown.html?batch=${batchNum}&cp=${cpNum}`;
+        }
+
+        function renderLog() {
+            const items = ArenaStore.load().finishes.slice().reverse().slice(0, 40);
+            $('logBody').innerHTML = items.map(f =>
+                `<tr><td>${f.zone}</td><td>${f.team}</td><td>${f.batch}</td><td>${f.rfid}</td><td>${f.playerName}</td><td>${(f.elapsedMs / 1000).toFixed(1)}s</td><td>${f.status}${f.forcedByAdmin ? ' [ADMIN]' : ''}</td></tr>`
+            ).join('');
+        }
+
+        $('zone').innerHTML = ArenaStore.ZONES.map(z => `<option value="${z.id}">${z.label}</option>`).join('');
+        $('team').innerHTML = ArenaStore.TEAMS.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+        $('zone').addEventListener('change', populateSlots);
+        $('team').addEventListener('change', populateSlots);
+        $('batch').addEventListener('change', populateSlots);
+
+        $('startCompBtn').addEventListener('click', async () => {
+            if (!guardPasscode()) return;
+            const zone = $('zone').value, team = $('team').value, batch = $('batch').value;
+            ArenaStore.startRun(zone, team, batch);
+            await callApi('startCompetition', { session: batch === 'B' ? 'S2' : 'S1', checkpoint: ZONE_TO_CP[zone] });
+            alert('Run dimulai.');
+        });
+
+        $('stopCompBtn').addEventListener('click', async () => {
+            if (!guardPasscode()) return;
+            const zone = $('zone').value, team = $('team').value, batch = $('batch').value;
+            ArenaStore.finishRun(zone, team, batch);
+            await callApi('stopCompetition', { session: batch === 'B' ? 'S2' : 'S1', checkpoint: ZONE_TO_CP[zone] });
+            alert('Run dihentikan.');
+        });
+
+        $('resetRunBtn').addEventListener('click', () => {
+            if (!guardPasscode()) return;
+            if (!confirm('Reset run & finish kombinasi ini?')) return;
+            ArenaStore.resetRun($('zone').value, $('team').value, $('batch').value);
+            renderLog();
+        });
+
+        $('forceForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!guardPasscode()) return;
+            const zone = $('zone').value, team = $('team').value, batch = $('batch').value;
+            const slotId = $('slotSelect').value;
+            const rfid = ($('rfid').value.trim() || slotId).toUpperCase();
+            const anonName = ArenaStore.resolveAnonLabel(team, batch, rfid, '');
+            const status = $('status').value;
+
+            const res = ArenaStore.recordFinish({ zone, team, batch, rfid, playerName: anonName, status, forcedByAdmin: true });
+            await callApi('forceFinishPlayer', {
+                session: batch === 'B' ? 'S2' : 'S1',
+                checkpoint: ZONE_TO_CP[zone],
+                team, rfidId: rfid, playerName: anonName, status
+            });
+            $('rfid').value = '';
+            renderLog();
+            if (res.ok) alert(`Force finish tersimpan: ${anonName}`);
+        });
+
+        window.addEventListener('arena:updated', renderLog);
+        populateSlots();
+        renderLog();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#140603">
+    <title>Spirit of The Warrior · Final Showdown</title>
+    
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#8f2d0e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-dark: #120503;
+            --gold: #ffbe76;
+            --gold-bright: #fff3e4;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: var(--bg-dark);
+            color: #fff3e4;
+            font-family: "DM Sans", sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 50% 45%, rgba(168, 56, 18, .28), transparent 62%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .2), transparent 65%),
+                linear-gradient(160deg, #0f0402, #240a04 50%, #0d0302);
+            z-index: 0;
+        }
+
+        #particles {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Top minimal bar (keeps center of photo completely clean) */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: linear-gradient(180deg, rgba(12, 4, 2, .88), transparent);
+            pointer-events: none;
+        }
+
+        .top-pill {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(18, 6, 3, .82);
+            border: 1px solid rgba(255, 190, 118, .32);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Main stage */
+        .stage {
+            position: relative;
+            z-index: 2;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            perspective: 1400px;
+        }
+
+        /* 6x4 Jigsaw Board */
+        .board-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 1280px;
+            aspect-ratio: 3 / 2;
+            max-height: calc(100vh - 36px);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow:
+                0 40px 110px rgba(0, 0, 0, .88),
+                0 0 0 1px rgba(255, 215, 165, .42),
+                0 0 80px rgba(217, 83, 30, .25),
+                inset 0 0 40px rgba(0, 0, 0, .55);
+            background: #140704;
+            transform-style: preserve-3d;
+            transition: transform .18s ease-out, box-shadow .35s ease;
+        }
+
+        .board-wrap::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            pointer-events: none;
+            z-index: 15;
+            box-shadow: inset 0 1px 0 rgba(255, 240, 215, .36), inset 0 0 0 1px rgba(255, 190, 118, .16);
+        }
+
+        /* Subtle zone corner labels */
+        .zone-tag {
+            position: absolute;
+            z-index: 12;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-family: "Orbitron", sans-serif;
+            font-size: clamp(9px, 1vw, 12px);
+            font-weight: 700;
+            letter-spacing: .12em;
+            background: rgba(12, 4, 2, .84);
+            backdrop-filter: blur(10px);
+            border: 1px solid currentColor;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+            pointer-events: none;
+            transition: transform .4s ease, box-shadow .4s ease, opacity .4s ease;
+        }
+
+        .zone-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .zone-tag.done {
+            box-shadow: 0 0 24px currentColor, 0 8px 24px rgba(0, 0, 0, .45);
+            transform: scale(1.07);
+        }
+
+        .zone-tag.red {
+            top: 12px;
+            left: 12px;
+            color: #ff5e57;
+        }
+
+        .zone-tag.yellow {
+            top: 12px;
+            right: 12px;
+            color: #ffd32a;
+        }
+
+        .zone-tag.green {
+            bottom: 12px;
+            left: 12px;
+            color: #0be881;
+        }
+
+        .zone-tag.blue {
+            bottom: 12px;
+            right: 12px;
+            color: #38a3ff;
+        }
+
+        /* Hide all corner zone tags when photo is fully revealed (clean big screen view) */
+        .board-wrap.all-done .zone-tag {
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+        }
+
+        /* Floating Standings Button (appears after all 24 pieces are open) */
+        .standings-btn {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 25;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(20, 8, 4, .88);
+            border: 1px solid rgba(255, 190, 118, .55);
+            color: #fff3e4;
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .14em;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+            backdrop-filter: blur(8px);
+            transition: transform .2s ease, background .2s ease;
+        }
+
+        .standings-btn.visible {
+            display: inline-flex;
+        }
+
+        .standings-btn:hover {
+            background: rgba(255, 190, 118, .22);
+            transform: scale(1.04);
+        }
+
+        /* Auto ambient light sweep across the board (for big screen without mouse) */
+        .board-glare {
+            position: absolute;
+            inset: -25%;
+            pointer-events: none;
+            z-index: 14;
+            opacity: 1;
+            background: linear-gradient(120deg, transparent 36%, rgba(255, 240, 215, .14) 50%, transparent 64%);
+            transform: translateX(-65%) rotate(8deg);
+            animation: autoSweep 7s ease-in-out infinite;
+        }
+
+        @keyframes autoSweep {
+
+            0%,
+            10% {
+                transform: translateX(-65%) rotate(8deg);
+            }
+
+            55%,
+            100% {
+                transform: translateX(65%) rotate(8deg);
+            }
+        }
+
+        /* Puzzle SVG canvas */
+        #puzzleSvg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .puzzle-piece {
+            transition: opacity .65s cubic-bezier(.16, 1, .3, 1), filter .35s ease, transform .3s cubic-bezier(.16, 1, .3, 1);
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        .puzzle-piece:not(.revealed):hover {
+            filter: brightness(1.45) drop-shadow(0 0 14px rgba(255, 224, 185, .45));
+        }
+
+        .puzzle-piece .piece-cover {
+            transition: opacity .75s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .puzzle-piece.revealed .piece-cover {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .puzzle-piece .piece-border {
+            transition: stroke-opacity .7s ease, stroke-width .4s ease;
+        }
+
+        .board-wrap.all-done .puzzle-piece .piece-border {
+            stroke-opacity: 0 !important;
+        }
+
+        .puzzle-piece.just-opened {
+            animation: piecePop .85s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        @keyframes piecePop {
+            0% {
+                filter: brightness(2.4) drop-shadow(0 0 22px #fff);
+                transform: scale(1.06);
+            }
+
+            100% {
+                filter: brightness(1);
+                transform: scale(1);
+            }
+        }
+
+        /* Grand Finale Leaderboard Overlay */
+        .finale-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: radial-gradient(ellipse at 50% 45%, rgba(45, 14, 6, .42), rgba(10, 3, 2, .68) 78%);
+            backdrop-filter: blur(2px);
+            text-align: center;
+        }
+
+        .finale-overlay.show {
+            display: flex;
+            animation: finaleIn .8s cubic-bezier(.16, 1, .3, 1) forwards;
+        }
+
+        /* Simulation & Control Bar */
+        .sim-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 25;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(20, 8, 4, .85);
+            border: 1px solid rgba(255, 190, 118, .35);
+            color: #ffbe76;
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            letter-spacing: .16em;
+            cursor: pointer;
+            opacity: .7;
+            transition: opacity .2s ease;
+        }
+
+        .sim-toggle:hover {
+            opacity: 1;
+        }
+
+        .sim-panel {
+            position: fixed;
+            top: 52px;
+            right: 16px;
+            z-index: 25;
+            display: none;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(18, 6, 3, .92);
+            border: 1px solid rgba(255, 190, 118, .35);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+        }
+
+        .sim-panel.open {
+            display: flex;
+        }
+
+        .sim-btn {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, .2);
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .1em;
+            cursor: pointer;
+            color: #fff;
+            transition: transform .15s ease;
+        }
+
+        .sim-btn:active {
+            transform: scale(.94);
+        }
+
+        #rfidInput {
+            position: fixed;
+            opacity: 0;
+            pointer-events: none;
+            left: -1000px;
+            top: -1000px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            padding: 9px 20px;
+            border-radius: 999px;
+            background: rgba(20, 6, 3, .92);
+            border: 1px solid rgba(255, 190, 118, .5);
+            color: #fff3e4;
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            letter-spacing: .14em;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease;
+        }
+
+        #toast.show {
+            opacity: 1;
+        }
+
+        @keyframes finaleIn {
+            from {
+                opacity: 0;
+                transform: scale(1.04);
+                filter: blur(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+                filter: blur(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="particles"></canvas>
+    <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID reader input">
+    <div id="toast" role="status"></div>
+
+    <!-- Main 6x4 Jigsaw Arena -->
+    <main class="stage" id="boardStage">
+        <div class="board-wrap" id="boardWrap">
+            <div class="board-glare" id="boardGlare"></div>
+            <!-- Corner Faction Tags (clear of photo center) -->
+            <div class="zone-tag red" id="tag-MERAH">
+                <span class="zone-dot"></span><span>RED</span><span class="font-mono opacity-80"
+                    id="prog-MERAH">0/6</span>
+            </div>
+            <div class="zone-tag yellow" id="tag-KUNING">
+                <span class="zone-dot"></span><span>YELLOW</span><span class="font-mono opacity-80"
+                    id="prog-KUNING">0/6</span>
+            </div>
+            <div class="zone-tag green" id="tag-HIJAU">
+                <span class="zone-dot"></span><span>GREEN</span><span class="font-mono opacity-80"
+                    id="prog-HIJAU">0/6</span>
+            </div>
+            <div class="zone-tag blue" id="tag-BIRU">
+                <span class="zone-dot"></span><span>BLUE</span><span class="font-mono opacity-80"
+                    id="prog-BIRU">0/6</span>
+            </div>
+
+            <!-- Interactive SVG Jigsaw Board -->
+            <svg id="puzzleSvg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice"></svg>
+        </div>
+    </main>
+
+    <!-- Grand Finale Leaderboard Overlay -->
+    <section class="finale-overlay" id="finaleOverlay">
+        <div class="font-mono text-xs tracking-[.38em] text-[#ffbe76] uppercase mb-3 hidden">ONE TEAM · ONE SPIRIT</div>
+        <h2 class="text-4xl sm:text-6xl font-black tracking-wider mb-8 hidden"
+            style="font-family:'Orbitron',sans-serif;">
+            FINAL
+            <br />STANDINGS
+        </h2>
+        <div id="leaderboardList" class="w-full max-w-md flex flex-col gap-3 mb-8"></div>
+        <div class="flex flex-wrap justify-center gap-3">
+            <button id="viewPhotoBtn"
+                class="px-6 py-3 rounded-full border border-[#ffbe76]/50 bg-black/50 text-[#fff3e4] font-bold tracking-[.14em] text-xs cursor-pointer"
+                style="font-family:'Orbitron',sans-serif;">
+                VIEW PHOTO
+            </button>
+            <button id="viewRecapBtn"
+                class="px-6 py-3 rounded-full border border-[#ffbe76]/60 bg-[#ffbe76] text-[#1a0702] font-bold tracking-[.14em] text-xs cursor-pointer"
+                style="font-family:'Orbitron',sans-serif;">
+                RECAP STAGES
+            </button>
+            <button id="resetBtn"
+                class="px-6 py-3 rounded-full border border-[#ffbe76]/60 bg-[#ffbe76] text-[#1a0702] font-bold tracking-[.14em] text-xs cursor-pointer"
+                style="font-family:'Orbitron',sans-serif;">
+                RESET
+            </button>
+        </div>
+    </section>
+
+    <!-- Standings Button (shown when photo is fully revealed so MC can reopen winners anytime) -->
+    <button class="standings-btn" id="standingsBtn" type="button">🏆 STANDINGS</button>
+
+    <!-- Simulation Panel -->
+    <button class="sim-toggle" id="simToggle" type="button">TEST / SIM</button>
+    <div class="sim-panel" id="simPanel">
+        <button class="sim-btn bg-[#8f1d1d]" data-sim="MERAH">+ RED</button>
+        <button class="sim-btn bg-[#8f6d0d]" data-sim="KUNING">+ YELLOW</button>
+        <button class="sim-btn bg-[#0d6e43]" data-sim="HIJAU">+ GREEN</button>
+        <button class="sim-btn bg-[#0d4d8f]" data-sim="BIRU">+ BLUE</button>
+        <button class="sim-btn bg-[#33221c]" id="simReset">RESET</button>
+    </div>
+
+    <script>
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+
+        /**
+         * Ganti URL ini dengan foto bersama asli (rasio 3:2) jika sudah tersedia.
+         */
+        const GROUP_PHOTO_URL = createWarmGroupPlaceholder();
+
+        const COLS = 6;
+        const ROWS = 4;
+        const PIECE_W = 1200 / COLS; // 200
+        const PIECE_H = 800 / ROWS;  // 200
+
+        const FACTIONS = {
+            MERAH: { name: 'RED NINJA', color: '#ff5e57', dark: '#541219', deep: '#24070a' },
+            KUNING: { name: 'YELLOW NINJA', color: '#ffd32a', dark: '#4f3a0b', deep: '#211704' },
+            HIJAU: { name: 'GREEN NINJA', color: '#0be881', dark: '#0d472e', deep: '#051f14' },
+            BIRU: { name: 'BLUE NINJA', color: '#38a3ff', dark: '#0e3263', deep: '#06152b' }
+        };
+
+        /**
+         * Placeholder foto bersama bernuansa hangat (golden hour campfire + siluet seluruh tim)
+         */
+        function createWarmGroupPlaceholder() {
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+                    <defs>
+                        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#2b1019"/>
+                            <stop offset="48%" stop-color="#9e3a1f"/>
+                            <stop offset="82%" stop-color="#f59e42"/>
+                            <stop offset="100%" stop-color="#ffe2a8"/>
+                        </linearGradient>
+                        <radialGradient id="sun" cx="50%" cy="62%" r="36%">
+                            <stop offset="0%" stop-color="#fff6d6" stop-opacity="0.95"/>
+                            <stop offset="45%" stop-color="#ffbe76" stop-opacity="0.45"/>
+                            <stop offset="100%" stop-color="#ffbe76" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    <rect width="1200" height="800" fill="url(#sky)"/>
+                    <circle cx="600" cy="495" r="320" fill="url(#sun)"/>
+                    <circle cx="600" cy="500" r="105" fill="#fff4d4" opacity="0.92"/>
+                    <!-- Soft distant hills -->
+                    <path d="M0 590 Q240 500 500 565 T1000 540 T1200 580 V800 H0 Z" fill="#4a1d16" opacity="0.8"/>
+                    <path d="M0 645 Q320 570 620 625 T1200 605 V800 H0 Z" fill="#230b08"/>
+                    <!-- Warm silhouettes of team standing shoulder-to-shoulder -->
+                    <g fill="#1a0705">
+                        ${[260, 345, 430, 515, 600, 685, 770, 855, 940].map((x, idx) => {
+                const h = idx % 2 === 0 ? 18 : 0;
+                return `
+                                <circle cx="${x}" cy="${472 + h}" r="24"/>
+                                <path d="M${x - 32} ${660} L${x - 24} ${512 + h} Q${x} ${498 + h} ${x + 24} ${512 + h} L${x + 32} ${660} Z"/>
+                            `;
+            }).join('')}
+                    </g>
+                    <!-- Subtle raised hands glow -->
+                    <text x="600" y="185" text-anchor="middle" fill="#fff3e4" font-family="Orbitron, sans-serif" font-weight="800" font-size="48" letter-spacing="10" opacity="0.92">
+                        SPIRIT OF THE WARRIOR
+                    </text>
+                    <text x="600" y="232" text-anchor="middle" fill="#ffd8a8" font-family="DM Mono, monospace" font-size="18" letter-spacing="8" opacity="0.85">
+                        POWER · TRUST · RESPECT
+                    </text>
+                    <text x="600" y="732" text-anchor="middle" fill="#ffbe76" font-family="DM Sans, sans-serif" font-weight="600" font-size="24" letter-spacing="4" opacity="0.9">
+                        ONE TEAM · TOGETHER WE CONQUER
+                    </text>
+                </svg>
+            `;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        function getTeamForCell(col, row) {
+            if (row < 2 && col < 3) return 'MERAH';
+            if (row < 2 && col >= 3) return 'KUNING';
+            if (row >= 2 && col < 3) return 'HIJAU';
+            return 'BIRU';
+        }
+
+        /**
+         * Builds an authentic interlocking jigsaw path for cell (col, row)
+         */
+        function buildJigsawPath(col, row, hTabs, vTabs) {
+            const x = col * PIECE_W;
+            const y = row * PIECE_H;
+            const w = PIECE_W;
+            const h = PIECE_H;
+            const tab = 28; // tab protrusion depth
+
+            const top = row === 0 ? 0 : hTabs[row - 1][col];
+            const bottom = row === ROWS - 1 ? 0 : hTabs[row][col];
+            const left = col === 0 ? 0 : vTabs[row][col - 1];
+            const right = col === COLS - 1 ? 0 : vTabs[row][col];
+
+            let d = `M ${x} ${y}`;
+
+            // Top edge (left -> right)
+            if (top === 0) {
+                d += ` L ${x + w} ${y}`;
+            } else {
+                const s = top * tab;
+                d += ` L ${x + w * 0.35} ${y}`;
+                d += ` C ${x + w * 0.35} ${y + s * 0.35}, ${x + w * 0.42} ${y + s}, ${x + w * 0.5} ${y + s}`;
+                d += ` C ${x + w * 0.58} ${y + s}, ${x + w * 0.65} ${y + s * 0.35}, ${x + w * 0.65} ${y}`;
+                d += ` L ${x + w} ${y}`;
+            }
+
+            // Right edge (top -> bottom)
+            if (right === 0) {
+                d += ` L ${x + w} ${y + h}`;
+            } else {
+                const s = right * tab;
+                d += ` L ${x + w} ${y + h * 0.35}`;
+                d += ` C ${x + w + s * 0.35} ${y + h * 0.35}, ${x + w + s} ${y + h * 0.42}, ${x + w + s} ${y + h * 0.5}`;
+                d += ` C ${x + w + s} ${y + h * 0.58}, ${x + w + s * 0.35} ${y + h * 0.65}, ${x + w} ${y + h * 0.65}`;
+                d += ` L ${x + w} ${y + h}`;
+            }
+
+            // Bottom edge (right -> left)
+            if (bottom === 0) {
+                d += ` L ${x} ${y + h}`;
+            } else {
+                const s = bottom * tab;
+                d += ` L ${x + w * 0.65} ${y + h}`;
+                d += ` C ${x + w * 0.65} ${y + h + s * 0.35}, ${x + w * 0.58} ${y + h + s}, ${x + w * 0.5} ${y + h + s}`;
+                d += ` C ${x + w * 0.42} ${y + h + s}, ${x + w * 0.35} ${y + h + s * 0.35}, ${x + w * 0.35} ${y + h}`;
+                d += ` L ${x} ${y + h}`;
+            }
+
+            // Left edge (bottom -> top)
+            if (left === 0) {
+                d += ` Z`;
+            } else {
+                const s = left * tab;
+                d += ` L ${x} ${y + h * 0.65}`;
+                d += ` C ${x + s * 0.35} ${y + h * 0.65}, ${x + s} ${y + h * 0.58}, ${x + s} ${y + h * 0.5}`;
+                d += ` C ${x + s} ${y + h * 0.42}, ${x + s * 0.35} ${y + h * 0.35}, ${x} ${y + h * 0.35}`;
+                d += ` Z`;
+            }
+
+            return d;
+        }
+
+        // Game state
+        let state = {};
+        let finishOrder = [];
+        let audioCtx = null;
+
+        function playTone(freq, type = 'sine', duration = 0.14, gainVal = 0.08) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (_) { }
+        }
+
+        function playWinChord() {
+            playTone(523.25, 'triangle', 0.45, 0.09);
+            setTimeout(() => playTone(659.25, 'triangle', 0.5, 0.09), 90);
+            setTimeout(() => playTone(783.99, 'triangle', 0.7, 0.1), 180);
+            setTimeout(() => playTone(1046.5, 'sine', 0.85, 0.1), 270);
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+        }
+
+        function initBoard() {
+            finishOrder = [];
+            state = {};
+            Object.keys(FACTIONS).forEach(k => {
+                state[k] = { pieces: [], opened: [], finished: false, rank: null };
+                document.getElementById('prog-' + k).textContent = '0/6';
+                document.getElementById('tag-' + k).classList.remove('done');
+            });
+
+            document.getElementById('boardWrap').classList.remove('all-done');
+            document.getElementById('finaleOverlay').classList.remove('show');
+            document.getElementById('standingsBtn').classList.remove('visible');
+
+            // Alternating tabs for a balanced jigsaw grid
+            const hTabs = Array.from({ length: ROWS - 1 }, (_, r) =>
+                Array.from({ length: COLS }, (_, c) => ((r + c) % 2 === 0 ? 1 : -1))
+            );
+            const vTabs = Array.from({ length: ROWS }, (_, r) =>
+                Array.from({ length: COLS - 1 }, (_, c) => ((r + c) % 2 === 0 ? -1 : 1))
+            );
+
+            const svg = document.getElementById('puzzleSvg');
+            const ns = 'http://www.w3.org/2000/svg';
+            svg.innerHTML = '';
+
+            // Shared defs with the group photo and clip paths
+            const defs = document.createElementNS(ns, 'defs');
+            Object.entries(FACTIONS).forEach(([key, f]) => {
+                const grad = document.createElementNS(ns, 'linearGradient');
+                grad.setAttribute('id', `cover-grad-${key}`);
+                grad.setAttribute('x1', '0');
+                grad.setAttribute('y1', '0');
+                grad.setAttribute('x2', '1');
+                grad.setAttribute('y2', '1');
+                const s1 = document.createElementNS(ns, 'stop');
+                s1.setAttribute('offset', '0%');
+                s1.setAttribute('stop-color', f.dark);
+                const s2 = document.createElementNS(ns, 'stop');
+                s2.setAttribute('offset', '100%');
+                s2.setAttribute('stop-color', f.deep);
+                grad.appendChild(s1);
+                grad.appendChild(s2);
+                defs.appendChild(grad);
+            });
+            const piecesGroup = document.createElementNS(ns, 'g');
+            svg.appendChild(defs);
+            svg.appendChild(piecesGroup);
+
+            const counts = { MERAH: 0, KUNING: 0, HIJAU: 0, BIRU: 0 };
+
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const teamKey = getTeamForCell(col, row);
+                    const f = FACTIONS[teamKey];
+                    counts[teamKey]++;
+                    const idx = counts[teamKey];
+                    const pieceId = `piece-${teamKey}-${idx}`;
+                    const clipId = `clip-${teamKey}-${idx}`;
+
+                    const pathD = buildJigsawPath(col, row, hTabs, vTabs);
+
+                    // Clip path matching this exact jigsaw piece
+                    const clipPath = document.createElementNS(ns, 'clipPath');
+                    clipPath.setAttribute('id', clipId);
+                    const clipShape = document.createElementNS(ns, 'path');
+                    clipShape.setAttribute('d', pathD);
+                    clipPath.appendChild(clipShape);
+                    defs.appendChild(clipPath);
+
+                    // Piece container
+                    const g = document.createElementNS(ns, 'g');
+                    g.setAttribute('id', pieceId);
+                    g.setAttribute('class', 'puzzle-piece');
+
+                    // Clipped image slice (1200x800 shared photo)
+                    const img = document.createElementNS(ns, 'image');
+                    img.setAttribute('href', GROUP_PHOTO_URL);
+                    img.setAttribute('x', '0');
+                    img.setAttribute('y', '0');
+                    img.setAttribute('width', '1200');
+                    img.setAttribute('height', '800');
+                    img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+                    img.setAttribute('clip-path', `url(#${clipId})`);
+                    g.appendChild(img);
+
+                    // Opaque cover layer shown before unlock
+                    const cover = document.createElementNS(ns, 'path');
+                    cover.setAttribute('d', pathD);
+                    cover.setAttribute('fill', `url(#cover-grad-${teamKey})`);
+                    cover.setAttribute('stroke', f.color);
+                    cover.setAttribute('stroke-opacity', '0.5');
+                    cover.setAttribute('stroke-width', '2.2');
+                    cover.setAttribute('class', 'piece-cover');
+                    g.appendChild(cover);
+
+                    // Subtle border line (fades out when all 24 pieces are unlocked)
+                    const border = document.createElementNS(ns, 'path');
+                    border.setAttribute('d', pathD);
+                    border.setAttribute('fill', 'none');
+                    border.setAttribute('stroke', 'rgba(255, 224, 185, 0.25)');
+                    border.setAttribute('stroke-width', '1.5');
+                    border.setAttribute('class', 'piece-border');
+                    g.appendChild(border);
+
+                    piecesGroup.appendChild(g);
+                    state[teamKey].pieces.push({ id: pieceId, idx });
+                }
+            }
+        }
+
+        function revealRandomTile(teamKey, playerName = '') {
+            const teamState = state[teamKey];
+            if (!teamState || teamState.finished) {
+                showToast(`${FACTIONS[teamKey].name} ALREADY COMPLETE`);
+                return;
+            }
+
+            const remaining = teamState.pieces.filter(p => !teamState.opened.includes(p.id));
+            if (remaining.length === 0) return;
+
+            const pick = remaining[Math.floor(Math.random() * remaining.length)];
+            teamState.opened.push(pick.id);
+
+            const el = document.getElementById(pick.id);
+            el.classList.add('revealed', 'just-opened');
+            setTimeout(() => el.classList.remove('just-opened'), 900);
+
+            playTone(600 + teamState.opened.length * 75, 'triangle', 0.16, 0.08);
+            document.getElementById('prog-' + teamKey).textContent = `${teamState.opened.length}/6`;
+
+            const total = Object.values(state).reduce((sum, s) => sum + s.opened.length, 0);
+
+            const who = playerName ? `${playerName} · ${FACTIONS[teamKey].name}` : FACTIONS[teamKey].name;
+            showToast(`${who} UNLOCKED PIECE #${pick.idx}`);
+
+            if (teamState.opened.length === 6) {
+                teamState.finished = true;
+                finishOrder.push(teamKey);
+                teamState.rank = finishOrder.length;
+                document.getElementById('tag-' + teamKey).classList.add('done');
+                document.getElementById('prog-' + teamKey).textContent = `#${teamState.rank}`;
+                playWinChord();
+                showToast(`${FACTIONS[teamKey].name} FINISHES #${teamState.rank}!`);
+            }
+
+            if (total === 24) {
+                document.getElementById('boardWrap').classList.add('all-done');
+                document.getElementById('standingsBtn').classList.add('visible');
+                setTimeout(showFinale, 1500);
+            }
+        }
+
+        function fireChampionConfetti() {
+            if (typeof confetti !== 'function') return;
+            const colors = ['#ffbe76', '#ffd32a', '#fff3e4', '#ff5e57', '#38a3ff', '#0be881'];
+            confetti({
+                particleCount: 90,
+                spread: 75,
+                origin: { y: 0.62 },
+                colors
+            });
+            setTimeout(() => {
+                confetti({ particleCount: 55, angle: 60, spread: 58, origin: { x: 0.08, y: 0.72 }, colors });
+                confetti({ particleCount: 55, angle: 120, spread: 58, origin: { x: 0.92, y: 0.72 }, colors });
+            }, 260);
+        }
+
+        function showFinale() {
+            const list = document.getElementById('leaderboardList');
+            list.innerHTML = '';
+            const medals = ['🏆', '🥈', '🥉', '#4'];
+            finishOrder.forEach((teamKey, idx) => {
+                const f = FACTIONS[teamKey];
+                const isChamp = idx === 0;
+                const row = document.createElement('div');
+                row.className = isChamp
+                    ? 'flex items-center justify-between px-6 py-5 rounded-2xl border-2 bg-black/90 shadow-2xl scale-105 mb-1 backdrop-blur-md'
+                    : 'flex items-center justify-between px-5 py-3.5 rounded-xl border bg-white/15 backdrop-blur-md';
+                row.style.borderColor = isChamp ? '#ffd32a' : f.color + '88';
+                if (isChamp) {
+                    row.style.boxShadow = `0 0 38px ${f.color}55, 0 12px 32px rgba(0,0,0,0.65)`;
+                }
+                row.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <span class="${isChamp ? 'text-3xl' : 'text-xl font-black'}" style="font-family:'Orbitron',sans-serif;">${medals[idx] || '#' + (idx + 1)}</span>
+                        <div class="flex flex-col text-left">
+                            ${isChamp ? '<span class="font-mono text-[9px] tracking-[.28em] text-[#ffd32a] uppercase">CHAMPION</span>' : ''}
+                            <span class="${isChamp ? 'text-xl font-black' : 'text-base font-bold'} tracking-wider text-white" style="font-family:'Orbitron',sans-serif;">${f.name}</span>
+                        </div>
+                    </div>
+                    <span class="font-mono ${isChamp ? 'text-sm font-bold text-[#ffd32a]' : 'text-xs text-[#fff3e4]/90'} tracking-widest">6/6</span>
+                `;
+                list.appendChild(row);
+            });
+            document.getElementById('finaleOverlay').classList.add('show');
+            fireChampionConfetti();
+        }
+
+        // RFID Listener
+        const rfidInput = document.getElementById('rfidInput');
+        let scanTimer = null, scanBusy = false;
+
+        function focusReader() {
+            try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
+        }
+
+        async function captureScan() {
+            if (scanBusy) return;
+            const id = String(rfidInput.value || '').replace(/[\s\u0000-\u001F]+/g, '').trim();
+            rfidInput.value = '';
+            if (!id) return;
+
+            scanBusy = true;
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'lookupParticipant', rfidId: id })
+                });
+                const json = await response.json();
+                if (!json.success || !json.data || !FACTIONS[json.data.team]) {
+                    throw new Error(json.error || 'RFID tidak dikenali');
+                }
+                revealRandomTile(json.data.team, json.data.playerName);
+            } catch (err) {
+                showToast(err.message);
+            } finally {
+                scanBusy = false;
+                focusReader();
+            }
+        }
+
+        rfidInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); }
+        });
+        rfidInput.addEventListener('input', () => {
+            clearTimeout(scanTimer);
+            scanTimer = setTimeout(captureScan, 450);
+        });
+
+        // Simulation & Finale controls
+        const simPanel = document.getElementById('simPanel');
+        document.getElementById('simToggle').addEventListener('click', () => simPanel.classList.toggle('open'));
+        document.querySelectorAll('[data-sim]').forEach(btn => {
+            btn.addEventListener('click', () => revealRandomTile(btn.dataset.sim));
+        });
+        document.getElementById('simReset').addEventListener('click', initBoard);
+        document.getElementById('resetBtn').addEventListener('click', initBoard);
+        document.getElementById('viewPhotoBtn').addEventListener('click', () => {
+            document.getElementById('finaleOverlay').classList.remove('show');
+        });
+        document.getElementById('viewRecapBtn').addEventListener('click', () => {
+            window.location.href = 'stages.html';
+        });
+        document.getElementById('standingsBtn').addEventListener('click', () => {
+            document.getElementById('finaleOverlay').classList.add('show');
+            fireChampionConfetti();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key.toLowerCase() === 's') simPanel.classList.toggle('open');
+        });
+        document.addEventListener('pointerdown', e => {
+            if (!e.target.closest('button')) setTimeout(focusReader, 50);
+        });
+
+        initBoard();
+        window.addEventListener('load', () => {
+            focusReader();
+            drawParticles();
+            animateParticles();
+        });
+        window.addEventListener('resize', drawParticles);
+
+        // Warm Ember Ambient Particles (synced with portal.html)
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function drawParticles() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = innerWidth, h = innerHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            particles = Array.from({ length: Math.min(60, Math.floor(w * h / 22000)) }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                vx: (Math.random() - .5) * .2,
+                vy: -(Math.random() * .28 + .06),
+                r: Math.random() * 1.6 + .4,
+                a: Math.random() * .48 + .12
+            }));
+        }
+
+        function animateParticles() {
+            const w = innerWidth, h = innerHeight;
+            ctx.clearRect(0, 0, w, h);
+            for (const p of particles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+                if (p.x < 0) p.x = w;
+                if (p.x > w) p.x = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 190, 118, ${p.a})`;
+                ctx.fill();
+            }
+            requestAnimationFrame(animateParticles);
+        }
+    </script>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .then((registration) => {
+                        console.log("PWA registered:", registration.scope);
+                    })
+                    .catch((error) => {
+                        console.error("PWA registration failed:", error);
+                    });
+            });
+        }
+    </script>
+</body>
+
+</html>

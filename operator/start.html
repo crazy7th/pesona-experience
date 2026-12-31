@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Operator Start · NITI Warrior</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #140603;
+            color: #fff3e4;
+            font-family: system-ui, sans-serif;
+            padding: 24px
+        }
+
+        .wrap {
+            max-width: 780px;
+            margin: 0 auto;
+            display: grid;
+            gap: 16px
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center
+        }
+
+        button {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 190, 118, .35);
+            background: #260c05;
+            color: #fff3e4;
+            cursor: pointer;
+            font-weight: 700
+        }
+
+        button.active {
+            background: #ffbe76;
+            color: #1b0803;
+            border-color: #fff1df
+        }
+
+        .card {
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 190, 118, .28);
+            background: #1f0904;
+            display: grid;
+            gap: 12px
+        }
+
+        .start-btn {
+            padding: 18px;
+            font-size: 18px;
+            background: linear-gradient(110deg, #d97838, #ffe4c2);
+            color: #1b0803
+        }
+
+        .status {
+            font-family: ui-monospace, monospace;
+            font-size: 13px;
+            color: #ffbe76
+        }
+
+        .slots {
+            font-family: ui-monospace, monospace;
+            font-size: 12px;
+            color: #d6c3ae
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <h1>#1 Operator Start Time</h1>
+        <div class="card">
+            <div><strong>Zona</strong>
+                <div class="row" id="zoneSwitch"></div>
+            </div>
+            <div><strong>Tim</strong>
+                <div class="row" id="teamSwitch"></div>
+            </div>
+            <div><strong>Batch</strong>
+                <div class="row" id="batchSwitch"></div>
+            </div>
+            <div class="slots" id="slotRangeInfo"></div>
+        </div>
+        <div class="card">
+            <div class="status" id="runInfo">IDLE</div>
+            <div class="row">
+                <button class="start-btn" id="startBtn">▶ START RUN</button>
+                <button id="finishBtn">⏹ END RUN</button>
+                <a href="scanner.html" id="toScanLink" style="margin-left:auto;color:#ffbe76;">Buka Scanner Zona →</a>
+                <a href="../showdown.html" id="toShowdownLink" style="color:#ffbe76;">Showdown →</a>
+            </div>
+        </div>
+    </div>
+    <script src="../shared/arena-store.js"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+        let ctx = ArenaStore.getContextFromQuery();
+
+        function renderSwitchers() {
+            ArenaStore.setContextQuery(ctx);
+            $('zoneSwitch').innerHTML = ArenaStore.ZONES.map(z =>
+                `<button class="${ctx.zone === z.id ? 'active' : ''}" data-z="${z.id}">${z.label}</button>`).join('');
+            $('teamSwitch').innerHTML = ArenaStore.TEAMS.map(t =>
+                `<button class="${ctx.team === t.id ? 'active' : ''}" data-t="${t.id}">${t.label}</button>`).join('');
+            $('batchSwitch').innerHTML = ['A', 'B'].map(b =>
+                `<button class="${ctx.batch === b ? 'active' : ''}" data-b="${b}">Batch ${b} (${b === 'A' ? 'S1' : 'S2'})</button>`).join('');
+
+            const first = ArenaStore.slotNumber(ctx.team, ctx.batch, 1);
+            const last = ArenaStore.slotNumber(ctx.team, ctx.batch, 10);
+            const teamMeta = ArenaStore.TEAMS.find(t => t.id === ctx.team);
+            $('slotRangeInfo').textContent = `Slot Anonim: ${teamMeta.prefix}-${ctx.batch} ${first}–${last}`;
+
+            const run = ArenaStore.getRun(ctx.zone, ctx.team, ctx.batch);
+            $('runInfo').textContent = `STATUS: ${run.status} | RUN_ID: ${run.runId || '-'} | STARTED: ${run.startedAt ? new Date(run.startedAt).toLocaleTimeString() : '-'}`;
+
+            const cp = ctx.zone === 'trust' ? 'CP2' : ctx.zone === 'respect' ? 'CP3' : 'CP1';
+            $('toScanLink').href = `scanner.html?cp=${cp}&batch=${ctx.batch}&team=${ctx.team}`;
+            $('toShowdownLink').href = `../showdown.html?batch=${ctx.batch === 'B' ? 2 : 1}&cp=${cp.slice(2)}`;
+        }
+
+        document.addEventListener('click', e => {
+            if (e.target.dataset.z) { ctx.zone = e.target.dataset.z; renderSwitchers(); }
+            if (e.target.dataset.t) { ctx.team = e.target.dataset.t; renderSwitchers(); }
+            if (e.target.dataset.b) { ctx.batch = e.target.dataset.b; renderSwitchers(); }
+        });
+        $('startBtn').onclick = () => { ArenaStore.startRun(ctx.zone, ctx.team, ctx.batch); renderSwitchers(); };
+        $('finishBtn').onclick = () => { ArenaStore.finishRun(ctx.zone, ctx.team, ctx.batch); renderSwitchers(); };
+        renderSwitchers();
+    </script>
+</body>
+
+</html>
