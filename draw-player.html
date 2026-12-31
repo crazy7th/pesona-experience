@@ -768,55 +768,59 @@
         async function startAmbientDrone() {
             if (isDrawing) return;
             const ctx = await getAudioCtx();
-            if (!ctx || !masterGain || isDrawing) return;
+            if (!ctx || !masterGain || isDrawing || ctx.state !== 'running') return;
 
-            // Kalau sudah ada node, cukup naikkan/setel ulang parameternya
             if (ambientNodes) {
                 const now = ctx.currentTime;
-                ambientNodes.filter.frequency.setTargetAtTime(520, now, 0.15);
-                ambientNodes.ambGain.gain.setTargetAtTime(0.14, now, 0.25);
+                ambientNodes.ambGain.gain.setTargetAtTime(0.055, now, 0.4);
                 return;
             }
 
-            if (ctx.state !== 'running') return;
-
             const now = ctx.currentTime;
+
             const filter = ctx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(520, now);
-            filter.Q.setValueAtTime(1.1, now);
+            filter.frequency.setValueAtTime(320, now);
+            filter.Q.setValueAtTime(0.5, now);
 
             const ambGain = ctx.createGain();
             ambGain.gain.setValueAtTime(0.0001, now);
-            ambGain.gain.exponentialRampToValueAtTime(0.14, now + 0.6);
+            ambGain.gain.exponentialRampToValueAtTime(0.055, now + 1.8);
 
+            // Dua sine bersih (D2 + A2) supaya tidak berbau "radio rusak"
             const oscLow = ctx.createOscillator();
-            oscLow.type = 'triangle';
-            oscLow.frequency.setValueAtTime(146.83, now);
+            oscLow.type = 'sine';
+            oscLow.frequency.setValueAtTime(73.42, now);
 
             const oscFifth = ctx.createOscillator();
             oscFifth.type = 'sine';
-            oscFifth.frequency.setValueAtTime(220, now);
+            oscFifth.frequency.setValueAtTime(110.0, now);
+
+            // Denyut volume halus (bukan sweep frekuensi)
+            const pulseGain = ctx.createGain();
+            pulseGain.gain.setValueAtTime(0.75, now);
 
             const lfo = ctx.createOscillator();
             lfo.type = 'sine';
-            lfo.frequency.setValueAtTime(0.22, now);
-            const lfoGain = ctx.createGain();
-            lfoGain.gain.setValueAtTime(110, now);
+            lfo.frequency.setValueAtTime(0.12, now);
 
-            lfo.connect(lfoGain);
-            lfoGain.connect(filter.frequency);
+            const lfoDepth = ctx.createGain();
+            lfoDepth.gain.setValueAtTime(0.25, now);
+
+            lfo.connect(lfoDepth);
+            lfoDepth.connect(pulseGain.gain);
 
             oscLow.connect(filter);
             oscFifth.connect(filter);
-            filter.connect(ambGain);
+            filter.connect(pulseGain);
+            pulseGain.connect(ambGain);
             ambGain.connect(masterGain);
 
             oscLow.start(now);
             oscFifth.start(now);
             lfo.start(now);
 
-            ambientNodes = { oscLow, oscFifth, lfo, ambGain, filter };
+            ambientNodes = { oscLow, oscFifth, lfo, lfoDepth, pulseGain, ambGain, filter };
         }
 
         function stopAmbientDrone() {
@@ -826,9 +830,9 @@
             try {
                 ambGain.gain.cancelScheduledValues(now);
                 ambGain.gain.setValueAtTime(Math.max(0.0001, ambGain.gain.value), now);
-                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
                 [oscLow, oscFifth, lfo].forEach(node => {
-                    if (node && typeof node.stop === 'function') node.stop(now + 0.42);
+                    if (node && typeof node.stop === 'function') node.stop(now + 0.52);
                 });
             } catch (_) { }
             ambientNodes = null;
