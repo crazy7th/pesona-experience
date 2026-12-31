@@ -203,9 +203,12 @@
     <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
         <div id="stageTitle" class="display text-center flex flex-col items-center gap-1">
             <span id="stageHeadline" class="text-2xl sm:text-4xl font-black tracking-[.12em] text-slate-900">
-                READY FOR SPIN?
+                ARE YOU READY?
             </span>
-            <span id="stageQueue" class="text-lg sm:text-2xl font-extrabold tracking-[.16em] hidden"></span>
+            <span id="stageQueue"
+                class="min-h-[2rem] sm:min-h-[2.5rem] flex items-center justify-center text-lg sm:text-2xl font-extrabold tracking-[.16em] opacity-0 transition-opacity duration-200">
+                [TEAM MACAN]
+            </span>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -256,7 +259,7 @@
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
         const SPIN_DURATION_MS = 5000;
-        const QUEUE_DELAY_MS = 2500; // jeda sebelum [TIM] default muncul
+        const QUEUE_DELAY_MS = 2500;
 
         const KEY_TO_TEAM = {
             '1': 'macan',
@@ -402,38 +405,19 @@
 
             if (Object.keys(drawMap).length === 4) {
                 headlineEl.textContent = 'TURN ORDER LOCKED';
-                headlineEl.style.color = '#0f172a';
-                queueEl.classList.add('hidden');
-                queueEl.textContent = '';
+                queueEl.classList.add('opacity-0');
                 return;
             }
+
+            headlineEl.textContent = 'ARE YOU READY?';
 
             const activeMeta = TEAMS.find(t => t.key === calledTeam && !drawMap[t.key]);
-            if (!activeMeta) {
-                headlineEl.textContent = 'READY FOR SPIN?';
-                headlineEl.style.color = '#0f172a';
-                queueEl.classList.add('hidden');
-                queueEl.textContent = '';
-                return;
-            }
-
-            if (isSpinning) {
-                headlineEl.textContent = `${activeMeta.label.toUpperCase()} SPINNING...`;
-                headlineEl.style.color = activeMeta.accent;
-                queueEl.classList.add('hidden');
-                return;
-            }
-
-            headlineEl.textContent = 'READY FOR SPIN?';
-            headlineEl.style.color = '#0f172a';
-
-            if (showQueuedTeam) {
-                queueEl.textContent = `[${activeMeta.label.toUpperCase()}]`;
+            if (!isSpinning && activeMeta && showQueuedTeam) {
+                queueEl.textContent = `[TEAM ${activeMeta.label.toUpperCase()}]`;
                 queueEl.style.color = activeMeta.accent;
-                queueEl.classList.remove('hidden');
+                queueEl.classList.remove('opacity-0');
             } else {
-                queueEl.classList.add('hidden');
-                queueEl.textContent = '';
+                queueEl.classList.add('opacity-0');
             }
         }
 
@@ -513,7 +497,7 @@
             if (remaining.length <= 1) return;
 
             calledTeam = teamKey;
-            showQueuedTeam = true; // operator eksplisit panggil tim -> langsung tampil
+            showQueuedTeam = true;
             clearQueueTimer();
             renderTitle();
         }
