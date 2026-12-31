@@ -258,7 +258,7 @@
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
-        const PENDING_SYNC_KEY = 'NITI_V2_DRAW_PENDING_SYNC_V1';
+        const PENDING_BATCH_KEY = 'NITI_V2_DRAW_PENDING_BATCH_V1';
         const SPIN_DURATION_MS = 2200;
         const QUEUE_DELAY_MS = 2500;
 
@@ -284,6 +284,7 @@
         let queueTimer = null;
         let currentRotation = 0;
         let isSpinning = false;
+        let isSyncingBatch = false;
         let hubTicker = null;
         let soundEnabled = true;
         let audioCtx = null;
@@ -340,7 +341,7 @@
             el.textContent = msg;
             el.classList.add('show');
             clearTimeout(showToast.t);
-            showToast.t = setTimeout(() => el.classList.remove('show'), 2200);
+            showToast.t = setTimeout(() => el.classList.remove('show'), 2600);
         }
 
         function writeLocalDraw(map) {
@@ -349,12 +350,36 @@
             } catch (_) { }
         }
 
-        function queuePendingSync(payload) {
+        function buildEntriesPayload() {
+            return TEAMS
+                .map(t => ({ team: t.key, turnOrder: Number(drawMap[t.key]) }))
+                .filter(item => Number.isInteger(item.turnOrder) && item.turnOrder >= 1 && item.turnOrder <= 4)
+                .sort((a, b) => a.turnOrder - b.turnOrder);
+        }
+
+        function savePendingBatch(entries) {
             try {
-                const list = JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || '[]');
-                list.push({ ts: Date.now(), payload });
-                localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(list));
+                localStorage.setItem(PENDING_BATCH_KEY, JSON.stringify({
+                    savedAt: new Date().toISOString(),
+                    entries
+                }));
             } catch (_) { }
+        }
+
+        function clearPendingBatch() {
+            try {
+                localStorage.removeItem(PENDING_BATCH_KEY);
+            } catch (_) { }
+        }
+
+        function readPendingBatch() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(PENDING_BATCH_KEY) || 'null');
+                if (parsed && Array.isArray(parsed.entries) && parsed.entries.length === 4) {
+                    return parsed.entries;
+                }
+            } catch (_) { }
+            return null;
         }
 
         async function api(action, payload = {}) {
@@ -369,6 +394,20 @@
                 throw new Error((json && json.error) || `Failed: ${action}`);
             }
             return json.data;
+        }
+
+        async function syncAllFourTeams(entries) {
+            if (!API_URL || !Array.isArray(entries) || entries.length !== 4 || isSyncingBatch) return;
+            isSyncingBatch = true;
+            try {
+                await api('saveDrawOrder', { entries });
+                clearPendingBatch();
+            } catch (err) {
+                savePendingBatch(entries);
+                showToast(err.message || 'Saved locally; batch sync pending');
+            } finally {
+                isSyncingBatch = false;
+            }
         }
 
         function getUsedNumbers() {
@@ -540,10 +579,8 @@
                 : null;
             const autoOrder = autoTeam ? leftNumsAfterSpin[0] : null;
 
-            // 1. Spin langsung tanpa menunggu API
             await animateWheelTo(pickedNumber, availableNums);
 
-            // 2. Lock hasil lokal & tampilkan
             drawMap[spinningTeam] = pickedNumber;
             if (autoTeam && autoOrder) {
                 drawMap[autoTeam] = autoOrder;
@@ -560,22 +597,10 @@
 
             if (Object.keys(drawMap).length === 4) {
                 setTimeout(playCompleteFanfare, 220);
+                // Kirim 4 tim sekaligus dalam 1 payload setelah draw lengkap
+                syncAllFourTeams(buildEntriesPayload());
             } else {
                 armQueueTimer();
-            }
-
-            // 3. Kirim ke backend di latar belakang setelah hasil keluar
-            if (API_URL) {
-                const payload = {
-                    team: spinningTeam,
-                    turnOrder: pickedNumber,
-                    autoAssignedTeam: autoTeam,
-                    autoAssignedOrder: autoOrder
-                };
-                api('drawTurnOrder', payload).catch(err => {
-                    queuePendingSync(payload);
-                    showToast(err.message || 'Saved locally; sync pending');
-                });
             }
         }
 
@@ -599,10 +624,20 @@
         }, { capture: true });
         document.addEventListener('dragstart', (e) => e.preventDefault());
 
+        const retryPending = () => {
+            const pending = readPendingBatch();
+            if (pending) syncAllFourTeams(pending);
+        };
+        window.addEventListener('online', retryPending);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') retryPending();
+        });
+
         drawMap = {};
         updateWheelDisabledSegments();
         renderSlots();
         armQueueTimer();
+        retryPending();
     </script>
 </body>
 
