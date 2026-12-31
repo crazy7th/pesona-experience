@@ -434,7 +434,7 @@
                 `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
 
             const offset = viewSquad === 'A' ? 0 : 10;
-            let liveSlotAssigned = false;
+            let liveSlotAssigned = false; // boleh dihapus
 
             const rowsHtml = Array.from({ length: 10 }, (_, idx) => {
                 const slotNum = offset + idx + 1;
@@ -470,9 +470,7 @@
                         const toLabel = elapsedVal > 0 ? `TO ${fmtClock(elapsedVal)}` : 'TIMEOUT';
                         return `<div class="zone-cell timeout">${toLabel}</div>`;
                     }
-                    const prevCleared = zIdx === 0 || zoneRecords[zIdx - 1].st === 'CLEAR' || zoneRecords[zIdx - 1].st === 'TIMEOUT';
-                    if (runStatus === 'RUNNING' && prevCleared && !liveSlotAssigned && zIdx === 0) {
-                        liveSlotAssigned = true;
+                    if (runStatus === 'RUNNING' && zIdx === 0) {
                         return `<div class="zone-cell live" data-live-zone="1">${fmtClock(runElapsed)}</div>`;
                     }
                     return `<div class="zone-cell">--:--</div>`;
@@ -480,13 +478,13 @@
 
                 const rowCls = anyTimeout ? 'is-timeout' : (allClear ? 'is-done' : (runStatus === 'RUNNING' ? 'is-live' : ''));
                 return `
-            <div class="player-row ${rowCls} matrix-grid">
-                <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
-                <span class="text-sm font-extrabold truncate">${slotLabel}</span>
-                ${cells.join('')}
-                <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
-            </div>
-        `;
+        <div class="player-row ${rowCls} matrix-grid">
+            <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
+            <span class="text-sm font-extrabold truncate">${slotLabel}</span>
+            ${cells.join('')}
+            <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
+        </div>
+    `;
             }).join('');
 
             document.getElementById('playerMatrix').innerHTML = rowsHtml;
