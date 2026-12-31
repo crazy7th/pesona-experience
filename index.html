@@ -1590,7 +1590,7 @@
                 if (ctx.state === "suspended") ctx.resume();
 
                 const master = ctx.createGain();
-                master.gain.setValueAtTime(0.85, now);
+                master.gain.setValueAtTime(1.25, now); //0.85
                 master.connect(ctx.destination);
 
                 const subOsc = ctx.createOscillator();
