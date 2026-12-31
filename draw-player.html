@@ -739,6 +739,7 @@
         let audioCtx = null;
         let masterGain = null;
         let ambientNodes = null;
+        let ambientTimer = null;
         let ambientArmed = false;
 
         function normalizeTeamKey(raw) {
@@ -765,74 +766,108 @@
             return audioCtx;
         }
 
+        function triggerPortalSwish(ctx) {
+            if (isDrawing || !masterGain || !ambientNodes || ctx.state !== 'running') return;
+
+            const now = ctx.currentTime;
+            const swishDur = 1.35 + Math.random() * 0.55;
+
+            const src = ctx.createBufferSource();
+            src.buffer = ambientNodes.noiseBuffer;
+            src.loop = true;
+
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.Q.setValueAtTime(1.8, now);
+            const baseFreq = 260 + Math.random() * 140;
+            const peakFreq = 950 + Math.random() * 550;
+            bp.frequency.setValueAtTime(baseFreq, now);
+            bp.frequency.exponentialRampToValueAtTime(peakFreq, now + swishDur * 0.42);
+            bp.frequency.exponentialRampToValueAtTime(220, now + swishDur);
+
+            const env = ctx.createGain();
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.22, now + swishDur * 0.38);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + swishDur);
+
+            const sub = ctx.createOscillator();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(92, now);
+            sub.frequency.exponentialRampToValueAtTime(58, now + swishDur);
+
+            const subEnv = ctx.createGain();
+            subEnv.gain.setValueAtTime(0.0001, now);
+            subEnv.gain.linearRampToValueAtTime(0.08, now + swishDur * 0.35);
+            subEnv.gain.exponentialRampToValueAtTime(0.0001, now + swishDur);
+
+            src.connect(bp);
+            bp.connect(env);
+            env.connect(ambientNodes.ambGain);
+
+            sub.connect(subEnv);
+            subEnv.connect(ambientNodes.ambGain);
+
+            src.start(now, Math.random() * 2);
+            sub.start(now);
+            src.stop(now + swishDur + 0.08);
+            sub.stop(now + swishDur + 0.08);
+        }
+
+        function scheduleNextSwish(ctx) {
+            clearTimeout(ambientTimer);
+            if (isDrawing || !ambientNodes) return;
+            const gapMs = 2400 + Math.random() * 2400;
+            ambientTimer = setTimeout(() => {
+                triggerPortalSwish(ctx);
+                scheduleNextSwish(ctx);
+            }, gapMs);
+        }
+
         async function startAmbientDrone() {
             if (isDrawing) return;
             const ctx = await getAudioCtx();
             if (!ctx || !masterGain || isDrawing || ctx.state !== 'running') return;
 
             if (ambientNodes) {
-                const now = ctx.currentTime;
-                ambientNodes.ambGain.gain.setTargetAtTime(0.11, now, 0.3);
+                ambientNodes.ambGain.gain.setTargetAtTime(0.28, ctx.currentTime, 0.25);
+                scheduleNextSwish(ctx);
                 return;
             }
 
-            const now = ctx.currentTime;
-
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(620, now);
-            filter.Q.setValueAtTime(0.6, now);
+            const len = ctx.sampleRate * 3;
+            const noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < len; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (lastOut + 0.08 * white) / 1.08;
+                lastOut = data[i];
+                data[i] *= 2.4;
+            }
 
             const ambGain = ctx.createGain();
-            ambGain.gain.setValueAtTime(0.0001, now);
-            ambGain.gain.exponentialRampToValueAtTime(0.11, now + 0.8);
-
-            // D3 + A3 sine lembut agar terdengar di speaker kecil tanpa desis radio
-            const oscLow = ctx.createOscillator();
-            oscLow.type = 'sine';
-            oscLow.frequency.setValueAtTime(146.83, now);
-
-            const oscFifth = ctx.createOscillator();
-            oscFifth.type = 'sine';
-            oscFifth.frequency.setValueAtTime(220.0, now);
-
-            const pulseGain = ctx.createGain();
-            pulseGain.gain.setValueAtTime(0.85, now);
-
-            const lfo = ctx.createOscillator();
-            lfo.type = 'sine';
-            lfo.frequency.setValueAtTime(0.14, now);
-
-            const lfoDepth = ctx.createGain();
-            lfoDepth.gain.setValueAtTime(0.18, now);
-
-            lfo.connect(lfoDepth);
-            lfoDepth.connect(pulseGain.gain);
-
-            oscLow.connect(filter);
-            oscFifth.connect(filter);
-            filter.connect(pulseGain);
-            pulseGain.connect(ambGain);
+            ambGain.gain.setValueAtTime(0.28, ctx.currentTime);
             ambGain.connect(masterGain);
 
-            oscLow.start(now);
-            oscFifth.start(now);
-            lfo.start(now);
+            ambientNodes = { noiseBuffer, ambGain };
 
-            ambientNodes = { oscLow, oscFifth, lfo, lfoDepth, pulseGain, ambGain, filter };
+            triggerPortalSwish(ctx);
+            scheduleNextSwish(ctx);
         }
 
         function stopAmbientDrone() {
+            clearTimeout(ambientTimer);
+            ambientTimer = null;
             if (!ambientNodes || !audioCtx) return;
-            const { oscLow, oscFifth, lfo, ambGain } = ambientNodes;
+            const { ambGain } = ambientNodes;
             const now = audioCtx.currentTime;
             try {
                 ambGain.gain.cancelScheduledValues(now);
                 ambGain.gain.setValueAtTime(Math.max(0.0001, ambGain.gain.value), now);
-                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-                [oscLow, oscFifth, lfo].forEach(node => {
-                    if (node && typeof node.stop === 'function') node.stop(now + 0.52);
-                });
+                ambGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+                setTimeout(() => {
+                    try { ambGain.disconnect(); } catch (_) { }
+                }, 300);
             } catch (_) { }
             ambientNodes = null;
         }
