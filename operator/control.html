@@ -165,6 +165,31 @@
             cursor: pointer;
         }
 
+        .btn-sync {
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 10px;
+            padding: 6px 11px;
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-sync.is-loading svg {
+            animation: spinSync .7s linear infinite;
+        }
+
+        @keyframes spinSync {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
         .list {
             padding: 12px;
             display: grid;
@@ -351,7 +376,17 @@
                     <span class="chip" id="progressChip">0/10</span>
                     <span class="chip" id="clockChip" style="display:none;">00:00</span>
                 </div>
-                <button type="button" class="btn-reset" id="resetBtn">Reset</button>
+                <button type="button" class="btn-sync" id="syncBtn" title="Ambil data terbaru dari server">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                        <path d="M16 16h5v5" />
+                    </svg>
+                    <span>SYNC</span>
+                </button>
+                <button type="button" class="btn-reset" id="resetBtn">RESET</button>
             </div>
             <div class="list" id="playerRows"></div>
         </article>
@@ -687,6 +722,41 @@
                 }
             );
         });
+
+        let isSyncing = false;
+        async function fetchSnapshot(forceRender = false) {
+            if (isSyncing) return;
+            isSyncing = true;
+            const btn = $('syncBtn');
+            if (btn) {
+                btn.classList.add('is-loading');
+                btn.disabled = true;
+            }
+            try {
+                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({ action: 'getSnapshot' })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                if (!json || !json.success || !json.data) throw new Error('Bad JSON');
+                snapshot = json.data;
+                render();
+                if (forceRender) showToast('Data tersinkron', false);
+            } catch (err) {
+                if (forceRender) showToast(`Sync gagal: ${err.message}`, true);
+            } finally {
+                isSyncing = false;
+                if (btn) {
+                    btn.classList.remove('is-loading');
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        $('syncBtn').addEventListener('click', () => fetchSnapshot(true));
 
         $('modalCancel').addEventListener('click', closeConfirm);
         $('modalOk').addEventListener('click', async () => {
