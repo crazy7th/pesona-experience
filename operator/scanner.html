@@ -64,7 +64,6 @@
             display: none !important;
         }
 
-        /* Standalone Auth Gate */
         .auth-gate {
             position: fixed;
             inset: 0;
@@ -169,7 +168,6 @@
             padding: 4px 6px;
             background: transparent;
             border: none;
-            backdrop-filter: none;
         }
 
         .nav-group {
@@ -237,7 +235,7 @@
         .screen {
             position: fixed;
             inset: 0;
-            display: none;
+            display: flex;
             align-items: center;
             justify-content: center;
             padding: 68px clamp(16px, 4vw, 40px) 24px;
@@ -248,10 +246,6 @@
             .screen {
                 padding-top: 112px;
             }
-        }
-
-        .screen.active {
-            display: flex;
         }
 
         .portal-wrap {
@@ -308,7 +302,7 @@
             border: 1.5px solid color-mix(in srgb, var(--cp-accent) 68%, transparent);
             background: radial-gradient(circle, var(--cp-glow), rgba(20, 5, 3, .92) 74%);
             box-shadow: 0 0 65px var(--cp-glow), inset 0 0 34px rgba(255, 255, 255, .08);
-            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+            transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
         }
 
         .portal-wrap.is-locked {
@@ -319,6 +313,12 @@
         .portal-wrap.is-busy .portal-sweep,
         .portal-wrap.is-busy .portal-ring-mid {
             animation-duration: .8s;
+        }
+
+        .portal-wrap.is-flash .portal {
+            transform: scale(1.04);
+            border-color: #6ee7b7;
+            box-shadow: 0 0 75px rgba(16, 185, 129, .45);
         }
 
         .portal-wrap.is-error .portal {
@@ -350,34 +350,6 @@
             }
         }
 
-        .card {
-            width: min(92vw, 440px);
-            border-radius: 26px;
-            padding: 36px;
-            border: 1px solid rgba(255, 220, 175, .45);
-            box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
-        }
-
-        .card.tiger {
-            background: linear-gradient(145deg, #8f1622, #240408);
-        }
-
-        .card.cobra {
-            background: linear-gradient(145deg, #11478f, #041024);
-        }
-
-        .card.crocodile {
-            background: linear-gradient(145deg, #106e4d, #031a12);
-        }
-
-        .card.leopard {
-            background: linear-gradient(145deg, #87620e, #1f1502);
-        }
-
-        .card.unknown {
-            background: linear-gradient(145deg, #334155, #0f172a);
-        }
-
         #rfidInput {
             position: fixed;
             left: -9999px;
@@ -395,17 +367,27 @@
             background: rgba(60, 14, 10, .95);
             border: 1px solid rgba(255, 190, 118, .5);
             font-size: 12px;
-            max-width: 92vw;
+            max-width: 94vw;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             opacity: 0;
-            transition: opacity .15s ease;
+            transition: opacity .12s ease;
             pointer-events: none;
         }
 
         #toast.show {
             opacity: 1;
+        }
+
+        #toast.is-ok {
+            background: rgba(6, 78, 59, .95);
+            border-color: rgba(110, 231, 183, .65);
+        }
+
+        #toast.is-err {
+            background: rgba(127, 29, 29, .95);
+            border-color: rgba(252, 165, 165, .65);
         }
     </style>
 </head>
@@ -451,7 +433,7 @@
 
         <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID input">
 
-        <section id="portalScreen" class="screen active">
+        <section id="portalScreen" class="screen">
             <div id="portalWrap" class="portal-wrap is-locked">
                 <div class="portal-ring-outer"></div>
                 <div class="portal-ring-mid"></div>
@@ -471,20 +453,9 @@
                 </div>
             </div>
         </section>
-
-        <section id="revealScreen" class="screen">
-            <article id="playerCard" class="card unknown text-left cursor-pointer" title="Tap untuk lanjut">
-                <div id="playerName" class="display text-4xl font-extrabold text-white break-words">-</div>
-                <div class="h-px bg-white/25 my-5"></div>
-                <div class="flex items-center justify-between gap-3">
-                    <div id="teamName" class="display text-2xl font-bold text-[#ffbe76]">-</div>
-                    <div id="elapsedBadge" class="mono text-sm text-white/85">00:00</div>
-                </div>
-            </article>
-        </section>
     </div>
 
-    <div id="toast" role="status"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
 
     <script src="../shared/arena-store.js"></script>
     <script src="/operator/operator-auth.js"></script>
@@ -500,6 +471,9 @@
             Z3_TRUST: 'CP3', TRUST: 'CP3', CP3: 'CP3'
         };
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const DEDUP_WINDOW_MS = 1200;
+        const SCAN_DEBOUNCE_MS = 80;
+        const RETRY_INTERVAL_MS = 5000;
 
         const params = new URLSearchParams(location.search);
         const rawZoneOrCp = String(params.get('zone') || params.get('cp') || 'CP1').trim().toUpperCase();
@@ -515,16 +489,18 @@
 
         const rfidInput = document.getElementById('rfidInput');
         const portalWrap = document.getElementById('portalWrap');
-        let activeScreen = 'portalScreen';
-        let scanBusy = false;
+        let inflightCount = 0;
         let gateCheckInFlight = false;
         let scanTimer = null;
-        let returnTimer = null;
+        let flashTimer = null;
         let gatePollTimer = null;
+        let retryTimer = null;
         let isRunningGate = false;
-        let lastScanId = '';
+        let lastScanKey = '';
         let lastScanAt = 0;
         const tagCache = new Map();
+        const runStartLocalMap = new Map(); // runId -> epoch ms (dari snapshot lokal/server)
+        const retryQueue = [];
 
         function isAuthenticated() {
             return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
@@ -533,6 +509,8 @@
         function stopGatePolling() {
             clearInterval(gatePollTimer);
             gatePollTimer = null;
+            clearTimeout(retryTimer);
+            retryTimer = null;
         }
 
         function setAuthenticated(authed) {
@@ -543,11 +521,12 @@
                 app.classList.remove('hidden');
                 applyThemeAndPills();
                 startGatePolling();
+                focusInput();
             } else {
                 stopGatePolling();
-                clearTimeout(returnTimer);
                 clearTimeout(scanTimer);
-                scanBusy = false;
+                clearTimeout(flashTimer);
+                inflightCount = 0;
                 gateCheckInFlight = false;
                 app.classList.add('hidden');
                 gate.classList.remove('hidden');
@@ -574,23 +553,35 @@
             document.querySelectorAll('[data-reader]').forEach(b => b.classList.toggle('active', b.dataset.reader === readerSlot));
         }
 
-        function toast(msg) {
+        function toast(msg, kind = '') {
             const el = document.getElementById('toast');
             el.textContent = msg;
-            el.classList.add('show');
+            el.className = kind ? `show is-${kind}` : 'show';
             clearTimeout(toast.t);
-            toast.t = setTimeout(() => el.classList.remove('show'), 2600);
+            toast.t = setTimeout(() => el.classList.remove('show'), 2200);
         }
 
         function focusInput() {
-            if (!isAuthenticated() || activeScreen !== 'portalScreen') return;
+            if (!isAuthenticated()) return;
             try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
         }
 
-        function showScreen(id) {
-            activeScreen = id;
-            document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-            if (id === 'portalScreen') focusInput();
+        function flashPortal(kind) {
+            portalWrap.classList.remove('is-flash', 'is-error');
+            clearTimeout(flashTimer);
+            if (kind) {
+                portalWrap.classList.add(kind === 'err' ? 'is-error' : 'is-flash');
+                flashTimer = setTimeout(() => portalWrap.classList.remove('is-flash', 'is-error'), 420);
+            }
+        }
+
+        function syncBusyVisual() {
+            portalWrap.classList.toggle('is-busy', inflightCount > 0);
+            if (inflightCount > 0) {
+                document.getElementById('portalText').textContent = 'TAP';
+            } else {
+                document.getElementById('portalText').textContent = isRunningGate ? 'TAP' : 'WAIT START';
+            }
         }
 
         function extractRunningFromServerData(data, targetSquad) {
@@ -600,25 +591,27 @@
 
             const runs = Array.isArray(data.gameRuns) ? data.gameRuns : [];
             if (runs.length) {
-                return runs.some(entry => {
-                    if (!entry || typeof entry !== 'object') return false;
+                let any = false;
+                runs.forEach(entry => {
+                    if (!entry || typeof entry !== 'object') return;
+                    const runId = String(entry.run_id || '').trim().toUpperCase();
                     const status = String(entry.status || entry.state || '').toUpperCase();
-                    if (status !== 'RUNNING') return false;
+                    const startMs = entry.start_time ? Date.parse(entry.start_time) : NaN;
+                    if (runId && Number.isFinite(startMs)) runStartLocalMap.set(runId, startMs);
+                    if (status !== 'RUNNING') return;
                     const entrySquad = String(entry.squad || entry.batch || '').toUpperCase();
-                    return !entrySquad || entrySquad === String(targetSquad || '').toUpperCase();
+                    if (!entrySquad || entrySquad === String(targetSquad || '').toUpperCase()) any = true;
                 });
+                return any;
             }
-
             return false;
         }
 
         function applyGateState(running, sourceLabel = '') {
             isRunningGate = Boolean(running);
             portalWrap.classList.toggle('is-locked', !isRunningGate);
-            if (!scanBusy && activeScreen === 'portalScreen') {
-                document.getElementById('portalText').textContent = isRunningGate ? 'TAP' : 'WAIT START';
-            }
             if (sourceLabel) portalWrap.dataset.gateSource = sourceLabel;
+            syncBusyVisual();
             focusInput();
         }
 
@@ -665,7 +658,7 @@
         }
 
         async function checkGateRunning() {
-            if (!isAuthenticated() || scanBusy || gateCheckInFlight) return;
+            if (!isAuthenticated() || gateCheckInFlight) return;
             gateCheckInFlight = true;
             const meta = CHECKPOINT_META[cp];
             const localRunning = getLocalArenaRunning(meta.zone);
@@ -692,26 +685,10 @@
             stopGatePolling();
             checkGateRunning();
             gatePollTimer = setInterval(() => {
-                if (!document.hidden && !scanBusy && !gateCheckInFlight) {
+                if (!document.hidden && !gateCheckInFlight) {
                     checkGateRunning();
                 }
             }, 4000);
-        }
-
-        function backToPortal() {
-            clearTimeout(returnTimer);
-            portalWrap.classList.remove('is-busy', 'is-error');
-            showScreen('portalScreen');
-            checkGateRunning();
-        }
-
-        function normalizeCardTeam(rawTeam) {
-            const k = String(rawTeam || '').trim().toLowerCase();
-            if (['tiger', 'macan', 'merah'].includes(k)) return 'tiger';
-            if (['cobra', 'ular', 'biru'].includes(k)) return 'cobra';
-            if (['crocodile', 'buaya', 'hijau'].includes(k)) return 'crocodile';
-            if (['leopard', 'harimau', 'kuning'].includes(k)) return 'leopard';
-            return 'unknown';
         }
 
         function formatSlotLabel(data, fallbackTeam, fallbackSquad, fallbackRfid) {
@@ -726,102 +703,119 @@
             return fallbackRfid || '-';
         }
 
-        function showReveal(data) {
-            const rfid = String((data && (data.playerId || data.rfidId)) || '').toUpperCase();
-            const cached = tagCache.get(rfid);
-            const rawTeam = (data && data.team) || (cached && cached.team) || '';
-            const cardTeam = normalizeCardTeam(rawTeam);
-            const label = formatSlotLabel(data, rawTeam, (data && data.squad) || batch, rfid);
+        function formatLocalClock(ms) {
+            const d = new Date(ms);
+            return d.toLocaleTimeString('id-ID', { hour12: false });
+        }
 
-            document.getElementById('playerCard').className = `card ${cardTeam} text-left cursor-pointer`;
-            document.getElementById('playerName').textContent = label;
-            document.getElementById('teamName').textContent = (rawTeam || 'UNKNOWN').toUpperCase();
-            const sec = Math.floor(((data && data.elapsedMs) || 0) / 1000);
-            document.getElementById('elapsedBadge').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-
-            if (data && data.duplicate) {
-                toast('Gelang sudah tercatat (duplicate)');
-            } else if (data && String(data.status || '').toUpperCase() === 'TIMEOUT') {
-                toast('Tercatat TIMEOUT');
+        function formatLocalElapsed(reqPayload, serverData) {
+            if (serverData && typeof serverData.elapsedMs === 'number' && serverData.elapsedMs > 0) {
+                const sec = Math.floor(serverData.elapsedMs / 1000);
+                return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
             }
-
-            showScreen('revealScreen');
-            clearTimeout(returnTimer);
-            returnTimer = setTimeout(backToPortal, 1300);
+            const team = String((serverData && serverData.team) || reqPayload.team || '').trim().toUpperCase();
+            const squad = String((serverData && serverData.squad) || reqPayload.squad || batch).trim().toUpperCase();
+            const startMs = runStartLocalMap.get(`${team}-${squad}`);
+            if (Number.isFinite(startMs) && reqPayload.scannedAt >= startMs) {
+                const sec = Math.floor((reqPayload.scannedAt - startMs) / 1000);
+                return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+            }
+            return formatLocalClock(reqPayload.scannedAt);
         }
 
-        function tryLocalFallback(zone, rfidId) {
-            const cached = tagCache.get(rfidId);
-            if (cached) return Object.assign({}, cached, { duplicate: true });
-            return null;
+        function sendTapBackground(reqPayload, isRetry = false) {
+            inflightCount += 1;
+            syncBusyVisual();
+
+            api('processRfidTap', reqPayload, 15000)
+                .then(data => {
+                    const rfidId = reqPayload.rfidId;
+                    if (data && data.team) {
+                        tagCache.set(rfidId, {
+                            playerId: data.playerId || rfidId,
+                            slotLabel: formatSlotLabel(data, data.team, data.squad || reqPayload.squad, rfidId),
+                            team: data.team,
+                            squad: data.squad || reqPayload.squad,
+                            elapsedMs: data.elapsedMs || 0
+                        });
+                    }
+
+                    const label = formatSlotLabel(data, reqPayload.team, reqPayload.squad, rfidId);
+                    const timeStr = formatLocalElapsed(reqPayload, data);
+                    flashPortal('ok');
+
+                    if (data && data.duplicate) {
+                        toast(`${label} · DUPLICATE (${timeStr})`, 'ok');
+                    } else if (data && String(data.status || '').toUpperCase() === 'TIMEOUT') {
+                        toast(`${label} · TIMEOUT (${timeStr})`, 'err');
+                    } else {
+                        toast(`${label} · ${timeStr}${isRetry ? ' [SYNC]' : ''}`, 'ok');
+                    }
+                })
+                .catch(err => {
+                    const msg = (err && err.message) || 'Scan ditolak';
+                    const isTransient = /timeout|failed to fetch|network|http 5\d\d/i.test(msg);
+                    if (isTransient) {
+                        retryQueue.push(reqPayload);
+                        scheduleRetry();
+                        toast(`${reqPayload.rfidId} antre lokal (${formatLocalClock(reqPayload.scannedAt)})`);
+                    } else {
+                        flashPortal('err');
+                        toast(`${reqPayload.rfidId}: ${msg}`, 'err');
+                    }
+                })
+                .finally(() => {
+                    inflightCount = Math.max(0, inflightCount - 1);
+                    syncBusyVisual();
+                    focusInput();
+                });
         }
 
-        async function captureScan() {
-            if (!isAuthenticated() || scanBusy || activeScreen !== 'portalScreen') return;
+        function scheduleRetry() {
+            clearTimeout(retryTimer);
+            if (!retryQueue.length || !isAuthenticated()) return;
+            retryTimer = setTimeout(() => {
+                if (document.hidden || !retryQueue.length) return;
+                const next = retryQueue.shift();
+                sendTapBackground(next, true);
+                if (retryQueue.length) scheduleRetry();
+            }, RETRY_INTERVAL_MS);
+        }
+
+        function captureScan() {
+            if (!isAuthenticated()) return;
             const rfidId = String(rfidInput.value || '').replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
             rfidInput.value = '';
+            focusInput();
             if (rfidId.length < 4) return;
 
-            const now = Date.now();
-            if (rfidId === lastScanId && now - lastScanAt < 700) return;
-            lastScanId = rfidId;
-            lastScanAt = now;
+            const scannedAt = Date.now();
+            const scannedAtIso = new Date(scannedAt).toISOString();
+            const dedupKey = `${cp}:${batch}:${rfidId}`;
+            if (dedupKey === lastScanKey && scannedAt - lastScanAt < DEDUP_WINDOW_MS) return;
+            lastScanKey = dedupKey;
+            lastScanAt = scannedAt;
 
-            if (!isRunningGate) {
-                toast('Mencoba tap ke server...');
-            }
-
-            scanBusy = true;
-            portalWrap.classList.remove('is-error', 'is-locked');
-            portalWrap.classList.add('is-busy');
-            document.getElementById('portalText').textContent = 'SCAN';
-
-            const zone = CHECKPOINT_META[cp].zone;
+            const meta = CHECKPOINT_META[cp];
             const cached = tagCache.get(rfidId);
             const reqPayload = {
                 rfidId,
+                zone: meta.apiZone,
                 team: (cached && cached.team) || '',
                 squad: batch,
                 session: session(),
                 checkpoint: cp,
                 readerId: `${cp}_${readerSlot}`,
                 readerSlot,
+                scannedAt,
+                scannedAtIso,
                 resetOverride: true
             };
 
-            try {
-                let payload = null;
-                try {
-                    payload = await api('processRfidTap', reqPayload, 15000);
-                } catch (apiErr) {
-                    const msg = (apiErr && apiErr.message) || 'Ditolak server';
-                    const isTransient = /timeout|failed to fetch|network|http 5\d\d/i.test(msg);
-                    if (isTransient) {
-                        payload = tryLocalFallback(zone, rfidId);
-                        if (payload) toast('Tersimpan lokal (koneksi lambat)');
-                    }
-                    if (!payload) throw new Error(msg);
-                }
-
-                if (payload && payload.team) {
-                    tagCache.set(rfidId, {
-                        playerId: payload.playerId || rfidId,
-                        slotLabel: formatSlotLabel(payload, payload.team, payload.squad || batch, rfidId),
-                        team: payload.team,
-                        squad: payload.squad || batch,
-                        elapsedMs: payload.elapsedMs || 0
-                    });
-                }
-                showReveal(payload);
-            } catch (err) {
-                portalWrap.classList.add('is-error');
-                toast((err && err.message) || 'Scan ditolak');
-                setTimeout(backToPortal, 650);
-            } finally {
-                scanBusy = false;
-                rfidInput.value = '';
-                if (activeScreen === 'portalScreen') focusInput();
-            }
+            const quickLabel = (cached && cached.slotLabel) || rfidId;
+            flashPortal('ok');
+            toast(`${quickLabel} · ${formatLocalClock(scannedAt)}`, 'ok');
+            sendTapBackground(reqPayload, false);
         }
 
         document.getElementById('authForm').addEventListener('submit', e => {
@@ -843,12 +837,11 @@
         document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { cp = b.dataset.cp; applyThemeAndPills(); checkGateRunning(); }));
         document.querySelectorAll('[data-batch]').forEach(b => b.addEventListener('click', () => { batch = b.dataset.batch; applyThemeAndPills(); checkGateRunning(); }));
         document.querySelectorAll('[data-reader]').forEach(b => b.addEventListener('click', () => { readerSlot = b.dataset.reader; applyThemeAndPills(); }));
-        document.getElementById('playerCard').addEventListener('click', backToPortal);
 
         rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); } });
-        rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, 200); });
-        document.addEventListener('pointerdown', e => { if (activeScreen === 'portalScreen' && !e.target.closest('button')) setTimeout(focusInput, 20); });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && isAuthenticated()) checkGateRunning(); });
+        rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, SCAN_DEBOUNCE_MS); });
+        document.addEventListener('pointerdown', e => { if (!e.target.closest('button')) setTimeout(focusInput, 15); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && isAuthenticated()) { checkGateRunning(); scheduleRetry(); } });
         window.addEventListener('focus', () => { if (isAuthenticated()) checkGateRunning(); });
         window.addEventListener('arena:updated', checkGateRunning);
 
