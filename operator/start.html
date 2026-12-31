@@ -69,11 +69,11 @@
             font-family: "Plus Jakarta Sans", sans-serif;
             font-size: 12px;
             font-weight: 700;
-            padding: 6px 12px;
-            border-radius: 10px;
+            padding: 8px 14px;
+            border-radius: 12px;
             color: #334155;
-            background: #f8fafc;
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(15, 23, 42, 0.1);
             text-decoration: none;
             transition: all .15s ease;
         }
@@ -126,7 +126,6 @@
             cursor: not-allowed;
         }
 
-        /* State RUNNING: langsung kontras & jelas */
         .squad-btn.is-running {
             background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
             border: 1.5px solid #10b981;
@@ -134,14 +133,12 @@
             box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18), 0 8px 20px rgba(16, 185, 129, 0.14);
         }
 
-        /* State STOPPED / FINISHED */
         .squad-btn.is-finished {
             background: #fffbeb;
             border: 1.5px solid #f59e0b;
             color: #78350f;
         }
 
-        /* Redupkan tombol IDLE saat ada tim lain yang sedang RUNNING */
         .squad-btn.is-dimmed {
             opacity: 0.62;
         }
@@ -182,6 +179,32 @@
             animation: pulse 1.2s ease-in-out infinite;
         }
 
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-backdrop.is-open {
+            display: flex;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 18px;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+            border: 1px solid rgba(15, 23, 42, 0.1);
+        }
+
         @keyframes pulse {
 
             0%,
@@ -200,36 +223,49 @@
 
 <body>
     <div class="relative z-10 min-h-screen w-full px-3 sm:px-6 py-4 flex flex-col gap-4 max-w-6xl mx-auto">
-        <!-- Header -->
-        <header
-            class="dock rounded-3xl px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-                <div class="mono text-[10px] font-bold tracking-[.2em] text-slate-400 uppercase">GLOBAL START · BERLAKU
-                    SEMUA ZONA</div>
-                <h1 class="display text-lg sm:text-2xl font-black text-slate-900 tracking-wide mt-0.5">OPERATOR START
-                    KELOMPOK</h1>
-            </div>
+        <!-- Header Minimalis -->
+        <header class="dock rounded-3xl px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+            <h1 class="display text-base sm:text-xl font-black text-slate-900 tracking-wide">START KELOMPOK</h1>
 
+            <div
+                class="flex items-center gap-2 rounded-xl px-3 py-1.5 bg-slate-100 border border-slate-200/80 shrink-0">
+                <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="syncText" class="mono text-[10px] font-bold text-slate-600">SYNC</span>
+            </div>
+        </header>
+
+        <!-- Grid 4 Kelompok (Card Utama) -->
+        <main id="teamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></main>
+
+        <!-- Ticker Information (Di Bawah Card Utama) -->
+        <section id="activeBanner"
+            class="dock rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <span id="activeSummary" class="mono text-xs font-bold text-slate-600">Memuat status kelompok...</span>
+            <span class="mono text-[10px] text-slate-400">Global start berlaku untuk Z1 Power, Z2 Respect, Z3
+                Trust</span>
+        </section>
+
+        <!-- Shortcut Navigasi (Setelah Card Utama & Ticker) -->
+        <nav class="flex flex-wrap items-center justify-between gap-2 pt-0.5" aria-label="Shortcut Operator">
             <div class="flex flex-wrap items-center gap-2">
                 <a href="scanner.html" class="nav-link">Scanner Zona</a>
                 <a href="control.html" class="nav-link">Control Kelompok</a>
                 <a href="../showdown.html" class="nav-link">Showdown TV</a>
-                <div class="flex items-center gap-2 rounded-xl px-3 py-1.5 bg-slate-100 border border-slate-200/80">
-                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                    <span id="syncText" class="mono text-[10px] font-bold text-slate-600">SYNC</span>
+            </div>
+        </nav>
+
+        <!-- Popup Konfirmasi Start -->
+        <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="modal-box">
+                <div class="display text-sm font-black text-slate-900" id="modalTitle">Mulai Waktu Global</div>
+                <p class="text-sm text-slate-600 mt-2 mb-4" id="modalDesc"></p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="nav-link" id="modalCancel">Batal</button>
+                    <button type="button" class="nav-link"
+                        style="background:#059669;color:#ffffff;border-color:#059669;" id="modalOk">Ya, Start</button>
                 </div>
             </div>
-        </header>
-
-        <!-- Ringkasan Tim Aktif -->
-        <div id="activeBanner" class="dock rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <span id="activeSummary" class="mono text-xs font-bold text-slate-600">Memuat status kelompok...</span>
-            <span class="mono text-[10px] text-slate-400">Klik Start Tim A / B untuk memulai waktu global (Z1 Power, Z2
-                Respect, Z3 Trust)</span>
         </div>
-
-        <!-- Grid 4 Kelompok -->
-        <main id="teamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></main>
 
         <!-- Toast Notifikasi -->
         <div id="toast"
@@ -252,6 +288,7 @@
         let lastKey = '';
         let failCount = 0;
         let busyKey = '';
+        let pendingStart = null;
 
         function fmtClock(sec) {
             const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -279,8 +316,7 @@
         function showToast(msg, isError) {
             const el = document.getElementById('toast');
             el.textContent = msg;
-            el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl mono text-xs font-bold shadow-xl ${isError ? 'bg-red-600 text-white' : 'bg-slate-900 text-white'
-                }`;
+            el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl mono text-xs font-bold shadow-xl ${isError ? 'bg-red-600 text-white' : 'bg-slate-900 text-white'}`;
             clearTimeout(window.__toastTimer);
             window.__toastTimer = setTimeout(() => { el.classList.add('hidden'); }, 2600);
         }
@@ -386,14 +422,26 @@
             const grid = document.getElementById('teamGrid');
             grid.innerHTML = html;
             grid.querySelectorAll('button[data-team][data-squad]').forEach(btn => {
-                btn.addEventListener('click', () => startRun(btn.dataset.team, btn.dataset.squad));
+                btn.addEventListener('click', () => openStartModal(btn.dataset.team, btn.dataset.squad));
             });
             tickLiveTimers();
         }
 
+        function openStartModal(team, squad) {
+            const label = `${team.toUpperCase()}-${squad}`;
+            pendingStart = { team: team, squad: squad, label: label };
+            document.getElementById('modalTitle').textContent = `Start ${label}?`;
+            document.getElementById('modalDesc').textContent = `Waktu global untuk ${label} akan dimulai dan berlaku di semua zona.`;
+            document.getElementById('confirmModal').classList.add('is-open');
+        }
+
+        function closeStartModal() {
+            pendingStart = null;
+            document.getElementById('confirmModal').classList.remove('is-open');
+        }
+
         async function startRun(team, squad) {
             const label = `${team.toUpperCase()}-${squad}`;
-            if (!confirm(`Mulai waktu global untuk ${label}?`)) return;
             busyKey = `${team}-${squad}`;
             renderGrid(true);
             try {
@@ -436,6 +484,13 @@
                 if (failCount >= 2) setSync(false, 'SYNC ERR');
             }
         }
+
+        document.getElementById('modalCancel').addEventListener('click', closeStartModal);
+        document.getElementById('modalOk').addEventListener('click', async () => {
+            const target = pendingStart;
+            closeStartModal();
+            if (target) await startRun(target.team, target.squad);
+        });
 
         renderGrid(true);
         fetchSnapshot();
