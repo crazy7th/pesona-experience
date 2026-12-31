@@ -25,7 +25,9 @@
             --green: #5ac99c;
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
         }
 
@@ -390,7 +392,7 @@
             flex-direction: column;
             align-items: stretch;
             justify-content: center;
-            padding: 8px 12px;
+            padding: 8px 12px 74px;
         }
 
         .factions {
@@ -546,6 +548,59 @@
             background: color-mix(in srgb, var(--accent) 15%, transparent);
         }
 
+        /* Floating Next Button (Bottom Center) */
+        .next-fab {
+            position: fixed;
+            left: 50%;
+            bottom: clamp(16px, 2.4vh, 28px);
+            transform: translateX(-50%);
+            z-index: 12;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 28px;
+            border: 1px solid rgba(255, 241, 223, .92);
+            border-radius: 999px;
+            color: #1b0803;
+            background: linear-gradient(110deg, #f2a65e, #ffe4c2 48%, #d97838);
+            box-shadow:
+                0 0 0 6px rgba(255, 190, 118, .12),
+                0 16px 42px rgba(0, 0, 0, .55),
+                0 0 32px rgba(217, 83, 30, .42);
+            text-decoration: none;
+            font: 900 clamp(12px, 1.25vw, 15px) "Orbitron";
+            letter-spacing: .16em;
+            white-space: nowrap;
+            backdrop-filter: blur(8px);
+            animation: fabEnter .48s cubic-bezier(.16, 1, .3, 1) both;
+            transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
+        }
+
+        .next-fab:hover {
+            transform: translateX(-50%) translateY(-3px) scale(1.03);
+            filter: brightness(1.08);
+            box-shadow:
+                0 0 0 8px rgba(255, 190, 118, .16),
+                0 20px 52px rgba(0, 0, 0, .62),
+                0 0 42px rgba(255, 190, 118, .52);
+        }
+
+        .next-fab:active {
+            transform: translateX(-50%) scale(.98);
+        }
+
+        @keyframes fabEnter {
+            from {
+                opacity: 0;
+                transform: translate(-50%, 18px) scale(.94);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+        }
+
         .replay-btn {
             display: none;
             position: fixed;
@@ -572,7 +627,7 @@
             position: fixed;
             z-index: 20;
             left: 50%;
-            bottom: 24px;
+            bottom: 84px;
             transform: translate(-50%, 15px);
             opacity: 0;
             pointer-events: none;
@@ -598,6 +653,7 @@
             .team-screen {
                 overflow: auto;
                 justify-content: flex-start;
+                padding-bottom: 92px;
             }
 
             .faction {
@@ -611,12 +667,17 @@
             }
 
             .team-screen {
-                padding: 10px;
+                padding: 10px 10px 92px;
             }
 
             .factions {
                 grid-template-columns: 1fr;
                 gap: 10px;
+            }
+
+            .next-fab {
+                padding: 13px 22px;
+                letter-spacing: .12em;
             }
         }
 
@@ -712,6 +773,11 @@
                 </article>
             </section>
 
+            <a class="next-fab hidden" id="nextHowToBtn" href="howto.html">
+                <span>HOW TO PLAY</span>
+                <span class="cta-arrow">→</span>
+            </a>
+
             <button class="replay-btn hidden" id="replayBtn">↻ REPLAY DRAW</button>
         </section>
     </main>
@@ -741,6 +807,12 @@
         let ambientNodes = null;
         let ambientTimer = null;
         let ambientArmed = false;
+
+        function setNextButtonVisible(visible) {
+            const btn = $('nextHowToBtn');
+            if (!btn) return;
+            btn.classList.toggle('hidden', !visible);
+        }
 
         function normalizeTeamKey(raw) {
             const key = String(raw || '').trim().toLowerCase();
@@ -773,7 +845,6 @@
             const dur = 1.95 + Math.random() * 0.45;
             const { noiseBuffer, ambGain } = ambientNodes;
 
-            // 1. Sub-air bed (terinspirasi scan tangan, lebih pelan & berjeda)
             const subOsc = ctx.createOscillator();
             const subLp = ctx.createBiquadFilter();
             const subGain = ctx.createGain();
@@ -795,7 +866,6 @@
             subOsc.start(now);
             subOsc.stop(now + dur + 0.08);
 
-            // 2. Dual bandpass swish (karakter scan tangan yang dihaluskan untuk landing)
             const bands = [
                 { f0: 480, f1: 1950, f2: 920, q: 3.8, peak: 0.055 },
                 { f0: 1180, f1: 3400, f2: 1650, q: 5.0, peak: 0.028 }
@@ -828,7 +898,6 @@
                 src.stop(now + dur + 0.08);
             });
 
-            // 3. High-shimmer tail tipis di paruh akhir
             const shimmerSrc = ctx.createBufferSource();
             shimmerSrc.buffer = noiseBuffer;
             shimmerSrc.loop = true;
@@ -1212,6 +1281,7 @@
                 card.querySelector('.count').textContent = '0';
                 card.classList.remove('active');
             });
+            setNextButtonVisible(false);
             $('replayBtn').classList.add('hidden');
         }
 
@@ -1255,11 +1325,13 @@
             resetTeams();
 
             queue.forEach(person => addParticipant(person));
+            setNextButtonVisible(true);
         }
 
         async function runDraw() {
             if (!sourceData || isDrawing || !sourceData.total) return;
             isDrawing = true;
+            setNextButtonVisible(false);
             disarmAmbientListeners();
             stopAmbientDrone();
             await getAudioCtx();
@@ -1313,6 +1385,7 @@
 
             playBoardComplete();
             isDrawing = false;
+            setNextButtonVisible(true);
         }
 
         armAmbientListeners();

@@ -27,6 +27,7 @@
         #nl-badge-frame {
             z-index: -1 !important;
         }
+
         :root {
             --bg-dark: #1f0803;
             --bg-mid: #4d1607;
@@ -39,8 +40,24 @@
             --hand-scale: 1.4;
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent !important;
+            -webkit-touch-callout: none !important;
+            -webkit-user-select: none !important;
+            -moz-user-select: none !important;
+            -ms-user-select: none !important;
+            user-select: none !important;
+            -webkit-user-drag: none !important;
+            outline: none !important;
+        }
+
+        *:focus,
+        *:active,
+        *:focus-visible {
+            outline: none !important;
         }
 
         html,
@@ -52,15 +69,13 @@
             background: var(--bg-dark);
             color: #fff3e4;
             font-family: "DM Sans", sans-serif;
-            user-select: none;
-            -webkit-user-select: none;
+            touch-action: none;
+            overscroll-behavior: none;
         }
 
         body {
             position: relative;
             cursor: pointer;
-            touch-action: none;
-            -webkit-tap-highlight-color: transparent;
         }
 
         body.scan-locked {
@@ -983,20 +998,6 @@
             }
         }
 
-        @keyframes nodeScanPulse {
-
-            0%,
-            100% {
-                transform: scale(1);
-                opacity: 0.6;
-            }
-
-            50% {
-                transform: scale(1.6);
-                opacity: 1;
-            }
-        }
-
         @keyframes svgFillLine {
             0% {
                 transform: translateY(450px);
@@ -1205,7 +1206,8 @@
                     <div class="target-ring"></div>
                     <div class="target-crosshair"></div>
 
-                    <div class="hand-button" id="handButton" role="img" aria-label="Touch anywhere to begin biometric scan">
+                    <div class="hand-button" id="handButton" role="img"
+                        aria-label="Touch anywhere to begin biometric scan">
                         <!-- Enhanced Realistic Anatomical Palm SVG -->
                         <svg class="hand-svg" viewBox="0 0 400 480" fill="none" aria-hidden="true">
                             <defs>
@@ -1499,6 +1501,20 @@
     </main>
 
     <script>
+        // Disable right-click, text selection, and drag across the entire page.
+        document.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+            return false;
+        }, { capture: true });
+
+        document.addEventListener("selectstart", (event) => {
+            event.preventDefault();
+        });
+
+        document.addEventListener("dragstart", (event) => {
+            event.preventDefault();
+        });
+
         /**
          * Procedural Biometric Fingerprint Ridge Generator
          */
@@ -1561,7 +1577,6 @@
 
         /**
          * One continuous electronic scan sound, played once when the palm is pressed.
-         * This is intentionally separate from the progress segments (no per-segment beeps).
          */
         let scanAudioCtx = null;
 
@@ -1579,7 +1594,6 @@
                 master.gain.setValueAtTime(0.85, now);
                 master.connect(ctx.destination);
 
-                // Tambahan 1: Sub-Air Bed (hangat & tipis, tanpa tonal beep)
                 const subOsc = ctx.createOscillator();
                 const subLp = ctx.createBiquadFilter();
                 const subGain = ctx.createGain();
@@ -1601,7 +1615,6 @@
                 subOsc.start(now);
                 subOsc.stop(now + 2.2);
 
-                // Base: Swishhh Laser Sweep
                 const noiseLen = Math.floor(ctx.sampleRate * 2.15);
                 const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
                 const ch = noiseBuf.getChannelData(0);
@@ -1614,7 +1627,6 @@
                     { f0: 1400, f1: 4200, f2: 2100, q: 5.5, peak: 0.025 }
                 ];
 
-                // Tambahan 2: High-Shimmer Tail (ekor udara halus di paruh akhir)
                 const shimmerSrc = ctx.createBufferSource();
                 shimmerSrc.buffer = noiseBuf;
                 const shimmerBp = ctx.createBiquadFilter();
@@ -1748,7 +1760,6 @@
                 }
             }, 2750);
 
-            // After the welcome voice finishes, go straight to the team draw screen.
             setTimeout(() => {
                 titleScreen.style.transition = "opacity .65s ease, transform .65s ease";
                 titleScreen.style.opacity = "0";
@@ -1756,18 +1767,12 @@
                 document.body.classList.add("transitioning");
 
                 setTimeout(() => {
-                    window.location.href = "team/draw.html";
+                    window.location.href = "draw-order.html";
                 }, 650);
             }, 8200);
         }
 
-        // Seluruh body halaman menjadi trigger scan (finger, stylus, atau mouse).
         document.body.addEventListener("pointerdown", startBodyScan);
-        document.body.addEventListener("contextmenu", (event) => {
-            if (!started && !titleScreen.classList.contains("show") && !wizardScreen.classList.contains("show")) {
-                event.preventDefault();
-            }
-        });
 
         /**
          * Briefing Wizard Auto-Play Controller
