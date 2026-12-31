@@ -201,9 +201,12 @@
     <div id="toast" role="status"></div>
 
     <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
-        <h1 id="stageTitle" class="display text-center text-2xl sm:text-4xl font-black tracking-[.12em] text-slate-900">
-            MACAN ARE YOU READY?
-        </h1>
+        <div id="stageTitle" class="display text-center flex flex-col items-center gap-1">
+            <span id="stageHeadline" class="text-2xl sm:text-4xl font-black tracking-[.12em] text-slate-900">
+                READY FOR SPIN?
+            </span>
+            <span id="stageQueue" class="text-lg sm:text-2xl font-extrabold tracking-[.16em] hidden"></span>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <!-- KIRI: ROULETTE -->
@@ -253,8 +256,8 @@
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
         const SPIN_DURATION_MS = 5000;
+        const QUEUE_DELAY_MS = 2500; // jeda sebelum [TIM] default muncul
 
-        // Mapping tombol 1-4 ke tim (bisa diganti sesuai kebutuhan)
         const KEY_TO_TEAM = {
             '1': 'macan',
             '2': 'buaya',
@@ -273,6 +276,8 @@
 
         let drawMap = {};
         let calledTeam = 'macan';
+        let showQueuedTeam = false;
+        let queueTimer = null;
         let currentRotation = 0;
         let isSpinning = false;
         let hubTicker = null;
@@ -371,27 +376,65 @@
             }
         }
 
+        function clearQueueTimer() {
+            clearTimeout(queueTimer);
+            queueTimer = null;
+        }
+
+        function armQueueTimer() {
+            clearQueueTimer();
+            if (isSpinning || Object.keys(drawMap).length >= 4) return;
+            const activeMeta = TEAMS.find(t => t.key === calledTeam && !drawMap[t.key]);
+            if (!activeMeta) return;
+
+            queueTimer = setTimeout(() => {
+                if (!isSpinning && calledTeam && !drawMap[calledTeam]) {
+                    showQueuedTeam = true;
+                    renderTitle();
+                }
+            }, QUEUE_DELAY_MS);
+        }
+
         function renderTitle() {
-            const titleEl = document.getElementById('stageTitle');
-            if (!titleEl) return;
+            const headlineEl = document.getElementById('stageHeadline');
+            const queueEl = document.getElementById('stageQueue');
+            if (!headlineEl || !queueEl) return;
 
             if (Object.keys(drawMap).length === 4) {
-                titleEl.textContent = 'TURN ORDER LOCKED';
-                titleEl.style.color = '#0f172a';
+                headlineEl.textContent = 'TURN ORDER LOCKED';
+                headlineEl.style.color = '#0f172a';
+                queueEl.classList.add('hidden');
+                queueEl.textContent = '';
                 return;
             }
 
             const activeMeta = TEAMS.find(t => t.key === calledTeam && !drawMap[t.key]);
             if (!activeMeta) {
-                titleEl.textContent = 'SELECT TEAM';
-                titleEl.style.color = '#0f172a';
+                headlineEl.textContent = 'READY FOR SPIN?';
+                headlineEl.style.color = '#0f172a';
+                queueEl.classList.add('hidden');
+                queueEl.textContent = '';
                 return;
             }
 
-            titleEl.textContent = isSpinning
-                ? `${activeMeta.label.toUpperCase()} SPINNING...`
-                : `${activeMeta.label.toUpperCase()} ARE YOU READY?`;
-            titleEl.style.color = activeMeta.accent;
+            if (isSpinning) {
+                headlineEl.textContent = `${activeMeta.label.toUpperCase()} SPINNING...`;
+                headlineEl.style.color = activeMeta.accent;
+                queueEl.classList.add('hidden');
+                return;
+            }
+
+            headlineEl.textContent = 'READY FOR SPIN?';
+            headlineEl.style.color = '#0f172a';
+
+            if (showQueuedTeam) {
+                queueEl.textContent = `[${activeMeta.label.toUpperCase()}]`;
+                queueEl.style.color = activeMeta.accent;
+                queueEl.classList.remove('hidden');
+            } else {
+                queueEl.classList.add('hidden');
+                queueEl.textContent = '';
+            }
         }
 
         function renderSlots() {
@@ -468,7 +511,10 @@
             if (drawMap[teamKey]) return;
             const remaining = TEAMS.filter(t => !drawMap[t.key]);
             if (remaining.length <= 1) return;
+
             calledTeam = teamKey;
+            showQueuedTeam = true; // operator eksplisit panggil tim -> langsung tampil
+            clearQueueTimer();
             renderTitle();
         }
 
@@ -485,8 +531,10 @@
             const availableNums = [1, 2, 3, 4].filter(n => !used.has(n));
             if (!availableNums.length) return;
 
+            clearQueueTimer();
             await unlockAudio();
             isSpinning = true;
+            showQueuedTeam = false;
             renderTitle();
 
             let serverResult = null;
@@ -517,6 +565,7 @@
 
             const nextOpen = TEAMS.find(t => !drawMap[t.key]);
             calledTeam = nextOpen ? nextOpen.key : null;
+            showQueuedTeam = false;
 
             writeLocalDraw(drawMap);
             isSpinning = false;
@@ -525,6 +574,8 @@
 
             if (Object.keys(drawMap).length === 4) {
                 setTimeout(playCompleteFanfare, 220);
+            } else {
+                armQueueTimer();
             }
         }
 
@@ -551,6 +602,7 @@
         drawMap = {};
         updateWheelDisabledSegments();
         renderSlots();
+        armQueueTimer();
     </script>
 </body>
 
