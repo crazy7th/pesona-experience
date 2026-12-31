@@ -65,6 +65,60 @@
             box-shadow: 0 18px 42px -26px rgba(15, 23, 42, 0.2);
         }
 
+        .step-box {
+            padding: 12px;
+            border-radius: 20px;
+            border: 1.5px dashed transparent;
+            transition: border-color .2s ease, background-color .2s ease;
+        }
+
+        .step-box.needs-pick {
+            border-color: rgba(217, 119, 6, 0.55);
+            background: rgba(255, 247, 237, 0.72);
+        }
+
+        @keyframes nudgeShake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20% {
+                transform: translateX(-7px);
+            }
+
+            40% {
+                transform: translateX(7px);
+            }
+
+            60% {
+                transform: translateX(-5px);
+            }
+
+            80% {
+                transform: translateX(5px);
+            }
+        }
+
+        .shake-nudge {
+            animation: nudgeShake 0.42s ease;
+            border-color: #d97706 !important;
+            box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.2);
+        }
+
+        @keyframes readyPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 26%, transparent);
+            }
+
+            50% {
+                box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent);
+            }
+        }
+
         .team-chip {
             position: relative;
             display: flex;
@@ -89,6 +143,10 @@
             bottom: 0;
             width: 5px;
             background: var(--accent);
+        }
+
+        .team-chip.prompt-pick:not(:disabled) {
+            animation: readyPulse 2s ease-in-out infinite;
         }
 
         .team-chip:hover:not(:disabled) {
@@ -165,7 +223,7 @@
                 0 22px 46px -18px rgba(15, 23, 42, 0.32),
                 0 0 0 6px #ffffff,
                 0 0 0 9px rgba(143, 45, 14, 0.22);
-            transition: transform 3.4s cubic-bezier(0.14, 0.88, 0.22, 1);
+            transition: transform 5s cubic-bezier(0.12, 0.85, 0.18, 1);
         }
 
         .wheel-hub {
@@ -188,11 +246,17 @@
             background: linear-gradient(135deg, #8f2d0e 0%, #b84a1e 55%, #d97706 100%);
             color: #ffffff;
             box-shadow: 0 14px 28px -10px rgba(143, 45, 14, 0.58);
-            transition: transform .14s ease, opacity .14s ease;
+            transition: transform .14s ease, opacity .14s ease, background .2s ease;
         }
 
         .btn-spin:hover:not(:disabled) {
             transform: translateY(-2px);
+        }
+
+        .btn-spin.is-waiting {
+            background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+            box-shadow: none;
+            opacity: 0.9;
         }
 
         .btn-spin:disabled {
@@ -249,6 +313,7 @@
             background: #0f172a;
             color: #ffffff;
             font-size: 12px;
+            font-weight: 600;
             opacity: 0;
             pointer-events: none;
             transition: opacity .2s ease, transform .2s ease;
@@ -326,9 +391,38 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <section class="lg:col-span-7 surface-panel p-5 sm:p-6 flex flex-col gap-5">
-                <div id="teamChips" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                <!-- STEP 1: PILIH TIM -->
+                <div id="step1Box" class="step-box flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="mono text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-600 text-white uppercase tracking-[.14em]">
+                                Step 1
+                            </span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-800">
+                                Pilih tim yang akan memutar roulette
+                            </span>
+                        </div>
+                        <span id="step1Badge"
+                            class="mono text-[10px] font-semibold text-amber-700 uppercase tracking-[.12em]">
+                            Wajib
+                        </span>
+                    </div>
+                    <div id="teamChips" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
 
+                <!-- STEP 2: SPIN ROULETTE -->
                 <div class="flex flex-col items-center justify-center py-2 gap-4">
+                    <div class="flex items-center gap-2">
+                        <span id="step2Pill"
+                            class="mono text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 uppercase tracking-[.14em]">
+                            Step 2
+                        </span>
+                        <span id="step2Label" class="text-xs sm:text-sm font-semibold text-slate-600">
+                            Putar roulette untuk menentukan nomor urut
+                        </span>
+                    </div>
+
                     <div class="wheel-wrap">
                         <div id="wheelPointer" class="wheel-pointer" aria-hidden="true"></div>
 
@@ -363,12 +457,12 @@
                     </div>
 
                     <div id="statusNote" class="text-xs sm:text-sm font-medium text-slate-600 text-center min-h-[20px]">
-                        Select a team to spin.
+                        Pilih tim di atas terlebih dahulu.
                     </div>
 
                     <button id="spinBtn" type="button"
                         class="btn-spin display text-xs sm:text-sm font-black tracking-[.18em] px-8 py-3.5 rounded-2xl cursor-pointer">
-                        Spin Order
+                        ↑ Pilih Tim Dulu
                     </button>
                 </div>
             </section>
@@ -391,6 +485,7 @@
     <script>
         const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
         const STORAGE_KEY = 'NITI_V2_DRAW_ORDER_V1';
+        const SPIN_DURATION_MS = 5000;
 
         const TEAMS = [
             { key: 'macan', label: 'Macan', tag: 'MERAH', code: 'M', accent: '#dc2626' },
@@ -438,6 +533,11 @@
             tone(540, 'triangle', 0.06, 0.06);
         }
 
+        function playErrorBeep() {
+            tone(240, 'sawtooth', 0.08, 0.05);
+            tone(190, 'sawtooth', 0.1, 0.05, 0.09);
+        }
+
         function playWheelTick(progress = 0) {
             const pitch = 780 - progress * 240;
             const vol = 0.07 - progress * 0.035;
@@ -463,7 +563,18 @@
             el.textContent = msg;
             el.classList.add('show');
             clearTimeout(showToast.t);
-            showToast.t = setTimeout(() => el.classList.remove('show'), 2200);
+            showToast.t = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        function nudgeTeamSelection() {
+            const box = document.getElementById('step1Box');
+            if (!box) return;
+            box.classList.remove('shake-nudge');
+            void box.offsetWidth;
+            box.classList.add('shake-nudge');
+            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => box.classList.remove('shake-nudge'), 550);
+            showToast('Pilih tim terlebih dahulu (Step 1)!');
         }
 
         function readLocalDraw() {
@@ -522,7 +633,7 @@
                 svg.style.transition = 'none';
                 svg.style.transform = 'rotate(0deg)';
                 requestAnimationFrame(() => {
-                    svg.style.transition = 'transform 3.4s cubic-bezier(0.14, 0.88, 0.22, 1)';
+                    svg.style.transition = `transform ${SPIN_DURATION_MS / 1000}s cubic-bezier(0.12, 0.85, 0.18, 1)`;
                 });
             }
             document.getElementById('hubValue').textContent = '—';
@@ -532,12 +643,15 @@
             const el = document.getElementById('teamChips');
             if (selectedTeam && drawMap[selectedTeam]) selectedTeam = null;
 
+            const remaining = TEAMS.filter(t => !drawMap[t.key]);
+            const shouldPrompt = !selectedTeam && remaining.length > 1 && !isSpinning;
+
             el.innerHTML = TEAMS.map(t => {
                 const assigned = drawMap[t.key];
                 const isSelected = !assigned && t.key === selectedTeam;
                 return `
                     <button type="button"
-                        class="team-chip ${isSelected ? 'selected' : ''} ${assigned ? 'assigned' : ''}"
+                        class="team-chip ${isSelected ? 'selected' : ''} ${assigned ? 'assigned' : ''} ${shouldPrompt && !assigned ? 'prompt-pick' : ''}"
                         style="--accent:${t.accent}"
                         data-team="${t.key}"
                         ${assigned ? 'disabled' : ''}>
@@ -548,8 +662,8 @@
                                 <div class="mono text-[10px] tracking-[.14em] text-slate-500">${t.tag}</div>
                             </div>
                         </div>
-                        <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg ${assigned ? 'bg-slate-900 text-white' : (isSelected ? 'bg-amber-100 text-amber-900' : 'bg-white/90 text-slate-500 border border-slate-200')}">
-                            ${assigned ? `#${assigned}` : (isSelected ? 'PICKED' : 'READY')}
+                        <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg ${assigned ? 'bg-slate-900 text-white' : (isSelected ? 'bg-amber-600 text-white' : 'bg-white/90 text-slate-600 border border-slate-200')}">
+                            ${assigned ? `#${assigned}` : (isSelected ? 'DIPILIH' : 'PILIH')}
                         </span>
                     </button>
                 `;
@@ -608,20 +722,55 @@
             const remaining = TEAMS.filter(t => !drawMap[t.key]);
             const spinBtn = document.getElementById('spinBtn');
             const note = document.getElementById('statusNote');
+            const step1Box = document.getElementById('step1Box');
+            const step1Badge = document.getElementById('step1Badge');
+            const step2Pill = document.getElementById('step2Pill');
+            const step2Label = document.getElementById('step2Label');
 
             if (remaining.length === 0) {
                 spinBtn.disabled = true;
+                spinBtn.classList.remove('is-waiting');
                 spinBtn.textContent = 'Draw Complete';
                 note.textContent = 'Official turn order locked.';
+                step1Box.classList.remove('needs-pick');
+                step1Badge.textContent = 'Selesai';
+                step2Pill.className = 'mono text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white uppercase tracking-[.14em]';
+                step2Label.textContent = 'Semua tim sudah mendapatkan urutan';
             } else if (remaining.length === 1) {
                 spinBtn.disabled = true;
+                spinBtn.classList.remove('is-waiting');
                 spinBtn.textContent = 'Auto-Assigned';
                 note.textContent = `${remaining[0].label} locked to final slot.`;
+                step1Box.classList.remove('needs-pick');
+                step1Badge.textContent = 'Selesai';
             } else {
                 const activeMeta = TEAMS.find(t => t.key === selectedTeam && !drawMap[t.key]);
-                spinBtn.disabled = isSpinning || !activeMeta;
-                spinBtn.textContent = isSpinning ? 'Spinning...' : (activeMeta ? `Spin · ${activeMeta.label}` : 'Pick a Team');
-                note.textContent = activeMeta ? `Selected: ${activeMeta.label}` : 'Select a team to spin.';
+                if (isSpinning) {
+                    spinBtn.disabled = true;
+                    spinBtn.classList.remove('is-waiting');
+                    spinBtn.textContent = 'Spinning...';
+                    note.textContent = activeMeta ? `Memutar untuk ${activeMeta.label}...` : 'Memutar roulette...';
+                    step1Box.classList.remove('needs-pick');
+                } else if (activeMeta) {
+                    spinBtn.disabled = false;
+                    spinBtn.classList.remove('is-waiting');
+                    spinBtn.textContent = `Spin · ${activeMeta.label}`;
+                    note.textContent = `Siap! Klik tombol di bawah untuk memutar ${activeMeta.label}.`;
+                    step1Box.classList.remove('needs-pick');
+                    step1Badge.textContent = 'OK ✓';
+                    step2Pill.className = 'mono text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-600 text-white uppercase tracking-[.14em]';
+                    step2Label.textContent = `Siap putar untuk ${activeMeta.label}`;
+                } else {
+                    // Tetap bisa diklik agar jika operator refleks klik Spin, muncul panduan shake ke Step 1
+                    spinBtn.disabled = false;
+                    spinBtn.classList.add('is-waiting');
+                    spinBtn.textContent = '↑ Pilih Tim Dulu';
+                    note.textContent = 'Pilih salah satu tim di Step 1 terlebih dahulu.';
+                    step1Box.classList.add('needs-pick');
+                    step1Badge.textContent = 'Wajib';
+                    step2Pill.className = 'mono text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 uppercase tracking-[.14em]';
+                    step2Label.textContent = 'Putar roulette untuk menentukan nomor urut';
+                }
             }
         }
 
@@ -633,10 +782,11 @@
                 const desiredMod = (360 - center) % 360;
                 const currentMod = ((currentRotation % 360) + 360) % 360;
                 const delta = (desiredMod - currentMod + 360) % 360;
-                currentRotation += 360 * 5 + delta;
+                // 8 putaran penuh agar terasa lebih panjang dan dramatis
+                currentRotation += 360 * 8 + delta;
 
                 const started = performance.now();
-                const duration = 3400;
+                const duration = SPIN_DURATION_MS;
                 let idx = 0;
 
                 clearTimeout(hubTicker);
@@ -646,7 +796,7 @@
                     playWheelTick(p);
                     idx++;
                     if (p < 1) {
-                        hubTicker = setTimeout(stepTick, 85 + p * p * 220);
+                        hubTicker = setTimeout(stepTick, 80 + p * p * 260);
                     }
                 };
                 stepTick();
@@ -657,14 +807,21 @@
                     hub.textContent = `#${targetNumber}`;
                     playLockChime();
                     resolve();
-                }, 3450);
+                }, duration + 60);
             });
         }
 
         async function handleSpin() {
-            if (isSpinning || !selectedTeam || drawMap[selectedTeam]) return;
+            if (isSpinning) return;
             const remainingTeams = TEAMS.filter(t => !drawMap[t.key]);
             if (remainingTeams.length <= 1) return;
+
+            if (!selectedTeam || drawMap[selectedTeam]) {
+                await unlockAudio();
+                playErrorBeep();
+                nudgeTeamSelection();
+                return;
+            }
 
             const used = getUsedNumbers();
             const availableNums = [1, 2, 3, 4].filter(n => !used.has(n));
@@ -673,6 +830,7 @@
             await unlockAudio();
             const spinningTeam = selectedTeam;
             isSpinning = true;
+            renderChips();
             renderSlots();
 
             let serverResult = null;
