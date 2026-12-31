@@ -5,19 +5,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f8fafc">
-    <title>Showdown Arena · NITI Warrior</title>
+    <title>NITI Warrior · Live Showdown</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
         rel="stylesheet">
     <style>
         :root {
             color-scheme: light;
-            --bg-base: #f4f6fb;
-            --ink: #0f172a;
+            --accent: #ef4444;
         }
 
         *,
@@ -30,8 +28,8 @@
         body {
             margin: 0;
             min-height: 100%;
-            background: var(--bg-base);
-            color: var(--ink);
+            background: #f4f6fb;
+            color: #0f172a;
             font-family: "Plus Jakarta Sans", sans-serif;
             overflow-x: hidden;
         }
@@ -41,13 +39,12 @@
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.10), transparent 40%),
-                radial-gradient(circle at 88% 12%, rgba(239, 68, 68, 0.10), transparent 42%),
-                radial-gradient(circle at 18% 92%, rgba(5, 150, 105, 0.09), transparent 40%),
-                radial-gradient(circle at 85% 90%, rgba(217, 119, 6, 0.10), transparent 42%),
-                linear-gradient(160deg, #ffffff 0%, #f1f5f9 55%, #e8eef7 100%);
+                radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 42%),
+                radial-gradient(circle at 88% 90%, rgba(15, 23, 42, 0.08), transparent 48%),
+                linear-gradient(160deg, #ffffff 0%, #f1f5f9 60%, #e8eef7 100%);
             z-index: 0;
             pointer-events: none;
+            transition: background .3s ease;
         }
 
         .display {
@@ -56,492 +53,420 @@
 
         .mono {
             font-family: "DM Mono", monospace;
+            font-variant-numeric: tabular-nums;
         }
 
-        .floating-dock {
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid rgba(15, 23, 42, 0.08);
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+        .dock {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
             backdrop-filter: blur(12px);
         }
 
-        .timer-pill {
-            font-family: "Orbitron", sans-serif;
-            font-variant-numeric: tabular-nums;
-            letter-spacing: 0.06em;
-            color: #0f172a;
-        }
-
-        .rank-card {
-            position: relative;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.97), rgba(248, 250, 252, 0.94));
-            border: 1px solid color-mix(in srgb, var(--accent) 26%, rgba(15, 23, 42, 0.09));
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
-        }
-
-        .rank-card.is-leader {
-            border-color: var(--accent);
-            box-shadow: 0 14px 34px color-mix(in srgb, var(--accent) 20%, rgba(15, 23, 42, 0.08));
-        }
-
-        .card-header-band {
-            background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 18%, #ffffff) 0%, color-mix(in srgb, var(--accent) 7%, #f8fafc) 100%);
-            border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(15, 23, 42, 0.06));
-            border-radius: 17px 17px 0 0;
-        }
-
-        .leader-crown {
-            position: absolute;
-            top: -9px;
-            right: -8px;
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            display: grid;
-            place-items: center;
-            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-            color: #ffffff;
-            border: 2px solid #ffffff;
-            transform: rotate(12deg);
-            z-index: 10;
-            font-size: 11px;
-        }
-
-        .view-pill {
+        .pill {
             font-family: "Orbitron", sans-serif;
             font-size: 10px;
             font-weight: 800;
-            letter-spacing: 0.08em;
-            padding: 4px 10px;
-            border-radius: 8px;
-            color: #64748b;
+            letter-spacing: 0.07em;
+            padding: 5px 10px;
+            border-radius: 9px;
+            color: #475569;
             cursor: pointer;
+            border: none;
+            background: transparent;
         }
 
-        .view-pill.active {
+        .pill.active {
             background: #0f172a;
             color: #ffffff;
         }
 
-        .player-row {
-            display: flex;
+        .team-pill.active {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .arena-panel {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1.5px solid color-mix(in srgb, var(--accent) 36%, rgba(15, 23, 42, 0.1));
+            box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+        }
+
+        .countdown-box {
+            background: #0f172a;
+            color: #ffffff;
+            border: 1.5px solid color-mix(in srgb, var(--accent) 70%, #ffffff);
+        }
+
+        .countdown-box.is-warn {
+            background: #78350f;
+            border-color: #fbbf24;
+        }
+
+        .countdown-box.is-crit {
+            background: #7f1d1d;
+            border-color: #f87171;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: 74px 1fr repeat(3, minmax(92px, 128px)) 74px;
             align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            height: 27px;
-            padding: 0 9px;
-            border-radius: 8px;
-            background: rgba(248, 250, 252, 0.95);
-            border: 1px solid rgba(15, 23, 42, 0.07);
-            flex-shrink: 0;
+            gap: 8px;
         }
 
-        .player-row.running {
+        @media (max-width: 768px) {
+            .matrix-grid {
+                grid-template-columns: 56px 1fr repeat(3, minmax(64px, 1fr)) 54px;
+                gap: 5px;
+            }
+        }
+
+        .player-row {
+            border-radius: 12px;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .player-row.is-live {
             background: #f0f9ff;
-            border-color: #0284c7;
+            border-color: #38bdf8;
         }
 
-        .player-row.warn {
-            background: #fef9c3;
-            border: 1px dashed #ca8a04;
-        }
-
-        .player-row.crit {
-            background: #fee2e2;
-            border: 1px solid #dc2626;
-        }
-
-        .player-row.pass {
+        .player-row.is-done {
             background: #ecfdf5;
             border-color: #6ee7b7;
         }
 
-        .player-row.fail {
+        .player-row.is-timeout {
             background: #0f172a;
-            border-color: #dc2626;
             color: #f8fafc;
+            border-color: #dc2626;
         }
 
-        .status-badge {
+        .zone-cell {
+            border-radius: 8px;
+            padding: 4px 6px;
+            text-align: center;
             font-family: "DM Mono", monospace;
-            font-size: 8.5px;
+            font-size: 11px;
             font-weight: 700;
-            letter-spacing: 0.08em;
-            padding: 1px 6px;
-            border-radius: 999px;
-            text-transform: uppercase;
+            background: rgba(15, 23, 42, 0.05);
+            color: #64748b;
         }
 
-        .spotlight-bar {
+        .zone-cell.live {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .zone-cell.clear {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .zone-cell.timeout {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .footer-bar {
             position: fixed;
             left: 0;
             right: 0;
             bottom: 0;
-            z-index: 40;
-            --spot-accent: #fbbf24;
-            background: linear-gradient(90deg, rgba(2, 6, 23, 0.96) 0%, rgba(15, 23, 42, 0.94) 50%, rgba(2, 6, 23, 0.96) 100%);
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .spotlight-team {
-            color: var(--spot-accent);
-        }
-
-        .cp-popup {
-            position: fixed;
-            inset: 0;
-            z-index: 60;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.25s ease;
-        }
-
-        .cp-popup.show {
-            opacity: 1;
-        }
-
-        .cp-popup-card {
-            background: rgba(15, 23, 42, 0.94);
-            border: 2px solid var(--pop-accent, #fbbf24);
-            backdrop-filter: blur(14px);
+            z-index: 30;
+            background: rgba(2, 6, 23, 0.96);
+            color: #ffffff;
+            border-top: 1px solid rgba(255, 255, 255, 0.09);
         }
     </style>
 </head>
 
 <body>
-    <div
-        class="relative z-10 min-h-screen lg:h-screen lg:overflow-hidden w-full px-2.5 sm:px-3 pt-2 pb-10 flex flex-col gap-2">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
-            <div class="flex items-center gap-2.5">
-                <div id="headerBar"
-                    class="w-1.5 h-7 rounded-full bg-gradient-to-b from-amber-400 via-orange-500 to-red-600 shrink-0">
-                </div>
-                <h1 id="mainHeaderTitle"
-                    class="display text-base sm:text-xl font-black tracking-wide text-slate-900 uppercase">
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-red-600">POWER</span>
-                    OF THE WARRIOR
-                </h1>
+    <div class="relative z-10 min-h-screen w-full px-3 sm:px-5 pt-3 pb-14 flex flex-col gap-3 max-w-6xl mx-auto">
+        <header class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 dock rounded-2xl p-1">
+                <button type="button" class="pill" data-team="AUTO">AUTO</button>
+                <button type="button" class="pill team-pill" data-team="macan">MACAN</button>
+                <button type="button" class="pill team-pill" data-team="harimau">HARIMAU</button>
+                <button type="button" class="pill team-pill" data-team="ular">ULAR</button>
+                <button type="button" class="pill team-pill" data-team="buaya">BUAYA</button>
             </div>
 
-            <div class="flex flex-wrap items-center justify-center gap-1.5">
-                <div class="floating-dock rounded-xl p-0.5 flex items-center gap-0.5" role="tablist"
-                    aria-label="Pilih Sesi">
-                    <button type="button" class="view-pill active" data-batch="1">S1</button>
-                    <button type="button" class="view-pill" data-batch="2">S2</button>
+            <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1 dock rounded-2xl p-1">
+                    <button type="button" class="pill active" data-squad="A">TIM A</button>
+                    <button type="button" class="pill" data-squad="B">TIM B</button>
                 </div>
-                <div class="floating-dock rounded-xl p-0.5 flex items-center gap-0.5" role="tablist"
-                    aria-label="Pilih Zona">
-                    <button type="button" class="view-pill active" data-cp="1">CP1</button>
-                    <button type="button" class="view-pill" data-cp="2">CP2</button>
-                    <button type="button" class="view-pill" data-cp="3">CP3</button>
+                <div class="flex items-center gap-2 dock rounded-2xl px-3 py-1.5">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="syncText" class="mono text-[10px] font-bold text-slate-600">SYNC</span>
                 </div>
-                <div class="floating-dock rounded-xl px-2.5 py-1 flex items-center gap-2">
-                    <span id="liveDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                    <div id="timerDisplay" class="timer-pill text-sm sm:text-base font-extrabold min-w-[64px]">00:00
+            </div>
+        </header>
+
+        <section class="arena-panel rounded-3xl flex-1 flex flex-col overflow-hidden">
+            <div
+                class="px-4 sm:px-6 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-2 h-10 rounded-full" style="background: var(--accent)"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 id="teamTitle" class="display text-xl sm:text-2xl font-black text-slate-900">HARIMAU-A
+                            </h1>
+                            <span id="runStatusBadge"
+                                class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">IDLE</span>
+                        </div>
+                        <div id="teamStats" class="mono text-[11px] text-slate-500 mt-0.5">TOTAL 0 PTS · PENALTI 0 · AVG
+                            --:--</div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <main id="standingsGrid" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-2"></main>
+                <div class="countdown-box rounded-2xl px-4 py-2 text-right min-w-[152px]" id="countdownBox">
+                    <div class="mono text-[9px] tracking-[.2em] text-slate-300 uppercase">SISA WAKTU (45M)</div>
+                    <div id="teamCountdown" class="display text-2xl sm:text-3xl font-black">45:00</div>
+                </div>
+            </div>
+
+            <div
+                class="px-4 sm:px-6 py-2 bg-slate-50/90 border-b border-slate-200/70 matrix-grid mono text-[10px] font-bold text-slate-500 uppercase">
+                <span>SLOT</span>
+                <span>PESERTA</span>
+                <span class="text-center">Z1 POWER</span>
+                <span class="text-center">Z2 RESPECT</span>
+                <span class="text-center">Z3 TRUST</span>
+                <span class="text-right">PTS</span>
+            </div>
+
+            <div id="playerMatrix" class="p-3 sm:p-4 flex flex-col gap-1.5 flex-1 overflow-y-auto"></div>
+        </section>
     </div>
 
-    <footer id="spotlightBar" class="spotlight-bar px-4 py-1.5 flex items-center justify-center text-center">
-        <span id="spotlightText"
-            class="display text-[10px] sm:text-xs font-extrabold tracking-[.14em] text-white uppercase">PRE-START · S1 ·
-            CP1</span>
+    <footer class="footer-bar px-4 py-2 text-center">
+        <span id="footerInfo" class="mono text-[11px] tracking-[.12em]">MENUNGGU SNAPSHOT GAS v2</span>
     </footer>
 
-    <div id="cpPopup" class="cp-popup px-4" aria-hidden="true">
-        <div id="cpPopupCard" class="cp-popup-card rounded-3xl px-8 py-6 text-center max-w-lg w-full">
-            <div id="cpPopupLabel" class="mono text-xs font-semibold tracking-[.28em] text-amber-300 uppercase"></div>
-            <div id="cpPopupTeam" class="display text-4xl font-black tracking-tight text-white mt-2"></div>
-            <div id="cpPopupTime" class="mono text-sm font-semibold tracking-[.2em] text-slate-300 mt-2"></div>
-        </div>
-    </div>
-
-    <script src="shared/arena-store.js"></script>
     <script>
-        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
-        const POLL_MS = 5000;
-        const TURN_LIMIT_SEC = 15 * 60;
-        const WARN_SEC = 11 * 60;
-        const CRIT_SEC = 13.5 * 60;
+        const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
+        const POLL_MS = 3000;
+        const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
 
         const TEAM_META = {
-            tiger: { id: 'tiger', name: 'MACAN', accent: '#ef4444' },
-            leopard: { id: 'leopard', name: 'HARIMAU', accent: '#d97706' },
-            cobra: { id: 'cobra', name: 'ULAR', accent: '#2563eb' },
-            crocodile: { id: 'crocodile', name: 'BUAYA', accent: '#059669' }
+            macan: { id: 'macan', name: 'MACAN', accent: '#ef4444' },
+            harimau: { id: 'harimau', name: 'HARIMAU', accent: '#d97706' },
+            ular: { id: 'ular', name: 'ULAR', accent: '#2563eb' },
+            buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669' }
         };
-        const TEAM_ORDER = ['tiger', 'leopard', 'cobra', 'crocodile'];
-        const CP_TO_ZONE = { 1: 'power', 2: 'trust', 3: 'respect' };
+        const TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
 
-        const CP_HEADERS = {
-            1: { lead: 'POWER', rest: 'OF THE WARRIOR', grad: 'from-orange-600 to-red-600', bar: 'from-amber-400 via-orange-500 to-red-600' },
-            2: { lead: 'TRUST', rest: 'IS THE FOUNDATION', grad: 'from-blue-600 to-indigo-600', bar: 'from-sky-400 via-blue-500 to-indigo-600' },
-            3: { lead: 'RESPECT', rest: 'EARNS VICTORY', grad: 'from-amber-500 to-yellow-600', bar: 'from-yellow-300 via-amber-500 to-orange-500' }
-        };
+        const q = new URLSearchParams(location.search);
+        let selectedMode = (q.get('team') || 'AUTO').toLowerCase();
+        if (selectedMode !== 'auto' && !TEAM_META[selectedMode]) selectedMode = 'auto';
+        let viewSquad = ['A', 'B'].includes((q.get('squad') || '').toUpperCase()) ? q.get('squad').toUpperCase() : 'A';
 
-        const urlParams = new URLSearchParams(location.search);
-        let viewBatch = [1, 2].includes(Number(urlParams.get('batch'))) ? Number(urlParams.get('batch')) : 1;
-        let viewCp = [1, 2, 3].includes(Number(urlParams.get('cp'))) ? Number(urlParams.get('cp')) : 1;
+        let snapshot = { config: {}, gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
+        let lastKey = '';
+        let failCount = 0;
 
-        const statusCache = {};
-        let leaderboardMap = {};
-        let activeFetchId = 0;
-        let pollTimer = null;
-        let clockTimer = null;
-
-        function getSessionCode() { return `S${viewBatch}`; }
-        function getCheckpointCode() { return `CP${viewCp}`; }
-        function getTabKey(s = getSessionCode(), cp = getCheckpointCode()) { return `${s}|${cp}`; }
-
-        function formatMinSec(sec) {
-            const total = Math.max(0, Math.floor(Number(sec) || 0));
-            return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+        function fmtClock(sec) {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
         }
 
-        function setSpotlight(text, accentColor = '#fbbf24', highlightTarget = '') {
-            const bar = document.getElementById('spotlightBar');
-            const textEl = document.getElementById('spotlightText');
-            bar.style.setProperty('--spot-accent', accentColor || '#fbbf24');
-            if (highlightTarget && text.includes(highlightTarget)) {
-                textEl.innerHTML = text.replace(highlightTarget, `<span class="spotlight-team">${highlightTarget}</span>`);
-            } else {
-                textEl.textContent = text;
+        function getRun(teamKey, squad) {
+            const runId = `${teamKey.toUpperCase()}-${squad}`;
+            return (snapshot.gameRuns || []).find(r => String(r.run_id || '').trim().toUpperCase() === runId) || {
+                run_id: runId, team: teamKey, squad, status: 'IDLE', start_time: '', end_time: ''
+            };
+        }
+
+        function resolveActiveTeam() {
+            if (selectedMode !== 'auto' && TEAM_META[selectedMode]) return selectedMode;
+            const running = TEAM_ORDER
+                .map(t => getRun(t, viewSquad))
+                .filter(r => String(r.status || '').toUpperCase() === 'RUNNING' && r.start_time)
+                .sort((a, b) => new Date(b.start_time).getTime() - new Date(a.start_time).getTime());
+            if (running.length) return String(running[0].team || 'macan').toLowerCase();
+
+            const recent = TEAM_ORDER
+                .map(t => getRun(t, viewSquad))
+                .filter(r => r.start_time || r.end_time)
+                .sort((a, b) => new Date(b.end_time || b.start_time).getTime() - new Date(a.end_time || a.start_time).getTime());
+            return recent.length ? String(recent[0].team || 'macan').toLowerCase() : 'macan';
+        }
+
+        function getRunElapsedSec(run) {
+            if (!run || !run.start_time) return 0;
+            const startMs = new Date(run.start_time).getTime();
+            if (isNaN(startMs)) return 0;
+            const status = String(run.status || '').toUpperCase();
+            if (status === 'RUNNING') return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+            const endMs = run.end_time ? new Date(run.end_time).getTime() : startMs;
+            return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
+        }
+
+        function tickTimers() {
+            const activeTeam = resolveActiveTeam();
+            const run = getRun(activeTeam, viewSquad);
+            const capSec = (Number(snapshot.config?.TIMEOUT_GLOBAL_MIN) || 45) * 60;
+            const status = String(run.status || 'IDLE').toUpperCase();
+            const elapsed = getRunElapsedSec(run);
+            const remaining = status === 'IDLE' ? capSec : Math.max(0, capSec - elapsed);
+
+            const box = document.getElementById('countdownBox');
+            document.getElementById('teamCountdown').textContent = fmtClock(remaining);
+            box.classList.toggle('is-warn', status === 'RUNNING' && remaining <= 10 * 60 && remaining > 3 * 60);
+            box.classList.toggle('is-crit', status === 'RUNNING' && remaining <= 3 * 60);
+
+            if (status === 'RUNNING') {
+                document.querySelectorAll('.zone-cell[data-live-zone="1"]').forEach(el => {
+                    el.textContent = fmtClock(elapsed);
+                });
             }
         }
 
-        function isTeamRunning(teamKey) {
-            const zone = CP_TO_ZONE[viewCp] || 'power';
-            const batch = viewBatch === 2 ? 'B' : 'A';
-            const g = ArenaStore.getRun('global', teamKey, batch);
-            const z = ArenaStore.getRun(zone, teamKey, batch);
-            return g.status === 'RUNNING' || z.status === 'RUNNING';
-        }
+        function renderMatrix(force = false) {
+            const activeTeam = resolveActiveTeam();
+            const meta = TEAM_META[activeTeam] || TEAM_META.macan;
+            document.documentElement.style.setProperty('--accent', meta.accent);
 
-        function stopTimers() {
-            clearInterval(pollTimer); pollTimer = null;
-            clearInterval(clockTimer); clockTimer = null;
-        }
+            document.querySelectorAll('[data-team]').forEach(b => b.classList.toggle('active', b.dataset.team === selectedMode));
+            document.querySelectorAll('[data-squad]').forEach(b => b.classList.toggle('active', b.dataset.squad === viewSquad));
 
-        function startTimersIfRunning() {
-            const localRunning = TEAM_ORDER.some(t => isTeamRunning(t));
-            const current = statusCache[getTabKey()];
-            const apiRunning = String((current && current.status) || '').toUpperCase() === 'RUNNING';
-            const isRunning = apiRunning || localRunning;
+            const run = getRun(activeTeam, viewSquad);
+            const runStatus = String(run.status || 'IDLE').toUpperCase();
+            const runElapsed = getRunElapsedSec(run);
+            const logs = (snapshot.zoneLogs || []).filter(
+                r => String(r.team || '').toLowerCase() === activeTeam && String(r.squad || '').toUpperCase() === viewSquad
+            );
 
-            document.getElementById('liveDot').className = `w-2 h-2 rounded-full ${isRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
-            if (!pollTimer) pollTimer = setInterval(() => { if (!document.hidden) syncActiveTab(false); }, POLL_MS);
-            if (isRunning && !clockTimer) clockTimer = setInterval(() => { updateElapsedClock(); renderArena(); }, 1000);
-            else if (!isRunning && clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-        }
+            const summaryRow = (snapshot.summary || []).find(s => String(s.team || '').toLowerCase() === activeTeam) || {};
+            const totalPts = Number(summaryRow.final_total || 0);
+            const penaltyPts = Number(summaryRow.penalty_pts || 0);
+            const avgSec = Number(summaryRow.avg_time_sec || 0);
 
-        async function api(action, payload = {}) {
-            const res = await fetch(API_URL, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(Object.assign({ action }, payload))
+            const key = JSON.stringify({
+                activeTeam, viewSquad, runStatus, run.start_time, run.end_time, totalPts, penaltyPts, avgSec,
+                logs: logs.map(r => [r.slot_key, r.zone, r.slot_label, r.status, r.elapsed_sec, r.base_pts, r.bonus_pts])
             });
-            const json = await res.json();
-            if (!res.ok || !json || json.success !== true) throw new Error((json && json.error) || `Gagal ${action}`);
-            return json.data;
-        }
-
-        function buildAnonPreviewResults(session, checkpoint) {
-            const batch = viewBatch === 2 ? 'B' : 'A';
-            const rows = [];
-            TEAM_ORDER.forEach(teamKey => {
-                ArenaStore.buildAnonRoster(teamKey, batch, 10).forEach(p => {
-                    rows.push({
-                        session, checkpoint, team: teamKey,
-                        playerId: p.playerId, playerName: p.playerName,
-                        queueOrder: p.queueOrder, status: 'PRE-START',
-                        deadlineAt: '', durationSec: null, cumulativeSec: null, points: 0
-                    });
-                });
-            });
-            return rows;
-        }
-
-        function mergeLocalStoreFinishes(session, checkpoint, baseResults) {
-            const zone = CP_TO_ZONE[viewCp] || 'power';
-            const batch = viewBatch === 2 ? 'B' : 'A';
-            const finishes = ArenaStore.load().finishes.filter(f => (f.zone === zone || f.zone === 'global') && f.batch === batch);
-            if (!finishes.length) return baseResults;
-
-            const rows = baseResults.map(r => Object.assign({}, r));
-            finishes.forEach(f => {
-                const anonLabel = ArenaStore.resolveAnonLabel(f.team, batch, f.rfid, f.playerName);
-                const idx = rows.findIndex(r => String(r.team).toLowerCase() === f.team && String(r.playerId || '').toUpperCase() === f.rfid);
-                const durationSec = Math.round((f.elapsedMs || 0) / 1000);
-                const status = f.status === 'FAILED' ? 'FAIL' : 'PASS';
-                const points = status === 'PASS' ? 10 : 0;
-                if (idx >= 0) {
-                    rows[idx] = Object.assign({}, rows[idx], { playerName: anonLabel, status, durationSec, points });
-                } else {
-                    rows.push({
-                        session, checkpoint, team: f.team, playerId: f.rfid, playerName: anonLabel,
-                        queueOrder: rows.length + 1, status, durationSec, cumulativeSec: durationSec, points
-                    });
-                }
-            });
-            return rows;
-        }
-
-        async function refreshLeaderboard() {
-            try {
-                const lb = await api('getLeaderboard');
-                const nextMap = {};
-                (lb && Array.isArray(lb.leaderboard) ? lb.leaderboard : []).forEach(item => {
-                    nextMap[String(item.team || '').toLowerCase()] = item;
-                });
-                leaderboardMap = nextMap;
-                renderArena();
-            } catch (_) { }
-        }
-
-        async function syncActiveTab(includeLeaderboard = false) {
-            const session = getSessionCode();
-            const checkpoint = getCheckpointCode();
-            const key = getTabKey(session, checkpoint);
-            const fetchId = ++activeFetchId;
-            try {
-                const st = await api('getCompetitionStatus', { session, checkpoint });
-                if (fetchId !== activeFetchId) return;
-                const prev = statusCache[key];
-                statusCache[key] = st || { status: 'NOT_STARTED', globalStartTime: '', winnerTeam: '', results: [] };
-                if (includeLeaderboard || (prev && prev.status !== statusCache[key].status)) await refreshLeaderboard();
-                else renderArena();
-                startTimersIfRunning();
-            } catch (_) {
-                if (fetchId !== activeFetchId) return;
-                renderArena();
-                startTimersIfRunning();
-            }
-        }
-
-        function updateElapsedClock() {
-            const timerEl = document.getElementById('timerDisplay');
-            const current = statusCache[getTabKey()];
-            if (current && String(current.status || '').toUpperCase() === 'RUNNING' && current.globalStartTime) {
-                timerEl.textContent = formatMinSec(Math.max(0, Math.floor((Date.now() - new Date(current.globalStartTime).getTime()) / 1000)));
+            if (!force && key === lastKey) {
+                tickTimers();
                 return;
             }
-            const zone = CP_TO_ZONE[viewCp] || 'power';
-            const batch = viewBatch === 2 ? 'B' : 'A';
-            const starts = TEAM_ORDER.flatMap(t => [ArenaStore.getRun('global', t, batch), ArenaStore.getRun(zone, t, batch)])
-                .filter(r => r.status === 'RUNNING' && r.startedAt)
-                .map(r => r.startedAt);
-            if (starts.length) {
-                timerEl.textContent = formatMinSec(Math.max(0, Math.floor((Date.now() - Math.min(...starts)) / 1000)));
-                return;
-            }
-            timerEl.textContent = '00:00';
-        }
+            lastKey = key;
 
-        function renderArena() {
-            const session = getSessionCode();
-            const checkpoint = getCheckpointCode();
-            const batch = viewBatch === 2 ? 'B' : 'A';
-            const key = getTabKey(session, checkpoint);
-            const cached = statusCache[key] || { status: 'NOT_STARTED', globalStartTime: '', winnerTeam: '', results: [] };
-            const st = String(cached.status || 'NOT_STARTED').toUpperCase();
-            const hasBackendResults = Array.isArray(cached.results) && cached.results.length > 0;
-            const rawResults = hasBackendResults
-                ? cached.results.map(r => Object.assign({}, r, { playerName: ArenaStore.resolveAnonLabel(r.team, batch, r.playerId, r.playerName) }))
-                : buildAnonPreviewResults(session, checkpoint);
-            const results = mergeLocalStoreFinishes(session, checkpoint, rawResults);
-            const anyLocalRunning = TEAM_ORDER.some(t => isTeamRunning(t));
-            const isSessionActive = (hasBackendResults && st !== 'NOT_STARTED') || anyLocalRunning || results.some(r => r.status === 'PASS' || r.status === 'FAIL');
-            const isRunning = st === 'RUNNING' || anyLocalRunning;
-            const isFinished = st === 'FINISHED';
+            document.getElementById('teamTitle').textContent = `${meta.name}-${viewSquad}`;
+            const badge = document.getElementById('runStatusBadge');
+            badge.textContent = runStatus;
+            badge.className = `mono text-[10px] font-bold px-2 py-0.5 rounded-full ${runStatus === 'RUNNING' ? 'bg-emerald-100 text-emerald-800' :
+                    runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
+                        'bg-slate-200 text-slate-700'
+                }`;
+            document.getElementById('teamStats').textContent =
+                `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
 
-            document.querySelectorAll('[data-batch]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.batch) === viewBatch));
-            document.querySelectorAll('[data-cp]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.cp) === viewCp));
+            const offset = viewSquad === 'A' ? 0 : 10;
+            const rowsHtml = Array.from({ length: 10 }, (_, idx) => {
+                const slotNum = offset + idx + 1;
+                const slotLabel = `Player-${slotNum}`;
+                let playerPts = 0;
+                let anyTimeout = false;
+                let allClear = true;
 
-            const headerCfg = CP_HEADERS[viewCp] || CP_HEADERS[1];
-            document.getElementById('mainHeaderTitle').innerHTML = `<span class="text-transparent bg-clip-text bg-gradient-to-r ${headerCfg.grad}">${headerCfg.lead}</span> ${headerCfg.rest}`;
-            document.getElementById('headerBar').className = `w-1.5 h-7 rounded-full bg-gradient-to-b ${headerCfg.bar} shrink-0`;
-            updateElapsedClock();
-
-            const grouped = TEAM_ORDER.map(teamKey => {
-                const rows = results.filter(r => String(r.team || '').toLowerCase() === teamKey).sort((a, b) => Number(a.queueOrder) - Number(b.queueOrder)).slice(0, 10);
-                const passCount = rows.filter(r => r.status === 'PASS').length;
-                const failCount = rows.filter(r => r.status === 'FAIL').length;
-                const cpPoints = rows.reduce((sum, r) => sum + (Number(r.points) || 0), 0);
-                const totalTimeSec = rows.reduce((sum, r) => sum + (Number.isFinite(Number(r.durationSec)) ? Number(r.durationSec) : Number.MAX_SAFE_INTEGER), 0);
-                const lb = leaderboardMap[teamKey] || {};
-                return {
-                    teamKey, rows, passCount, failCount, doneCount: passCount + failCount,
-                    cpPoints, cumulativePoints: Number(lb.totalPoints ?? 0),
-                    displayPoints: isSessionActive ? cpPoints : 0, totalTimeSec
-                };
-            });
-
-            const rankedKeys = grouped.slice().sort((a, b) => (b.displayPoints - a.displayPoints) || (b.passCount - a.passCount) || (a.totalTimeSec - b.totalTimeSec)).map(g => g.teamKey);
-            const backendWinner = String(cached.winnerTeam || '').toLowerCase();
-            const winnerKey = isFinished ? (TEAM_META[backendWinner] ? backendWinner : (rankedKeys[0] || '')) : '';
-
-            if (winnerKey && TEAM_META[winnerKey]) {
-                setSpotlight(`${session} · ${TEAM_META[winnerKey].name} MENANG ${checkpoint} (+70 PTS)`, TEAM_META[winnerKey].accent, TEAM_META[winnerKey].name);
-            } else {
-                setSpotlight(`${isRunning ? 'RUNNING' : (hasBackendResults ? st : 'PRE-START')} · ${session} · ${checkpoint}`);
-            }
-
-            const rankLabels = ['01', '02', '03', '04'];
-            document.getElementById('standingsGrid').innerHTML = grouped.map(g => {
-                const meta = TEAM_META[g.teamKey];
-                const rankIdx = rankedKeys.indexOf(g.teamKey);
-                const isWinner = isFinished && winnerKey === g.teamKey;
-                const isLeader = isFinished ? isWinner : (rankIdx === 0 && g.doneCount > 0);
-                const rowsHtml = g.rows.map(r => {
-                    const status = String(r.status || 'WAIT').toUpperCase();
-                    const pidLabel = r.playerId ? `#${r.playerId}` : `P${r.queueOrder}`;
-                    let rowClass = '';
-                    let badge = '<span class="status-badge bg-slate-200/70 text-slate-500">WAIT</span>';
-                    let timeText = '--:--';
-                    if (status === 'PASS') {
-                        rowClass = 'pass'; badge = '<span class="status-badge bg-emerald-500/15 text-emerald-700">CLEAR</span>'; timeText = formatMinSec(r.durationSec);
-                    } else if (status === 'FAIL' || (!isRunning && isFinished && status === 'ACTIVE')) {
-                        rowClass = 'fail'; badge = '<span class="status-badge bg-red-500/25 text-red-200">FAIL</span>'; timeText = 'FAIL';
-                    } else if (status === 'ACTIVE' && isRunning) {
-                        const remSec = r.deadlineAt ? Math.max(0, Math.floor((new Date(r.deadlineAt).getTime() - Date.now()) / 1000)) : 0;
-                        const elapsedInTurn = Math.max(0, TURN_LIMIT_SEC - remSec);
-                        rowClass = 'running' + (elapsedInTurn >= CRIT_SEC ? ' crit' : elapsedInTurn >= WARN_SEC ? ' warn' : '');
-                        badge = '<span class="status-badge bg-sky-500/15 text-sky-700">LIVE</span>'; timeText = formatMinSec(elapsedInTurn);
-                    } else if (status === 'PRE-START') {
-                        badge = '<span class="status-badge bg-amber-100 text-amber-800">QUEUE</span>';
+                const cells = ZONES.map(zone => {
+                    const rec = logs.find(
+                        r => String(r.zone || '').toUpperCase() === zone &&
+                            (String(r.slot_label || '') === slotLabel || String(r.slot_key || '').endsWith(`_P${String(slotNum).padStart(2, '0')}`))
+                    );
+                    const st = String(rec?.status || 'PENDING').toUpperCase();
+                    if (st === 'CLEAR') {
+                        const pts = (Number(rec.base_pts) || 0) + (Number(rec.bonus_pts) || 0);
+                        playerPts += pts;
+                        return `<div class="zone-cell clear">${fmtClock(rec.elapsed_sec)} · +${pts}</div>`;
                     }
-                    return `<div class="player-row ${rowClass}"><div class="flex items-center gap-2 min-w-0"><span class="mono text-[11px] font-bold text-slate-500 w-9 shrink-0 tabular-nums">${pidLabel}</span><span class="text-xs font-bold truncate">${r.playerName}</span></div><div class="flex items-center gap-2 shrink-0">${badge}<span class="mono text-[11px] font-bold tabular-nums min-w-[42px] text-right">${timeText}</span></div></div>`;
-                }).join('');
+                    allClear = false;
+                    if (st === 'TIMEOUT') {
+                        anyTimeout = true;
+                        return `<div class="zone-cell timeout">TO ${fmtClock(rec.elapsed_sec)}</div>`;
+                    }
+                    if (runStatus === 'RUNNING') {
+                        return `<div class="zone-cell live" data-live-zone="1">${fmtClock(runElapsed)}</div>`;
+                    }
+                    return `<div class="zone-cell">--:--</div>`;
+                });
 
-                return `<article class="rank-card ${isLeader ? 'is-leader' : ''} rounded-[18px] flex flex-col min-h-0" style="--accent:${meta.accent}">${isLeader ? '<span class="leader-crown" aria-label="Leader">★</span>' : ''}<div class="card-header-band px-3 py-1.5 flex items-center justify-between gap-2 shrink-0"><div class="flex items-center gap-1.5 min-w-0"><span class="display text-sm sm:text-base font-black text-slate-900 truncate">${meta.name}</span>${isWinner ? '<span class="mono text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">+70</span>' : ''}</div><div class="flex items-center gap-2.5 shrink-0"><div class="text-right"><div class="display text-xs sm:text-sm font-extrabold text-slate-700">${g.doneCount}/${g.rows.length || 0}</div><div class="mono text-[7.5px] tracking-[.12em] text-slate-500">DONE</div></div><div class="w-px h-5 bg-slate-900/10"></div><div class="text-right"><div class="display text-sm sm:text-base font-black text-slate-900">${g.displayPoints}</div><div class="mono text-[7.5px] tracking-[.12em] text-slate-500">PTS·${g.cumulativePoints}</div></div><div class="w-px h-5 bg-slate-900/10"></div><div class="text-center min-w-[26px]"><div class="display text-sm sm:text-base font-black" style="color:${isLeader ? meta.accent : '#64748b'}">${rankLabels[rankIdx]}</div></div></div></div><div class="flex flex-col gap-1 flex-1 min-h-0 overflow-y-auto px-2.5 py-1.5">${rowsHtml}</div></article>`;
+                const rowCls = anyTimeout ? 'is-timeout' : (allClear ? 'is-done' : (runStatus === 'RUNNING' ? 'is-live' : ''));
+                return `
+                    <div class="player-row ${rowCls} matrix-grid">
+                        <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
+                        <span class="text-sm font-extrabold truncate">${slotLabel}</span>
+                        ${cells.join('')}
+                        <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
+                    </div>
+                `;
             }).join('');
+
+            document.getElementById('playerMatrix').innerHTML = rowsHtml;
+
+            const runningList = TEAM_ORDER
+                .map(t => getRun(t, viewSquad))
+                .filter(r => String(r.status || '').toUpperCase() === 'RUNNING')
+                .map(r => `${TEAM_META[String(r.team).toLowerCase()]?.name || r.team}-${viewSquad}`);
+            document.getElementById('footerInfo').textContent = runningList.length
+                ? `TIM AKTIF DI ${viewSquad}: ${runningList.join(', ')} · MODE: ${selectedMode.toUpperCase()}`
+                : `TIDAK ADA TIM RUNNING DI ${viewSquad} · MODE: ${selectedMode.toUpperCase()}`;
+
+            tickTimers();
         }
 
-        function syncQuery() {
+        function setSync(ok, text) {
+            document.getElementById('syncDot').className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500 animate-pulse'}`;
+            const el = document.getElementById('syncText');
+            el.textContent = text;
+            el.className = `mono text-[10px] font-bold ${ok ? 'text-emerald-700' : 'text-red-600'}`;
+        }
+
+        async function fetchSnapshot() {
+            try {
+                const res = await fetch(`${API_URL}?action=getSnapshot`, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                if (!json || !json.success || !json.data) throw new Error('Bad JSON');
+                snapshot = json.data;
+                failCount = 0;
+                setSync(true, 'LIVE');
+                renderMatrix(false);
+            } catch (_) {
+                failCount++;
+                if (failCount >= 2) setSync(false, 'SYNC ERR');
+            }
+        }
+
+        function syncUrl() {
             const u = new URL(location.href);
-            u.searchParams.set('batch', String(viewBatch));
-            u.searchParams.set('cp', String(viewCp));
+            u.searchParams.set('squad', viewSquad);
+            if (selectedMode === 'auto') u.searchParams.delete('team');
+            else u.searchParams.set('team', selectedMode);
             history.replaceState(null, '', u.toString());
         }
 
-        document.querySelectorAll('[data-batch]').forEach(btn => btn.addEventListener('click', () => {
-            viewBatch = Number(btn.dataset.batch); syncQuery(); stopTimers(); renderArena(); syncActiveTab(false);
+        document.querySelectorAll('[data-team]').forEach(b => b.addEventListener('click', () => {
+            selectedMode = b.dataset.team.toLowerCase();
+            syncUrl();
+            renderMatrix(true);
         }));
-        document.querySelectorAll('[data-cp]').forEach(btn => btn.addEventListener('click', () => {
-            viewCp = Number(btn.dataset.cp); syncQuery(); stopTimers(); renderArena(); syncActiveTab(false);
+        document.querySelectorAll('[data-squad]').forEach(b => b.addEventListener('click', () => {
+            viewSquad = b.dataset.squad;
+            syncUrl();
+            renderMatrix(true);
         }));
-        document.addEventListener('visibilitychange', () => { if (document.hidden) stopTimers(); else startTimersIfRunning(); });
-        window.addEventListener('arena:updated', () => { renderArena(); startTimersIfRunning(); });
 
-        renderArena();
-        syncActiveTab(true);
-        startTimersIfRunning();
+        renderMatrix(true);
+        fetchSnapshot();
+        setInterval(tickTimers, 1000);
+        setInterval(() => { if (!document.hidden) fetchSnapshot(); }, POLL_MS);
     </script>
 </body>
 
