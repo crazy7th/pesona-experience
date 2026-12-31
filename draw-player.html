@@ -1341,18 +1341,12 @@
             const list = card.querySelector('.member-list');
 
             const member = document.createElement('div');
-            member.className = 'member' + (person.isLeader ? ' is-leader' : '');
+            // member.className = 'member' + (person.isLeader ? ' is-leader' : '');
+            member.className = 'member';
 
             const name = document.createElement('span');
             name.textContent = person.playerName;
             member.append(name);
-
-            if (person.isLeader) {
-                const badge = document.createElement('span');
-                badge.className = 'leader-badge';
-                badge.textContent = person.leaderLabel || 'LEADER';
-                member.append(badge);
-            }
 
             const id = document.createElement('span');
             id.className = 'pid';
