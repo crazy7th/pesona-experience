@@ -179,30 +179,24 @@
             animation: pulse 1.2s ease-in-out infinite;
         }
 
-        .modal-backdrop {
+        .toast-pop {
             position: fixed;
-            inset: 0;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
             z-index: 60;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            background: rgba(15, 23, 42, 0.52);
-            backdrop-filter: blur(4px);
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: #0f172a;
+            color: #ffffff;
+            font-family: "DM Mono", monospace;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.25);
         }
 
-        .modal-backdrop.is-open {
-            display: flex;
-        }
-
-        .modal-box {
-            width: 100%;
-            max-width: 400px;
-            background: #ffffff;
-            border-radius: 20px;
-            padding: 18px;
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
-            border: 1px solid rgba(15, 23, 42, 0.1);
+        .toast-pop.is-error {
+            background: #dc2626;
         }
 
         @keyframes pulse {
@@ -223,14 +217,21 @@
 
 <body>
     <div class="relative z-10 min-h-screen w-full px-3 sm:px-6 py-4 flex flex-col gap-4 max-w-6xl mx-auto">
-        <!-- Header Minimalis -->
-        <header class="dock rounded-3xl px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-            <h1 class="display text-base sm:text-xl font-black text-slate-900 tracking-wide">START KELOMPOK</h1>
+        <header class="flex items-end justify-between gap-4 py-1">
+            <div class="leading-none">
+                <span class="mono block text-[12px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                    NITI WARRIOR
+                </span>
+                <h1
+                    class="display mt-1 text-2xl sm:text-3xl font-black  tracking-tight bg-gradient-to-r from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent">
+                    GAME START
+                </h1>
+            </div>
 
             <div
-                class="flex items-center gap-2 rounded-xl px-3 py-1.5 bg-slate-100 border border-slate-200/80 shrink-0">
+                class="flex items-center gap-2 rounded-full px-3.5 py-2 bg-white/80 backdrop-blur-md shadow-[0_8px_24px_rgba(15,23,42,0.06)] shrink-0">
                 <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                <span id="syncText" class="mono text-[10px] font-bold text-slate-600">SYNC</span>
+                <span id="syncText" class="mono text-[10px] font-bold tracking-[0.14em] text-slate-600">SYNC</span>
             </div>
         </header>
 
@@ -254,23 +255,8 @@
             </div>
         </nav>
 
-        <!-- Popup Konfirmasi Start -->
-        <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-            <div class="modal-box">
-                <div class="display text-sm font-black text-slate-900" id="modalTitle">Mulai Waktu Global</div>
-                <p class="text-sm text-slate-600 mt-2 mb-4" id="modalDesc"></p>
-                <div class="flex justify-end gap-2">
-                    <button type="button" class="nav-link" id="modalCancel">Batal</button>
-                    <button type="button" class="nav-link"
-                        style="background:#059669;color:#ffffff;border-color:#059669;" id="modalOk">Ya, Start</button>
-                </div>
-            </div>
-        </div>
-
         <!-- Toast Notifikasi -->
-        <div id="toast"
-            class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white mono text-xs font-bold shadow-xl">
-        </div>
+        <div id="toast" class="toast-pop" style="display:none;" role="status" aria-live="polite"></div>
     </div>
 
     <script>
@@ -288,7 +274,7 @@
         let lastKey = '';
         let failCount = 0;
         let busyKey = '';
-        let pendingStart = null;
+        let isStarting = false;
 
         function fmtClock(sec) {
             const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -316,9 +302,10 @@
         function showToast(msg, isError) {
             const el = document.getElementById('toast');
             el.textContent = msg;
-            el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl mono text-xs font-bold shadow-xl ${isError ? 'bg-red-600 text-white' : 'bg-slate-900 text-white'}`;
+            el.className = `toast-pop${isError ? ' is-error' : ''}`;
+            el.style.display = 'block';
             clearTimeout(window.__toastTimer);
-            window.__toastTimer = setTimeout(() => { el.classList.add('hidden'); }, 2600);
+            window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
         }
 
         function setSync(ok, text) {
@@ -422,28 +409,19 @@
             const grid = document.getElementById('teamGrid');
             grid.innerHTML = html;
             grid.querySelectorAll('button[data-team][data-squad]').forEach(btn => {
-                btn.addEventListener('click', () => openStartModal(btn.dataset.team, btn.dataset.squad));
+                btn.addEventListener('click', () => startRun(btn.dataset.team, btn.dataset.squad));
             });
             tickLiveTimers();
         }
 
-        function openStartModal(team, squad) {
-            const label = `${team.toUpperCase()}-${squad}`;
-            pendingStart = { team: team, squad: squad, label: label };
-            document.getElementById('modalTitle').textContent = `Start ${label}?`;
-            document.getElementById('modalDesc').textContent = `Waktu global untuk ${label} akan dimulai dan berlaku di semua zona.`;
-            document.getElementById('confirmModal').classList.add('is-open');
-        }
-
-        function closeStartModal() {
-            pendingStart = null;
-            document.getElementById('confirmModal').classList.remove('is-open');
-        }
-
         async function startRun(team, squad) {
             const label = `${team.toUpperCase()}-${squad}`;
+            if (isStarting || busyKey) return;
+
+            isStarting = true;
             busyKey = `${team}-${squad}`;
             renderGrid(true);
+
             try {
                 const res = await fetch(API_URL, {
                     method: 'POST',
@@ -451,14 +429,23 @@
                     cache: 'no-store',
                     body: JSON.stringify({ action: 'startRun', team: team, squad: squad })
                 });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const json = await res.json();
-                if (!json || !json.success) throw new Error((json && json.message) || 'Gagal memulai run');
-                showToast(`${label} berhasil dimulai!`, false);
+                const rawText = await res.text();
+                let json = null;
+                try { json = JSON.parse(rawText); } catch (_) { }
+
+                if (!res.ok) {
+                    throw new Error((json && (json.error || json.message)) || `HTTP ${res.status}`);
+                }
+                if (!json || !json.success) {
+                    throw new Error((json && (json.error || json.message)) || 'Gagal memulai run');
+                }
+
+                showToast(`${label} dimulai!`, false);
                 await fetchSnapshot();
             } catch (err) {
                 showToast(`Gagal start ${label}: ${err.message}`, true);
             } finally {
+                isStarting = false;
                 busyKey = '';
                 renderGrid(true);
             }
@@ -484,13 +471,6 @@
                 if (failCount >= 2) setSync(false, 'SYNC ERR');
             }
         }
-
-        document.getElementById('modalCancel').addEventListener('click', closeStartModal);
-        document.getElementById('modalOk').addEventListener('click', async () => {
-            const target = pendingStart;
-            closeStartModal();
-            if (target) await startRun(target.team, target.squad);
-        });
 
         renderGrid(true);
         fetchSnapshot();
