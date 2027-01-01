@@ -804,15 +804,11 @@
                         });
                     }
 
-                    const timeStr = formatLocalElapsed(reqPayload, data);
-                    flashPortal('ok');
-
                     if (data && data.duplicate) {
-                        toast(`${slotLabel} · DUPLICATE (${timeStr})`, 'ok');
+                        toast(`${slotLabel} · DUPLICATE`, 'ok');
                     } else if (data && String(data.status || '').toUpperCase() === 'TIMEOUT') {
-                        toast(`${slotLabel} · TIMEOUT (${timeStr})`, 'err');
-                    } else {
-                        toast(`${slotLabel} · ${timeStr}${isRetry ? ' [SYNC]' : ''}`, 'ok');
+                        flashPortal('err');
+                        toast(`${slotLabel} · TIMEOUT`, 'err');
                     }
                 })
                 .catch(err => {
