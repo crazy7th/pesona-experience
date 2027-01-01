@@ -164,7 +164,7 @@
         }
 
         .portal {
-            width: min(68vw, 260px);
+            width: min(68vw, 460px);
             aspect-ratio: 1;
             border-radius: 50%;
             position: relative;
@@ -187,6 +187,10 @@
             border-top-color: var(--gold);
             animation: orbit 20s linear infinite;
         }
+
+        /* .portal::before[data-theme="light"] {
+            background: rgb(252 184 133 / 45%);
+        } */
 
         .portal::after {
             inset: 13%;
@@ -566,7 +570,6 @@
     <section id="lookupScreen" class="screen justify-center">
         <div class="w-full max-w-md flex flex-col items-center text-center">
             <div class="w-full flex items-center justify-between mb-3">
-                <div class="eyebrow">Spirit of The Warrior</div>
                 <button type="button" class="btn-ghost theme-toggle">DARK MODE</button>
             </div>
 
