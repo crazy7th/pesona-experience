@@ -36,6 +36,19 @@ const DEFAULT_CONFIG = {
     POINTS_TEAM_AVG_WINNER: 70
 };
 
+const CONFIG_META_ = {
+    PLAYERS_PER_SQUAD: { min: 1, max: 50, desc: 'Active players per squad (A and B)' },
+    POINTS_ZONE_CLEAR: { min: 0, max: 1000, desc: 'Base points for clearing a zone before timeout' },
+    POINTS_ZONE_BONUS: { min: 0, max: 1000, desc: 'Extra points for beating zone time cutoff' },
+    BONUS_CUTOFF_Z1_MIN: { min: 1, max: 120, desc: 'Zona Power cutoff (minutes)' },
+    BONUS_CUTOFF_Z2_MIN: { min: 1, max: 120, desc: 'Zona Respect cutoff (minutes)' },
+    BONUS_CUTOFF_Z3_MIN: { min: 1, max: 120, desc: 'Zona Trust cutoff (minutes)' },
+    TIMEOUT_ZONE_MIN: { min: 1, max: 180, desc: 'Per-zone timeout (minutes)' },
+    TIMEOUT_GLOBAL_MIN: { min: 1, max: 300, desc: 'Global run max duration (minutes)' },
+    PENALTY_ZONE_TIMEOUT: { min: -5000, max: 0, desc: 'Penalty per zone per squad if any player times out' },
+    POINTS_TEAM_AVG_WINNER: { min: 0, max: 1000, desc: 'Bonus for fastest 20-player average time' }
+};
+
 const TEAM_ALIASES = {
     macan: 'macan', tiger: 'macan', merah: 'macan',
     harimau: 'harimau', leopard: 'harimau', kuning: 'harimau',
@@ -327,7 +340,30 @@ function setActiveRoster15() { return setActiveRosterSize(15); }
  * DESTRUCTIVE (Clean Seed): Hanya untuk rerun total ZoneLogs berdasarkan Config.PLAYERS_PER_SQUAD.
  * Ditolak otomatis jika ada run RUNNING atau baris CLEAR/TIMEOUT (kecuali force = true).
  */
-function rebuildZoneLogsFromConfig(force) {
+function clearPenaltiesAndSummary_(ss, nowIso) {
+    const penSh = ss.getSheetByName('TeamPenalties');
+    if (penSh && penSh.getLastRow() > 1) {
+        penSh.getRange(2, 1, penSh.getLastRow() - 1, penSh.getLastColumn()).clearContent();
+    }
+
+    const sumSh = ss.getSheetByName('Summary');
+    if (sumSh && sumSh.getLastRow() > 1) {
+        const rows = sumSh.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+            const team = normalizeTeam_(rows[i][0]) || String(rows[i][0] || '').trim();
+            if (!team) continue;
+            sumSh.getRange(i + 1, 2, 1, 7).setValues([[0, 0, 0, 0, 0, 0, nowIso]]);
+        }
+    }
+}
+
+function rebuildZoneLogsFromConfig(force, overridePlayersPerSquad, opts) {
+    const options = Object.assign({
+        stopRunningGames: true,
+        resetRunsToIdle: true,
+        clearPenaltiesAndSummary: true
+    }, opts || {});
+
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const runSh = ss.getSheetByName('GameRuns');
     const logSh = ensureSheet_(ss, 'ZoneLogs', [
@@ -335,14 +371,16 @@ function rebuildZoneLogsFromConfig(force) {
         'tap_time', 'elapsed_sec', 'status', 'base_pts', 'bonus_pts', 'source', 'updated_at'
     ]);
 
+    let runningIds = [];
+    if (runSh && runSh.getLastRow() > 1) {
+        runningIds = runSh.getDataRange().getValues().slice(1)
+            .filter(r => String(r[3] || '').trim().toUpperCase() === 'RUNNING')
+            .map(r => String(r[0] || '').trim());
+    }
+
     if (!force) {
-        if (runSh && runSh.getLastRow() > 1) {
-            const running = runSh.getDataRange().getValues().slice(1)
-                .filter(r => String(r[3] || '').trim().toUpperCase() === 'RUNNING')
-                .map(r => r[0]);
-            if (running.length) {
-                throw new Error(`Ditolak: ada run sedang RUNNING (${running.join(', ')}). Stop run dulu atau gunakan setActiveRosterSize().`);
-            }
+        if (runningIds.length && !options.stopRunningGames) {
+            throw new Error(`Ditolak: ada run sedang RUNNING (${runningIds.join(', ')}).`);
         }
         if (logSh.getLastRow() > 1) {
             const hasScored = logSh.getDataRange().getValues().slice(1).some(r => {
@@ -350,18 +388,58 @@ function rebuildZoneLogsFromConfig(force) {
                 return st === 'CLEAR' || st === 'TIMEOUT';
             });
             if (hasScored) {
-                throw new Error('Ditolak: sudah ada data CLEAR/TIMEOUT di ZoneLogs. Gunakan setActiveRosterSize() agar data aman, atau panggil rebuildZoneLogsFromConfig(true) jika yakin reset total.');
+                throw new Error('Ditolak: sudah ada data CLEAR/TIMEOUT di ZoneLogs. Centang Force Rebuild untuk reset total.');
             }
         }
     }
 
-    const n = getPlayersPerSquad_(getConfig_());
-    if (logSh.getLastRow() > 1) {
-        logSh.getRange(2, 1, logSh.getLastRow() - 1, 14).clearContent();
+    if (overridePlayersPerSquad !== null && overridePlayersPerSquad !== undefined) {
+        const n = Number(overridePlayersPerSquad);
+        if (!Number.isInteger(n) || n < 1 || n > 50) {
+            throw new Error('playersPerSquad harus bilangan bulat 1..50.');
+        }
+        upsertConfigKey_(ss, 'PLAYERS_PER_SQUAD', n, 'Active players per squad (A and B)');
     }
+
+    const nowIso = new Date().toISOString();
+    const stoppedRuns = [];
+
+    if (runSh && runSh.getLastRow() > 1) {
+        const runRows = runSh.getDataRange().getValues();
+        for (let i = 1; i < runRows.length; i++) {
+            const runId = String(runRows[i][0] || '').trim();
+            const st = String(runRows[i][3] || '').trim().toUpperCase();
+            if (st === 'RUNNING' && options.stopRunningGames) {
+                stoppedRuns.push(runId);
+            }
+            if (options.resetRunsToIdle) {
+                runSh.getRange(i + 1, 4, 1, 5).setValues([['IDLE', '', '', false, nowIso]]);
+            } else if (st === 'RUNNING' && options.stopRunningGames) {
+                runSh.getRange(i + 1, 4, 1, 5).setValues([['STOPPED', runRows[i][4] || nowIso, nowIso, true, nowIso]]);
+            }
+        }
+    }
+
+    if (logSh.getLastRow() > 1) {
+        logSh.getRange(2, 1, logSh.getLastRow() - 1, logSh.getLastColumn()).clearContent();
+    }
+
+    if (options.clearPenaltiesAndSummary) {
+        clearPenaltiesAndSummary_(ss, nowIso);
+    }
+
+    const n = getPlayersPerSquad_(getConfig_());
     const created = seedZoneLogsDynamic_(ss, n);
     recalculateAll();
-    return { rebuilt: true, playersPerSquad: n, createdRows: created };
+
+    return {
+        rebuilt: true,
+        playersPerSquad: n,
+        createdRows: created,
+        stoppedRuns,
+        resetRunsToIdle: Boolean(options.resetRunsToIdle),
+        clearedPenaltiesAndSummary: Boolean(options.clearPenaltiesAndSummary)
+    };
 }
 
 function migrateSlotLabelsToTeamFormat_() {
@@ -536,6 +614,22 @@ function handleRequest_(rawPayload) {
                 data = lookupWristband_(normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid));
                 if (!data) throw new Error('Gelang belum terdaftar.');
                 break;
+            case 'rebuildZoneLogsFromConfig': {
+                const targetCount = payload.playersPerSquad ?? payload.size;
+                data = rebuildZoneLogsFromConfig(
+                    Boolean(payload.force),
+                    targetCount !== undefined && targetCount !== '' ? Number(targetCount) : null,
+                    {
+                        stopRunningGames: payload.stopRunningGames !== false, // default true
+                        resetRunsToIdle: payload.resetRunsToIdle !== false,   // default true
+                        clearPenaltiesAndSummary: payload.clearPenaltiesAndSummary !== false // default true
+                    }
+                );
+                break;
+            }
+            case 'updateConfig':
+                data = updateConfig_(payload.config || payload);
+                break;
             default:
                 return jsonOut_({ success: false, error: `Unknown action: ${action}` });
         }
@@ -703,11 +797,38 @@ function checkAutoStopRun_(ss, runId, cfg) {
     const globalLimitSec = (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
     const overGlobal = elapsedSec >= globalLimitSec;
 
-    if (overGlobal) {
+    // Cek apakah masih ada slot aktif (!= EXCLUDED) yang berstatus PENDING
+    const logSh = ss.getSheetByName('ZoneLogs');
+    let activeCount = 0;
+    let pendingCount = 0;
+
+    if (logSh && logSh.getLastRow() > 1) {
+        const targetRun = String(runId || '').trim().toUpperCase();
+        const rows = logSh.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+            const rRun = String(rows[i][1] || '').trim().toUpperCase();
+            if (rRun !== targetRun) continue;
+
+            const st = String(rows[i][9] || 'PENDING').trim().toUpperCase();
+            if (st === 'EXCLUDED') continue;
+
+            activeCount += 1;
+            if (st === 'PENDING') {
+                pendingCount += 1;
+            }
+        }
+    }
+
+    const allSlotsFinished = activeCount > 0 && pendingCount === 0;
+
+    if (overGlobal || allSlotsFinished) {
         const nowIso = new Date().toISOString();
         ss.getSheetByName('GameRuns').getRange(runMeta.rowNumber, 4, 1, 5)
             .setValues([['FINISHED', runMeta.startTime.toISOString(), nowIso, false, nowIso]]);
-        finalizeStoppedRunSlots_(ss, runId, cfg);
+        
+        if (overGlobal) {
+            finalizeStoppedRunSlots_(ss, runId, cfg);
+        }
         recalculateAll();
         return true;
     }
@@ -1027,8 +1148,9 @@ function recordZoneTap_(payload) {
         scored.basePts, scored.bonusPts, payload.source || 'RFID', serverNow.toISOString()
     ]]);
 
-    checkAutoStopRun_(ss, runId, cfg);
-    recalculateAll();
+    SpreadsheetApp.flush();
+    const autoFinished = checkAutoStopRun_(ss, runId, cfg);
+    if (!autoFinished) recalculateAll();
     return {
         duplicate: false,
         playerId: rfidUid,
@@ -1139,8 +1261,9 @@ function manualFinishSlot_(payload) {
         scored.basePts, scored.bonusPts, 'MANUAL', eventIso
     ]]);
 
-    checkAutoStopRun_(ss, runId, cfg);
-    recalculateAll();
+    SpreadsheetApp.flush();
+    const autoFinished = checkAutoStopRun_(ss, runId, cfg);
+    if (!autoFinished) recalculateAll();
     return {
         slotKey,
         rfidUid: rfidVal,
@@ -1796,5 +1919,33 @@ function getPlayerLogs_(payload) {
             playerName: player.playerName || 'WARRIOR'
         },
         logs
+    };
+}
+
+function updateConfig_(input) {
+    const src = input && typeof input === 'object' ? input : {};
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const updated = {};
+
+    Object.keys(CONFIG_META_).forEach(key => {
+        if (!(key in src) || src[key] === '' || src[key] === null || src[key] === undefined) return;
+        const val = Number(src[key]);
+        const meta = CONFIG_META_[key];
+        if (!Number.isFinite(val) || val < meta.min || val > meta.max) {
+            throw new Error(`Nilai ${key} tidak valid (${meta.min}..${meta.max}).`);
+        }
+        upsertConfigKey_(ss, key, val, meta.desc);
+        updated[key] = val;
+    });
+
+    if (!Object.keys(updated).length) {
+        throw new Error('Tidak ada key Config yang dikirim untuk diupdate.');
+    }
+
+    const recalc = recalculateAll();
+    return {
+        updated,
+        config: getConfig_(),
+        recalculatedAt: recalc.updatedAt
     };
 }
