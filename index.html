@@ -500,17 +500,50 @@
 
         .title-main {
             font-family: "Orbitron", sans-serif;
-            font-size: clamp(38px, 8vw, 100px);
-            font-weight: 600;
-            line-height: 1.12;
-            letter-spacing: -.045em;
             margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(4px, 1vw, 12px);
             color: #fff5ea;
-            text-shadow: 0 0 35px rgba(255, 190, 118, .28);
         }
 
-        .title-main span {
-            display: block;
+        .title-brand {
+            font-family: "DM Mono", monospace;
+            font-size: clamp(14px, 2.1vw, 24px);
+            font-weight: 500;
+            letter-spacing: .58em;
+            padding-left: .58em;
+            color: var(--gold);
+            text-shadow: 0 0 20px rgba(255, 190, 118, .45);
+        }
+
+        .title-hero {
+            font-size: clamp(38px, 8.2vw, 108px);
+            font-weight: 800;
+            line-height: 0.98;
+            letter-spacing: -.03em;
+            background: linear-gradient(180deg, #ffffff 12%, #ffe3be 52%, #d97724 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 0 28px rgba(255, 190, 118, .28));
+        }
+
+        .title-year {
+            font-family: "Playfair Display", serif;
+            font-style: italic;
+            font-weight: 700;
+            font-size: clamp(22px, 3.6vw, 44px);
+            letter-spacing: .24em;
+            line-height: 1.1;
+            margin-top: 6px;
+            padding: 4px 20px 6px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 190, 118, .42);
+            background: linear-gradient(90deg, rgba(255, 190, 118, .06), rgba(255, 190, 118, .18), rgba(255, 190, 118, .06));
+            color: var(--gold-bright);
+            text-shadow: 0 0 18px rgba(255, 190, 118, .35);
         }
 
         .title-line {
@@ -540,378 +573,6 @@
 
         .title-screen.show .title-sub {
             animation: subReveal .85s .75s cubic-bezier(.16, 1, .3, 1) forwards;
-        }
-
-        /* BRIEFING WIZARD (FRAMELESS & AUTO-PLAY) */
-        .wizard-screen {
-            position: fixed;
-            inset: 0;
-            z-index: 12;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: clamp(24px, 5vw, 64px);
-            background: radial-gradient(ellipse at 50% 45%, rgba(120, 35, 10, 0.28), rgba(18, 5, 2, 0.8) 72%);
-            cursor: default;
-        }
-
-        .wizard-screen.show {
-            display: flex;
-            animation: titleReveal .8s cubic-bezier(.16, 1, .3, 1) forwards;
-        }
-
-        .wizard-card {
-            width: min(92vw, 1120px);
-            min-height: min(72vh, 600px);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            position: relative;
-        }
-
-        .wizard-slide {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            gap: 28px;
-        }
-
-        .wizard-slide.active {
-            display: flex;
-        }
-
-        .wizard-slide.active>* {
-            opacity: 0;
-            transform: translateY(18px);
-            animation: staggerUp .65s cubic-bezier(.16, 1, .3, 1) forwards;
-        }
-
-        .wizard-slide.active>*:nth-child(1) {
-            animation-delay: .05s;
-        }
-
-        .wizard-slide.active>*:nth-child(2) {
-            animation-delay: .15s;
-        }
-
-        .wizard-slide.active>*:nth-child(3) {
-            animation-delay: .28s;
-        }
-
-        .wizard-slide.active>*:nth-child(4) {
-            animation-delay: .42s;
-        }
-
-        .wizard-kicker {
-            font-family: "DM Mono", monospace;
-            font-size: clamp(11px, 1.3vw, 13px);
-            letter-spacing: .38em;
-            color: var(--gold);
-            text-transform: uppercase;
-            display: none;
-        }
-
-        .wizard-title {
-            font-family: "Orbitron", sans-serif;
-            font-size: clamp(32px, 5.4vw, 64px);
-            font-weight: 700;
-            line-height: 1.1;
-            margin: 0;
-            color: #fff5ea;
-            text-shadow: 0 0 36px rgba(255, 190, 118, 0.3);
-        }
-
-        .wizard-desc {
-            color: rgba(255, 224, 194, 0.78);
-            font-size: clamp(15px, 1.6vw, 19px);
-            line-height: 1.6;
-            max-width: 680px;
-            margin: -10px 0 6px;
-        }
-
-        /* 1. ARCHITECTURAL PILLARS (SLIDE 1) */
-        .values-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            width: 100%;
-            max-width: 1040px;
-            margin-top: 12px;
-            border-top: 1px solid rgba(255, 190, 118, 0.26);
-            border-bottom: 1px solid rgba(255, 190, 118, 0.26);
-        }
-
-        .value-box {
-            position: relative;
-            padding: 36px 32px;
-            text-align: left;
-            transition: background .35s ease, transform .4s cubic-bezier(.16, 1, .3, 1), opacity .35s ease, box-shadow .35s ease;
-        }
-
-        .value-box+.value-box {
-            border-left: 1px solid rgba(255, 190, 118, 0.22);
-        }
-
-        .value-box:hover,
-        .value-box.is-highlighted {
-            background: linear-gradient(180deg, rgba(255, 190, 118, 0.72), rgba(255, 190, 118, 0.22));
-            transform: scale(1.045);
-            box-shadow: 0 0 28px rgba(255, 190, 118, 0.18);
-            z-index: 2;
-        }
-
-        .values-grid.has-highlight .value-box:not(.is-highlighted) {
-            opacity: 0.45;
-        }
-
-        .value-index {
-            display: block;
-            font-family: "DM Mono", monospace;
-            font-size: 11px;
-            letter-spacing: .3em;
-            color: var(--gold);
-            opacity: 0.75;
-            margin-bottom: 14px;
-        }
-
-        .value-box h3 {
-            font-family: "Orbitron", sans-serif;
-            font-size: clamp(22px, 2.4vw, 28px);
-            color: var(--gold-bright);
-            margin: 0 0 14px;
-            letter-spacing: .16em;
-            text-shadow: 0 0 22px rgba(255, 190, 118, 0.32);
-        }
-
-        .value-box p {
-            font-size: clamp(14px, 1.35vw, 15.5px);
-            line-height: 1.65;
-            color: rgba(255, 232, 208, 0.78);
-            margin: 0;
-        }
-
-        /* 2. TACTICAL STATION LEDGER (SLIDES 2-4) */
-        .station-ledger {
-            width: 100%;
-            max-width: 780px;
-            display: flex;
-            flex-direction: column;
-            margin-top: 6px;
-            border-top: 1px solid rgba(255, 190, 118, 0.28);
-        }
-
-        .station-row {
-            display: grid;
-            grid-template-columns: 52px 1fr auto;
-            align-items: center;
-            gap: 16px;
-            padding: 18px 14px;
-            border-bottom: 1px solid rgba(255, 190, 118, 0.16);
-            border-radius: 10px;
-            text-align: left;
-            transition: background .3s ease, transform .38s cubic-bezier(.16, 1, .3, 1), opacity .35s ease, box-shadow .35s ease, padding-left .3s ease;
-        }
-
-        .station-row:hover,
-        .station-row.is-highlighted {
-            background: linear-gradient(90deg, rgba(255, 190, 118, 0.18), rgba(255, 190, 118, 0.04));
-            transform: scale(1.045);
-            padding-left: 22px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 0 20px rgba(255, 190, 118, 0.22);
-            border-bottom-color: rgba(255, 190, 118, 0.55);
-            position: relative;
-            z-index: 2;
-        }
-
-        .station-ledger.has-highlight .station-row:not(.is-highlighted) {
-            opacity: 0.42;
-        }
-
-        .station-idx {
-            font-family: "DM Mono", monospace;
-            font-size: 12px;
-            letter-spacing: .2em;
-            color: var(--gold);
-            opacity: 0.75;
-        }
-
-        .station-name {
-            font-family: "Orbitron", sans-serif;
-            font-size: clamp(15px, 1.7vw, 19px);
-            font-weight: 600;
-            color: #fff5ea;
-            letter-spacing: .06em;
-        }
-
-        .station-spec {
-            font-family: "DM Mono", monospace;
-            font-size: clamp(11px, 1.2vw, 13px);
-            letter-spacing: .22em;
-            color: var(--gold);
-            text-transform: uppercase;
-            opacity: 0.9;
-        }
-
-        /* 3. WRISTBAND CARDS (SLIDE 5) */
-        .steps-list {
-            position: relative;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 22px;
-            width: 100%;
-            max-width: 1000px;
-            margin-top: 12px;
-        }
-
-        .step-item {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            gap: 14px;
-            padding: 30px 24px;
-            border-radius: 18px;
-            background: linear-gradient(160deg, rgba(255, 190, 118, 0.12), rgba(26, 8, 3, 0.68));
-            border: 1px solid rgba(255, 190, 118, 0.28);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 240, 215, 0.18);
-            transition: transform .4s cubic-bezier(.16, 1, .3, 1), border-color .35s ease, box-shadow .35s ease, opacity .35s ease, background .35s ease;
-        }
-
-        .step-item:hover,
-        .step-item.is-highlighted {
-            transform: translateY(-6px) scale(1.055);
-            border-color: rgba(255, 190, 118, 0.72);
-            background: linear-gradient(160deg, rgba(255, 190, 118, 0.22), rgba(40, 12, 4, 0.78));
-            box-shadow: 0 24px 52px rgba(0, 0, 0, 0.48), 0 0 32px rgba(255, 190, 118, 0.28);
-            z-index: 2;
-        }
-
-        .steps-list.has-highlight .step-item:not(.is-highlighted) {
-            opacity: 0.42;
-        }
-
-        .step-num {
-            font-family: "Orbitron", sans-serif;
-            font-size: 16px;
-            font-weight: 800;
-            color: #1f0803;
-            background: linear-gradient(135deg, #ffe0b5, #ffbe76);
-            width: 46px;
-            height: 46px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            box-shadow: 0 0 20px rgba(255, 190, 118, 0.48);
-        }
-
-        .step-item h4 {
-            margin: 6px 0 0;
-            font-family: "Orbitron", sans-serif;
-            font-size: clamp(14px, 1.45vw, 17px);
-            color: #fff5ea;
-            letter-spacing: .08em;
-        }
-
-        .step-item p {
-            margin: 0;
-            font-size: clamp(13px, 1.25vw, 14.5px);
-            line-height: 1.6;
-            color: rgba(255, 224, 194, 0.78);
-            max-width: 260px;
-        }
-
-        .golden-rule {
-            margin-top: 16px;
-            padding: 18px 24px 0;
-            border-top: 1px solid rgba(255, 190, 118, 0.25);
-            font-family: "Playfair Display", serif;
-            font-size: clamp(17px, 1.9vw, 22px);
-            color: var(--gold-bright);
-            font-style: italic;
-            letter-spacing: .02em;
-        }
-
-        .cta-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin-top: 8px;
-            padding: 18px 46px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 225, 185, 0.75);
-            background: linear-gradient(135deg, #c2410c, #ffbe76);
-            color: #1a0702;
-            font-family: "Orbitron", sans-serif;
-            font-size: clamp(15px, 1.8vw, 18px);
-            font-weight: 800;
-            letter-spacing: .18em;
-            cursor: pointer;
-            box-shadow: 0 12px 35px rgba(217, 83, 30, 0.45);
-            transition: transform .25s ease, box-shadow .25s ease;
-        }
-
-        .cta-btn:hover {
-            transform: translateY(-2px) scale(1.03);
-            box-shadow: 0 16px 42px rgba(255, 190, 118, 0.58);
-        }
-
-        .redirect-hint {
-            font-family: "DM Mono", monospace;
-            font-size: 12px;
-            letter-spacing: .24em;
-            color: rgba(255, 210, 165, 0.75);
-            text-transform: uppercase;
-        }
-
-        .wizard-dots {
-            position: fixed;
-            bottom: 24px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 10px;
-            z-index: 20;
-        }
-
-        .wizard-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            border: 0;
-            padding: 0;
-            background: rgba(255, 190, 118, 0.25);
-            cursor: pointer;
-            transition: width .25s ease, background .25s ease;
-        }
-
-        .wizard-dot.active {
-            width: 28px;
-            border-radius: 999px;
-            background: var(--gold);
-        }
-
-        .wizard-autoplay-track {
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 3px;
-            background: rgba(255, 190, 118, 0.14);
-            z-index: 25;
-        }
-
-        .wizard-autoplay-bar {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #c2410c, #ffbe76, #fff5ea);
-            box-shadow: 0 0 14px var(--gold);
-        }
-
-        .wizard-autoplay-bar.running {
-            animation: wizardProgress var(--slide-duration, 5.5s) linear forwards;
         }
 
         /* TRANSITION FLASH */
@@ -1071,23 +732,6 @@
             }
         }
 
-        @keyframes staggerUp {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes wizardProgress {
-            from {
-                width: 0%;
-            }
-
-            to {
-                width: 100%;
-            }
-        }
-
         @keyframes lineReveal {
             to {
                 transform: scaleX(1);
@@ -1115,29 +759,7 @@
             }
         }
 
-        @media (max-width: 768px) {
-
-            .values-grid,
-            .steps-list {
-                grid-template-columns: 1fr;
-            }
-
-            .value-box+.value-box {
-                border-left: none;
-                border-top: 1px solid rgba(255, 190, 118, 0.22);
-            }
-
-            .station-row {
-                grid-template-columns: 38px 1fr;
-                gap: 6px 12px;
-            }
-
-            .station-spec {
-                grid-column: 2;
-            }
-        }
-
-        @media(max-width:600px) {
+        @media (max-width: 600px) {
             :root {
                 --hand-scale: 1.4;
             }
@@ -1166,7 +788,7 @@
             }
         }
 
-        @media(prefers-reduced-motion:reduce) {
+        @media (prefers-reduced-motion: reduce) {
 
             *,
             *::before,
@@ -1368,134 +990,13 @@
         <!-- WELCOME SCREEN -->
         <section class="title-screen" id="titleScreen">
             <div class="title-kicker">WELCOME TO TEAM WORK PROGRAM</div>
-            <h1 class="title-main">
-                <span>NITI ANNUAL GAMES 2027</span>
+            <h1 class="title-main" aria-label="NITI ANNUAL GAMES 2027">
+                <span class="title-brand">NITI</span>
+                <span class="title-hero">ANNUAL GAMES</span>
+                <span class="title-year">2027</span>
             </h1>
             <div class="title-line"></div>
             <div class="title-sub">POWER . RESPECT . TRUST</div>
-        </section>
-
-        <!-- BRIEFING WIZARD (AUTO-PLAY) -->
-        <section class="wizard-screen" id="wizardScreen" aria-label="Game Briefing">
-            <div class="wizard-card">
-                <!-- SLIDE 1: VALUES -->
-                <div class="wizard-slide active" data-slide="0">
-                    <div class="wizard-kicker">01 · THREE VALUES, ONE WARRIOR</div>
-                    <h2 class="wizard-title">Power. Trust. Respect.</h2>
-                    <div class="values-grid">
-                        <div class="value-box">
-                            <span class="value-index">PILLAR 01</span>
-                            <h3>POWER</h3>
-                            <p>The strength to start and keep going. Explosive legs, strong grip, and the courage to
-                                leap.</p>
-                        </div>
-                        <div class="value-box">
-                            <span class="value-index">PILLAR 02</span>
-                            <h3>TRUST</h3>
-                            <p>Letting the team hold you up, and holding them up in return, at height and at speed.</p>
-                        </div>
-                        <div class="value-box">
-                            <span class="value-index">PILLAR 03</span>
-                            <h3>RESPECT</h3>
-                            <p>Honouring the rules, the route, your own limits, and the people beside you.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SLIDE 2: POWER CHALLENGES -->
-                <div class="wizard-slide" data-slide="1">
-                    <div class="wizard-kicker">02 · CHALLENGES · POWER</div>
-                    <h2 class="wizard-title">Test Your Strength</h2>
-                    <p class="wizard-desc">Explosive movement, grip, and nerve across four power stations.</p>
-                    <div class="station-ledger">
-                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Zigzag
-                                Jump</span><span class="station-spec">5m · 7 Steps</span></div>
-                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Monkey
-                                Bar</span><span class="station-spec">2.7m Height</span></div>
-                        <div class="station-row"><span class="station-idx">03</span><span class="station-name">Agility
-                                Jump</span><span class="station-spec">5 Leaps</span></div>
-                        <div class="station-row"><span class="station-idx">04</span><span class="station-name">Slide the
-                                Barrel</span><span class="station-spec">3m Steel Bench</span></div>
-                    </div>
-                </div>
-
-                <!-- SLIDE 3: TRUST CHALLENGES -->
-                <div class="wizard-slide" data-slide="2">
-                    <div class="wizard-kicker">03 · CHALLENGES · TRUST</div>
-                    <h2 class="wizard-title">Move As One Team</h2>
-                    <p class="wizard-desc">Rhythm, clear voices, and lifting each other through five trust stations.</p>
-                    <div class="station-ledger">
-                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Balancing
-                                Speed Walk</span><span class="station-spec">Pairs</span></div>
-                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Silent
-                                Signals</span><span class="station-spec">Blind Maze</span></div>
-                        <div class="station-row"><span class="station-idx">03</span><span class="station-name">Net
-                                Climbing</span><span class="station-spec">3m Rope Net</span></div>
-                        <div class="station-row"><span class="station-idx">04</span><span class="station-name">Cylinder
-                                Relay</span><span class="station-spec">5 Cylinders</span></div>
-                        <div class="station-row"><span class="station-idx">05</span><span class="station-name">Wall
-                                Climb</span><span class="station-spec">Team Boost</span></div>
-                    </div>
-                </div>
-
-                <!-- SLIDE 4: RESPECT & FINISH -->
-                <div class="wizard-slide" data-slide="3">
-                    <div class="wizard-kicker">04 · CHALLENGES · RESPECT</div>
-                    <h2 class="wizard-title">Honour The Finish</h2>
-                    <p class="wizard-desc">Stay steady, respect the order, and ring the bell together at the podium.</p>
-                    <div class="station-ledger">
-                        <div class="station-row"><span class="station-idx">01</span><span class="station-name">Triangle
-                                Bar Walk</span><span class="station-spec">4m Frame</span></div>
-                        <div class="station-row"><span class="station-idx">02</span><span class="station-name">Bell
-                                &amp; Podium Finish</span><span class="station-spec">2m Ramp</span></div>
-                    </div>
-                </div>
-
-                <!-- SLIDE 5: HOW TO PLAY -->
-                <div class="wizard-slide" data-slide="4">
-                    <div class="wizard-kicker">05 · HOW TO PLAY</div>
-                    <h2 class="wizard-title">Start With Your Wristband</h2>
-                    <div class="steps-list">
-                        <div class="step-item">
-                            <div class="step-num">1</div>
-                            <h4>Tap RFID Wristband</h4>
-                            <p>Scan your wristband at the portal reader to unlock your Player Card.</p>
-                        </div>
-                        <div class="step-item">
-                            <div class="step-num">2</div>
-                            <h4>Check Your Faction</h4>
-                            <p>Head straight to your assigned zone: Red, Blue, Yellow, or Green.</p>
-                        </div>
-                        <div class="step-item">
-                            <div class="step-num">3</div>
-                            <h4>Conquer Together</h4>
-                            <p>Follow facilitators at every station and ring the bell at the Podium.</p>
-                        </div>
-                    </div>
-                    <div class="golden-rule">“A fall is not a failure. Leaving a teammate behind is.”</div>
-                </div>
-
-                <!-- SLIDE 6: READY CALL (AUTO-REDIRECT) -->
-                <div class="wizard-slide" data-slide="5">
-                    <div class="wizard-kicker">06 · ENTER THE ARENA</div>
-                    <h2 class="wizard-title" style="font-size: clamp(38px, 6.4vw, 76px);">ARE YOU READY,<br>WARRIOR?
-                    </h2>
-                    <button class="cta-btn" id="goToPortalBtn" type="button">LET'S GO →</button>
-                    <div class="redirect-hint">Entering portal in <span id="portalCountdown">5</span>s</div>
-                </div>
-            </div>
-
-            <div class="wizard-dots" role="tablist">
-                <button class="wizard-dot active" data-dot="0" aria-label="Slide 1"></button>
-                <button class="wizard-dot" data-dot="1" aria-label="Slide 2"></button>
-                <button class="wizard-dot" data-dot="2" aria-label="Slide 3"></button>
-                <button class="wizard-dot" data-dot="3" aria-label="Slide 4"></button>
-                <button class="wizard-dot" data-dot="4" aria-label="Slide 5"></button>
-                <button class="wizard-dot" data-dot="5" aria-label="Slide 6"></button>
-            </div>
-            <div class="wizard-autoplay-track">
-                <div class="wizard-autoplay-bar" id="wizardProgressBar"></div>
-            </div>
         </section>
     </main>
 
@@ -1514,9 +1015,7 @@
             event.preventDefault();
         });
 
-        /**
-         * Procedural Biometric Fingerprint Ridge Generator
-         */
+        // Procedural Biometric Fingerprint Ridge Generator
         function generateBiometricRidges() {
             const container = document.getElementById("proceduralRidges");
             const svgNS = "http://www.w3.org/2000/svg";
@@ -1574,9 +1073,7 @@
 
         generateBiometricRidges();
 
-        /**
-         * One continuous electronic scan sound, played once when the palm is pressed.
-         */
+        // One continuous electronic scan sound, played once when the palm is pressed.
         let scanAudioCtx = null;
 
         function playScanSound() {
@@ -1590,7 +1087,7 @@
                 if (ctx.state === "suspended") ctx.resume();
 
                 const master = ctx.createGain();
-                master.gain.setValueAtTime(1.25, now); //0.85
+                master.gain.setValueAtTime(1.25, now);
                 master.connect(ctx.destination);
 
                 const subOsc = ctx.createOscillator();
@@ -1689,14 +1186,11 @@
             }
         }
 
-        /**
-         * Biometric Scanner Sequence -> Welcome -> Auto-Play Wizard
-         */
+        // Biometric Scanner Sequence -> Welcome -> Redirect
         const hand = document.getElementById("handButton");
         const scanner = document.getElementById("scanner");
         const activationStage = document.getElementById("activationStage");
         const titleScreen = document.getElementById("titleScreen");
-        const wizardScreen = document.getElementById("wizardScreen");
         const welcomeAudio = document.getElementById("welcomeAudio");
         const bottomStatus = document.getElementById("bottomStatus");
         const scanPercent = document.getElementById("scanPercent");
@@ -1707,7 +1201,7 @@
         function startBodyScan(event) {
             if (started) return;
             if (event.isPrimary === false) return;
-            if (titleScreen.classList.contains("show") || wizardScreen.classList.contains("show")) return;
+            if (titleScreen.classList.contains("show")) return;
             if (event.target.closest("button, a, [role='tab']")) return;
 
             event.preventDefault();
@@ -1772,123 +1266,6 @@
         }
 
         document.body.addEventListener("pointerdown", startBodyScan);
-
-        /**
-         * Briefing Wizard Auto-Play Controller
-         */
-        const wizardProgressBar = document.getElementById("wizardProgressBar");
-        const slides = Array.from(document.querySelectorAll(".wizard-slide"));
-        const dots = Array.from(document.querySelectorAll(".wizard-dot"));
-        const goToPortalBtn = document.getElementById("goToPortalBtn");
-        const portalCountdownEl = document.getElementById("portalCountdown");
-        const ITEM_HIGHLIGHT_MS = 2000;
-        const DEFAULT_SLIDE_MS = 4000;
-        let currentSlide = 0;
-        let autoplayTimer = null;
-        let redirectInterval = null;
-        let highlightInterval = null;
-
-        function getSlideItems(slideEl) {
-            if (!slideEl) return { container: null, items: [] };
-            const container = slideEl.querySelector(".station-ledger, .values-grid, .steps-list");
-            if (!container) return { container: null, items: [] };
-            const items = Array.from(container.querySelectorAll(".station-row, .value-box, .step-item"));
-            return { container, items };
-        }
-
-        function getSlideDuration(index) {
-            const { items } = getSlideItems(slides[index]);
-            if (items.length > 0) return items.length * ITEM_HIGHLIGHT_MS;
-            return DEFAULT_SLIDE_MS;
-        }
-
-        function stopHighlightCycle() {
-            clearInterval(highlightInterval);
-            highlightInterval = null;
-            document.querySelectorAll(".is-highlighted").forEach(el => el.classList.remove("is-highlighted"));
-            document.querySelectorAll(".has-highlight").forEach(el => el.classList.remove("has-highlight"));
-        }
-
-        function startHighlightCycle(slideEl) {
-            stopHighlightCycle();
-            const { container, items } = getSlideItems(slideEl);
-            if (!container || items.length === 0) return;
-
-            let idx = 0;
-            container.classList.add("has-highlight");
-            const applyHighlight = () => {
-                if (!slideEl.classList.contains("active") || idx >= items.length) {
-                    clearInterval(highlightInterval);
-                    highlightInterval = null;
-                    return;
-                }
-                items.forEach((item, i) => item.classList.toggle("is-highlighted", i === idx));
-                idx++;
-            };
-
-            applyHighlight();
-            if (items.length > 1) {
-                highlightInterval = setInterval(applyHighlight, ITEM_HIGHLIGHT_MS);
-            }
-        }
-
-        function goToPortal() {
-            clearTimeout(autoplayTimer);
-            clearInterval(redirectInterval);
-            stopHighlightCycle();
-            document.body.classList.add("transitioning");
-            setTimeout(() => {
-                window.location.href = "portal.html";
-            }, 550);
-        }
-
-        function restartProgressBar(duration) {
-            wizardProgressBar.classList.remove("running");
-            void wizardProgressBar.offsetWidth;
-            if (duration > 0) {
-                wizardProgressBar.style.setProperty("--slide-duration", duration + "ms");
-                wizardProgressBar.classList.add("running");
-            }
-        }
-
-        function startWizardAutoplay() {
-            clearTimeout(autoplayTimer);
-            clearInterval(redirectInterval);
-            const duration = getSlideDuration(currentSlide);
-            restartProgressBar(duration);
-            startHighlightCycle(slides[currentSlide]);
-
-            if (currentSlide < slides.length - 1) {
-                autoplayTimer = setTimeout(() => {
-                    updateWizard(currentSlide + 1, true);
-                }, duration);
-            } else {
-                let secondsLeft = Math.round(duration / 1000);
-                if (portalCountdownEl) portalCountdownEl.textContent = secondsLeft;
-                redirectInterval = setInterval(() => {
-                    secondsLeft--;
-                    if (portalCountdownEl && secondsLeft >= 0) {
-                        portalCountdownEl.textContent = secondsLeft;
-                    }
-                    if (secondsLeft <= 0) clearInterval(redirectInterval);
-                }, 1000);
-                autoplayTimer = setTimeout(goToPortal, duration);
-            }
-        }
-
-        function updateWizard(index, fromAuto = false) {
-            clearTimeout(autoplayTimer);
-            clearInterval(redirectInterval);
-            currentSlide = Math.max(0, Math.min(index, slides.length - 1));
-            slides.forEach((s, i) => s.classList.toggle("active", i === currentSlide));
-            dots.forEach((d, i) => d.classList.toggle("active", i === currentSlide));
-            startWizardAutoplay();
-        }
-
-        dots.forEach(dot => {
-            dot.addEventListener("click", () => updateWizard(Number(dot.dataset.dot)));
-        });
-        goToPortalBtn.addEventListener("click", goToPortal);
     </script>
     <script>
         if ("serviceWorker" in navigator) {
