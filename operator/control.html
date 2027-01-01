@@ -378,9 +378,25 @@
             color: #64748b;
         }
 
+        .pname-wrap {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
         .pname {
             font-size: 13px;
             font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .prfid {
+            font-size: 9px;
+            font-weight: 700;
+            color: #64748b;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -751,6 +767,60 @@
             return json.data;
         }
 
+        function getConfiguredPlayerCount(squad) {
+            const cfg = (snapshot && snapshot.config) || {};
+            const squadKey = String(squad || 'A').toUpperCase();
+            const candidates = [
+                cfg[`PLAYERS_${squadKey}`],
+                cfg[`SQUAD_${squadKey}_COUNT`],
+                cfg.PLAYERS_PER_SQUAD,
+                cfg.SQUAD_SIZE,
+                cfg.MAX_PLAYERS_PER_SQUAD,
+                cfg.PLAYER_COUNT
+            ];
+            for (let i = 0; i < candidates.length; i++) {
+                const n = Number(candidates[i]);
+                if (Number.isFinite(n) && n > 0) return Math.floor(n);
+            }
+            return null;
+        }
+
+        function extractSlotNumber(slotKey) {
+            const m = String(slotKey || '').trim().toUpperCase().match(/_?P0*(\d+)$/);
+            return m ? Number(m[1]) : null;
+        }
+
+        function getSquadPlayerCount(teamId, squad) {
+            const configured = getConfiguredPlayerCount(squad);
+            if (configured) return configured;
+
+            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
+                r => String(r.team || '').trim().toLowerCase() === teamId &&
+                    String(r.squad || '').trim().toUpperCase() === squad
+            );
+            let maxSlot = 0;
+            logs.forEach(r => {
+                const n = extractSlotNumber(r.slot_key);
+                if (n && n > maxSlot) maxSlot = n;
+            });
+
+            if (maxSlot > 0) {
+                return squad === 'B' && maxSlot > 10 ? maxSlot - 10 : maxSlot;
+            }
+            return 10;
+        }
+
+        function getSlotRfidUid(logs, slotNum, slotSuffix) {
+            const match = (logs || []).find(r => {
+                const key = String(r.slot_key || '').trim().toUpperCase();
+                if (!(key.endsWith(slotSuffix) || extractSlotNumber(key) === slotNum)) return false;
+                const uid = String(r.rfid_uid || r.rfidUid || r.uid || '').trim();
+                return Boolean(uid);
+            });
+            if (!match) return '';
+            return String(match.rfid_uid || match.rfidUid || match.uid || '').trim();
+        }
+
         function getRun(teamId, squad) {
             const runId = `${teamId.toUpperCase()}-${squad}`;
             return ((snapshot && snapshot.gameRuns) || []).find(
@@ -949,25 +1019,33 @@
             chip.textContent = runStatus;
             chip.className = `chip ${isRunning ? 'running' : (isFinished ? 'done' : '')}`;
 
-            const offset = batch === 'A' ? 0 : 10;
+            const playerCount = getSquadPlayerCount(team, batch);
+            const offset = batch === 'A' ? 0 : playerCount;
+            const totalSlots = playerCount * ZONES.length;
+
             const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
                 r => String(r.team || '').trim().toLowerCase() === team &&
                     String(r.squad || '').trim().toUpperCase() === batch
             );
 
             let doneCount = 0;
-            $('playerRows').innerHTML = Array.from({ length: 10 }, (_, idx) => {
+            $('playerRows').innerHTML = Array.from({ length: playerCount }, (_, idx) => {
                 const slotNum = offset + idx + 1;
                 const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
-                const sampleRec = logs.find(r => String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix));
+                const sampleRec = logs.find(r => {
+                    const key = String(r.slot_key || '').trim().toUpperCase();
+                    return key.endsWith(slotSuffix) || extractSlotNumber(key) === slotNum;
+                });
                 const slotLabel = formatSlotLabel(meta, batch, slotNum, sampleRec && sampleRec.slot_label);
+                const slotRfid = getSlotRfidUid(logs, slotNum, slotSuffix);
 
                 const cellsHtml = ZONES.map(z => {
                     const slotKey = `${runId}_${z.key}${slotSuffix}`;
-                    const rec = logs.find(
-                        r => String(r.zone || '').trim().toUpperCase() === z.key &&
-                            String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix)
-                    );
+                    const rec = logs.find(r => {
+                        if (String(r.zone || '').trim().toUpperCase() !== z.key) return false;
+                        const key = String(r.slot_key || '').trim().toUpperCase();
+                        return key.endsWith(slotSuffix) || extractSlotNumber(key) === slotNum;
+                    });
                     const st = String((rec && rec.status) || 'PENDING').trim().toUpperCase();
                     const isFail = st === 'TIMEOUT';
                     const isDone = st === 'CLEAR';
@@ -986,6 +1064,7 @@
 
                     const btnCls = isDone ? 'is-done' : (isFail ? 'is-fail' : '');
                     const btnText = isDone ? 'CLEAR' : (isFail ? 'TIMEOUT' : `FORCE ${z.short}`);
+                    const cellRfid = String((rec && (rec.rfid_uid || rec.rfidUid || rec.uid)) || slotRfid || '').trim();
 
                     return `
                         <div class="${cellCls}">
@@ -995,6 +1074,7 @@
                                 data-zone="${z.key}"
                                 data-short="${z.short}"
                                 data-label="${slotLabel}"
+                                data-rfid="${cellRfid}"
                                 ${isIdle ? 'disabled' : ''}>
                                 ${btnText}
                             </button>
@@ -1005,13 +1085,16 @@
                 return `
                     <div class="matrix-row ${isIdle ? 'locked' : ''}">
                         <span class="mono pid">#${slotNum}</span>
-                        <span class="pname">${slotLabel}</span>
+                        <div class="pname-wrap">
+                            <span class="pname">${slotLabel}</span>
+                            ${slotRfid ? `<span class="mono prfid">UID: ${slotRfid}</span>` : ''}
+                        </div>
                         ${cellsHtml}
                     </div>
                 `;
             }).join('');
 
-            $('progressChip').textContent = `${doneCount}/30`;
+            $('progressChip').textContent = `${doneCount}/${totalSlots}`;
 
             const pts = calcRunPoints(team, batch);
             $('pointsChip').textContent = `PTS: ${pts.total}${pts.fromSummary ? '' : ' (EST)'}`;
@@ -1095,6 +1178,7 @@
                 const zoneKey = finBtn.dataset.zone;
                 const shortZone = finBtn.dataset.short;
                 const label = finBtn.dataset.label;
+                const rfidUid = String(finBtn.dataset.rfid || '').trim();
                 const run = getRun(team, batch);
                 const clickedAt = Date.now();
                 const clickedAtIso = new Date(clickedAt).toISOString();
@@ -1103,21 +1187,25 @@
                 const isTimeout = globalElapsedSec > timeoutSec;
                 const status = isTimeout ? 'TIMEOUT' : 'CLEAR';
                 const hasBonus = !isTimeout && globalElapsedSec < getZoneBonusCutoffSec(zoneKey);
+                const rfidInfo = rfidUid ? `, RFID: ${rfidUid}` : '';
 
                 openConfirm(
                     `Force Finish ${shortZone}?`,
-                    `Paksa selesaikan ${label} di ${shortZone} (status: ${status}, elapsed ${fmtSec(globalElapsedSec)}).`,
+                    `Paksa selesaikan ${label} di ${shortZone} (status: ${status}, elapsed ${fmtSec(globalElapsedSec)}${rfidInfo}).`,
                     'Force Finish',
                     async () => {
                         try {
-                            await apiCall({
+                            const payload = {
                                 action: 'manualFinishSlot',
                                 slotKey,
                                 status,
                                 elapsedSec: globalElapsedSec,
                                 scannedAt: clickedAt,
                                 scannedAtIso: clickedAtIso
-                            });
+                            };
+                            if (rfidUid) payload.rfid_uid = rfidUid;
+
+                            await apiCall(payload);
                             showToast(
                                 isTimeout
                                     ? `${label} ${shortZone} TIMEOUT`
