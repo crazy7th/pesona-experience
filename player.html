@@ -25,7 +25,7 @@
     <style>
         :root {
             color-scheme: dark;
-            --bg-dark: #140603;
+            --bg-dark: #120503;
             --gold: #ffbe76;
             --gold-bright: #fff1df;
         }
@@ -51,9 +51,9 @@
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(ellipse at 50% 25%, rgba(168, 56, 18, .34), transparent 55%),
+                radial-gradient(ellipse at 50% 18%, rgba(217, 83, 30, .28), transparent 55%),
                 radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 65%),
-                linear-gradient(160deg, #120402, #2b0c04 52%, #0f0402);
+                linear-gradient(165deg, #100402 0%, #260b04 52%, #0d0302 100%);
             z-index: 0;
             pointer-events: none;
         }
@@ -70,7 +70,7 @@
         .display {
             font-family: "Orbitron", sans-serif;
             text-transform: uppercase;
-            letter-spacing: .04em;
+            letter-spacing: .05em;
         }
 
         .mono {
@@ -81,7 +81,7 @@
             font-family: "DM Mono", monospace;
             font-size: 10px;
             letter-spacing: .32em;
-            color: rgba(255, 210, 165, .74);
+            color: rgba(255, 210, 165, .76);
             text-transform: uppercase;
         }
 
@@ -104,13 +104,13 @@
         }
 
         .portal {
-            width: min(72vw, 300px);
+            width: min(70vw, 280px);
             aspect-ratio: 1;
             border-radius: 50%;
             position: relative;
             display: grid;
             place-items: center;
-            background: radial-gradient(circle, rgba(217, 83, 30, .16), rgba(20, 6, 3, .72) 58%, transparent 74%);
+            background: radial-gradient(circle, rgba(217, 83, 30, .18), rgba(20, 6, 3, .78) 58%, transparent 74%);
         }
 
         .portal::before,
@@ -164,7 +164,7 @@
             padding: 9px 10px;
             border-radius: 12px;
             border: 1px solid rgba(255, 190, 118, .22);
-            background: rgba(0, 0, 0, .35);
+            background: rgba(0, 0, 0, .38);
             color: rgba(255, 235, 214, .75);
             font-family: "Orbitron", sans-serif;
             font-size: 11px;
@@ -177,26 +177,26 @@
 
         .team-pill[data-team="macan"].active {
             border-color: #ff7373;
-            color: #ff9c9c;
-            background: rgba(152, 24, 38, .35);
+            color: #ffb0b0;
+            background: rgba(152, 24, 38, .42);
         }
 
         .team-pill[data-team="ular"].active {
             border-color: #56beff;
-            color: #9cd7ff;
-            background: rgba(17, 71, 143, .38);
+            color: #a8dcff;
+            background: rgba(17, 71, 143, .45);
         }
 
         .team-pill[data-team="harimau"].active {
             border-color: #ffdc52;
-            color: #ffeb99;
-            background: rgba(135, 98, 14, .38);
+            color: #fff0a8;
+            background: rgba(135, 98, 14, .45);
         }
 
         .team-pill[data-team="buaya"].active {
             border-color: #32f5a3;
-            color: #8af7c9;
-            background: rgba(16, 110, 77, .38);
+            color: #9cfad2;
+            background: rgba(16, 110, 77, .45);
         }
 
         .card-stage {
@@ -206,39 +206,43 @@
 
         .card {
             width: 100%;
-            border-radius: 26px;
-            padding: clamp(24px, 4.8vw, 34px);
+            border-radius: 24px;
+            padding: clamp(22px, 4.5vw, 32px);
             position: relative;
             overflow: hidden;
             border: 1px solid rgba(255, 215, 170, .38);
-            box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
+            box-shadow: 0 26px 70px rgba(0, 0, 0, .62);
             transform-style: preserve-3d;
             transition: transform .18s ease-out;
-            animation: cardIn .6s cubic-bezier(.16, 1, .3, 1) both;
+            animation: cardIn .55s cubic-bezier(.16, 1, .3, 1) both;
         }
 
         .card.tiger {
-            --accent: #ff7373;
-            background: linear-gradient(145deg, #981826 0%, #4e0b14 55%, #220408 100%);
-            border-color: rgba(255, 164, 156, .62);
+            --accent: #ff7b7b;
+            --card-tint: rgba(152, 24, 38, .28);
+            background: linear-gradient(145deg, #8e1624 0%, #450a12 58%, #1e0307 100%);
+            border-color: rgba(255, 164, 156, .58);
         }
 
         .card.cobra {
-            --accent: #56beff;
-            background: linear-gradient(145deg, #11478f 0%, #09244d 55%, #041024 100%);
-            border-color: rgba(145, 208, 255, .62);
+            --accent: #63c5ff;
+            --card-tint: rgba(17, 71, 143, .30);
+            background: linear-gradient(145deg, #124c99 0%, #09244d 58%, #041024 100%);
+            border-color: rgba(145, 208, 255, .58);
         }
 
         .card.leopard {
-            --accent: #ffdc52;
-            background: linear-gradient(145deg, #87620e 0%, #453106 55%, #1f1502 100%);
-            border-color: rgba(255, 226, 130, .64);
+            --accent: #ffe066;
+            --card-tint: rgba(135, 98, 14, .30);
+            background: linear-gradient(145deg, #8a6410 0%, #422f06 58%, #1b1202 100%);
+            border-color: rgba(255, 226, 130, .62);
         }
 
         .card.crocodile {
-            --accent: #32f5a3;
-            background: linear-gradient(145deg, #106e4d 0%, #073827 55%, #031a12 100%);
-            border-color: rgba(130, 242, 192, .60);
+            --accent: #3bf7a8;
+            --card-tint: rgba(16, 110, 77, .30);
+            background: linear-gradient(145deg, #117350 0%, #073827 58%, #031911 100%);
+            border-color: rgba(130, 242, 192, .58);
         }
 
         .card-chip {
@@ -250,11 +254,11 @@
         }
 
         .id-badge {
-            min-width: 72px;
-            height: 46px;
+            min-width: 74px;
+            height: 44px;
             padding: 0 14px;
-            border: 1px solid rgba(255, 225, 185, .44);
-            border-radius: 14px;
+            border: 1px solid rgba(255, 225, 185, .42);
+            border-radius: 13px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -262,11 +266,11 @@
         }
 
         .stat-tile {
-            height: 72px;
-            padding: 12px 14px;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 225, 185, .24);
-            background: rgba(0, 0, 0, .30);
+            height: 70px;
+            padding: 11px 14px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 225, 185, .22);
+            background: rgba(0, 0, 0, .28);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -274,15 +278,15 @@
 
         .panel {
             border-radius: 22px;
-            border: 1px solid rgba(255, 190, 118, .35);
-            background: rgba(24, 9, 4, .88);
+            border: 1px solid rgba(255, 190, 118, .28);
+            background: rgba(24, 10, 6, .84);
             backdrop-filter: blur(12px);
         }
 
         .challenge-card {
             border-radius: 18px;
-            border: 1px solid rgba(255, 190, 118, .18);
-            background: rgba(12, 4, 2, .65);
+            border: 1px solid rgba(255, 190, 118, .20);
+            background: rgba(15, 6, 3, .78);
             overflow: hidden;
         }
 
@@ -292,6 +296,15 @@
 
         .challenge-card.is-failed {
             border-color: rgba(248, 113, 113, .45);
+        }
+
+        .challenge-head {
+            padding: 14px 16px;
+            background: linear-gradient(90deg, rgba(255, 190, 118, .09), rgba(255, 255, 255, .02));
+            border-bottom: 1px solid rgba(255, 190, 118, .14);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
 
         .log-strip {
@@ -309,30 +322,30 @@
             justify-content: center;
             font-family: "DM Mono", monospace;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
             letter-spacing: .08em;
-            background: rgba(255, 255, 255, .05);
+            background: rgba(255, 255, 255, .06);
             border: 1px solid rgba(255, 255, 255, .14);
             color: #ffe8d0;
         }
 
         .log-cell.is-pass {
-            background: rgba(16, 185, 129, .18);
-            border-color: rgba(52, 211, 153, .45);
-            color: #6ee7b7;
+            background: rgba(16, 185, 129, .24);
+            border-color: rgba(52, 211, 153, .65);
+            color: #a7f3d0;
         }
 
         .log-cell.is-fail {
-            background: rgba(239, 68, 68, .18);
-            border-color: rgba(248, 113, 113, .45);
-            color: #fca5a5;
+            background: rgba(239, 68, 68, .24);
+            border-color: rgba(248, 113, 113, .65);
+            color: #fecaca;
         }
 
         .obs-row {
             min-height: 42px;
             padding: 8px 14px;
             border-radius: 12px;
-            background: rgba(255, 255, 255, .04);
+            background: rgba(255, 255, 255, .035);
             border: 1px solid rgba(255, 255, 255, .08);
             display: flex;
             align-items: center;
@@ -414,7 +427,7 @@
         @keyframes cardIn {
             from {
                 opacity: 0;
-                transform: translateY(20px) scale(.96);
+                transform: translateY(18px) scale(.97);
             }
 
             to {
@@ -475,11 +488,12 @@
     <!-- SCREEN 2: PLAYER CARD + LOGS -->
     <section id="statsScreen" class="screen">
         <div class="w-full max-w-xl flex flex-col gap-4 pb-8">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
                 <button id="backBtn" type="button"
-                    class="px-3.5 py-2 rounded-xl border border-[#ffbe76]/35 bg-black/35 text-xs mono text-[#ffe3c2] hover:border-[#ffbe76]">
+                    class="px-3.5 py-2 rounded-xl border border-[#ffbe76]/35 bg-black/40 text-xs mono text-[#ffe3c2] hover:border-[#ffbe76]">
                     ← SCAN / CHANGE TEAM
                 </button>
+                <span id="activeQueryMeta" class="text-[11px] mono text-[#ffbe76]/80 uppercase"></span>
             </div>
 
             <div class="card-stage">
@@ -493,7 +507,7 @@
                     </div>
 
                     <div class="relative z-10 mt-6">
-                        <div class="text-[9.5px] mono tracking-[.3em] text-white/55 uppercase">NITI</div>
+                        <div class="text-[9.5px] mono tracking-[.3em] text-white/60 uppercase">NITI</div>
                         <h2 id="playerName"
                             class="display text-3xl sm:text-4xl font-black text-white mt-1 break-words leading-tight">
                             WARRIOR
@@ -513,16 +527,16 @@
 
                     <div class="relative z-10 grid grid-cols-3 gap-2.5">
                         <div class="stat-tile">
-                            <span class="text-[9px] mono tracking-[.2em] text-white/55">CLEARED</span>
+                            <span class="text-[9px] mono tracking-[.2em] text-white/60">CLEARED</span>
                             <span id="clearedSummary"
                                 class="display text-xl font-extrabold text-white tabular-nums">0/3</span>
                         </div>
                         <div class="stat-tile">
-                            <span class="text-[9px] mono tracking-[.2em] text-white/55">TIME</span>
+                            <span class="text-[9px] mono tracking-[.2em] text-white/60">TIME</span>
                             <span id="totalTimeText" class="mono text-xl font-bold text-white tabular-nums">--:--</span>
                         </div>
                         <div class="stat-tile text-right">
-                            <span class="text-[9px] mono tracking-[.2em] text-white/70">POINTS</span>
+                            <span class="text-[9px] mono tracking-[.2em] text-white/75">POINTS</span>
                             <span id="totalPointsText"
                                 class="display text-xl font-black text-white tabular-nums">0</span>
                         </div>
@@ -530,7 +544,7 @@
                 </article>
             </div>
 
-            <div class="panel p-4 sm:p-5 flex flex-col gap-3.5">
+            <div class="panel p-3.5 sm:p-4 flex flex-col gap-3">
                 <div id="challengeList" class="flex flex-col gap-3"></div>
             </div>
         </div>
@@ -541,9 +555,9 @@
         const $ = id => document.getElementById(id);
 
         const CHALLENGE_BLUEPRINT = [
-            { code: 'CP1', label: 'CHALLENGE-1', theme: 'POWER ZONE', defaultPoints: 50, obstacles: ['1. Zig Zag Jump', '2. Monkey Bar', '3. Slide Barrel'] },
-            { code: 'CP2', label: 'CHALLENGE-2', theme: 'RESPECT ZONE', defaultPoints: 50, obstacles: ['1. Balancing Speed', '2. Cylinder Relay', '3. Roller Rush', '4. Army Crawl'] },
-            { code: 'CP3', label: 'CHALLENGE-3', theme: 'TRUST ZONE', defaultPoints: 50, obstacles: ['1. Net Climbing', '2. Wall Climbing', '3. Triangle Net Walk', '4. Silent Signal'] }
+            { code: 'CP1', label: 'CHALLENGE-1', theme: 'POWER ZONE', defaultPoints: 50, obstacles: ['1. Zig zag jump', '2. Monkey bar', '3. Slide barrel'] },
+            { code: 'CP2', label: 'CHALLENGE-2', theme: 'RESPECT ZONE', defaultPoints: 50, obstacles: ['4. Balancing speed (jalan 2 besi)', '5. Cylinder relay (pindah lompat ke bantal-bantal)', '6. Roller Rush (berguling)', '7. Army crawl (merayap di air)'] },
+            { code: 'CP3', label: 'CHALLENGE-3', theme: 'TRUST ZONE', defaultPoints: 50, obstacles: ['8. Net Climbing', '9. Wall Climbing', '10. Triangle Net Walk (jalan segitiga)', '11. Silent signal (paralon)'] }
         ];
 
         const TEAM_ALIASES = {
@@ -638,12 +652,11 @@
             });
         }
 
-        function renderPlayerStats(rawData) {
+        function renderPlayerStats(rawData, requestedTeam = '') {
             const player = rawData.player || rawData;
-            const rawTeam = String(player.team || rawData.team || selectedTeam).trim();
-            const teamKey = normalizeTeam(rawTeam);
+            const serverTeam = String(player.team || rawData.team || '').trim();
+            const teamKey = normalizeTeam(serverTeam || requestedTeam || selectedTeam);
             const playerId = String(player.playerId ?? player.player_id ?? '').trim();
-            // const playerName = String(player.playerName ?? player.player_name ?? '').trim();
 
             const challenges = buildChallengesFromPayload(rawData);
             const clearedCount = challenges.filter(c => c.isPassed).length;
@@ -653,9 +666,10 @@
             const totalPoints = Number(rawData.totalPoints ?? computedPoints) || 0;
 
             $('playerCard').className = 'card ' + teamKey;
-            // $('playerName').textContent = playerName ? `${playerName} · WARRIOR` : 'WARRIOR';
-            $('teamName').textContent = rawTeam.toUpperCase();
+            $('playerName').textContent = 'WARRIOR';
+            $('teamName').textContent = (serverTeam || teamKey).toUpperCase();
             $('playerIdText').textContent = playerId || '000';
+            $('activeQueryMeta').textContent = `${(requestedTeam || selectedTeam).toUpperCase()} · ${playerId || '-'}`;
             $('clearedSummary').textContent = `${clearedCount}/${challenges.length}`;
             $('totalTimeText').textContent = hasAnyDuration ? formatDuration(totalDuration) : '--:--';
             $('totalPointsText').textContent = totalPoints.toLocaleString('en-US');
@@ -673,7 +687,7 @@
 
                 return `
                     <article class="challenge-card ${cardClass}">
-                        <div class="px-4 py-3.5 bg-black/30 border-b border-white/10 flex flex-col gap-2.5">
+                        <div class="challenge-head">
                             <div class="display text-sm sm:text-base font-extrabold">
                                 ${ch.label} <span class="text-[#ffbe76]">· ${ch.theme}</span>
                             </div>
@@ -703,7 +717,7 @@
 
             try {
                 const data = await api('getPlayerLogs', { playerId: cleanPid, rfidId: cleanRfid, team: cleanTeam });
-                renderPlayerStats(data || {});
+                renderPlayerStats(data || {}, cleanTeam);
             } catch (err) {
                 $('scanStatus').textContent = 'NOT FOUND';
                 toast(err.message || 'Warrior not found.');
