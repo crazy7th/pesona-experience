@@ -1670,6 +1670,7 @@ function getPlayerLogs_(payload) {
     const data = payload || {};
     const inputRfid = normalizeUid_(data.rfidId || data.rfidUid || data.rfid);
     const inputPid = String(data.playerId || data.playerNo || '').trim().toUpperCase();
+    const inputTeam = normalizeTeam_(data.team);
 
     if (!inputRfid && !inputPid) {
         throw new Error('Player ID atau RFID ID wajib diisi.');
@@ -1681,7 +1682,7 @@ function getPlayerLogs_(payload) {
         throw new Error('Sheet Participants kosong.');
     }
 
-    // 1. Cari profil pemain di Participants
+    // 1. Cari profil pemain di Participants (wajib cocok tim jika pakai playerId)
     const partRows = partSh.getDataRange().getValues().slice(1);
     let player = null;
 
@@ -1696,7 +1697,7 @@ function getPlayerLogs_(payload) {
         if (status === 'REPLACED') continue;
 
         const matchRfid = inputRfid && uid === inputRfid;
-        const matchPid = inputPid && playerNo === inputPid;
+        const matchPid = inputPid && playerNo === inputPid && (!inputTeam || team === inputTeam);
         if (matchRfid || matchPid) {
             player = { rfidId: uid, playerId: playerNo, playerName: name, team, squad };
             break;
@@ -1704,7 +1705,12 @@ function getPlayerLogs_(payload) {
     }
 
     if (!player) {
-        throw new Error(inputRfid ? 'Gelang belum terdaftar.' : `Player ID "${inputPid}" tidak ditemukan.`);
+        if (inputRfid) throw new Error('Gelang belum terdaftar.');
+        throw new Error(
+            inputTeam
+                ? `Player ID "${inputPid}" untuk tim "${inputTeam}" tidak ditemukan.`
+                : `Player ID "${inputPid}" tidak ditemukan.`
+        );
     }
 
     // 2. Mapping team v2 -> class warna kartu Portal
@@ -1729,8 +1735,13 @@ function getPlayerLogs_(payload) {
 
     if (logSh && logSh.getLastRow() >= 2) {
         const logRows = logSh.getDataRange().getValues().slice(1);
+        const matchPidNum = player.playerId.match(/^(A|B)[\s_-]*0*(\d+)$/);
+        const expectedSquad = matchPidNum ? matchPidNum[1] : player.squad;
+        const expectedSlotNum = matchPidNum ? Number(matchPidNum[2]) : 0;
+
         for (let i = 0; i < logRows.length; i++) {
             const r = logRows[i];
+            const slotKey = String(r[0] || '').trim().toUpperCase();
             const rUid = normalizeUid_(r[6]);
             const rTeam = normalizeTeam_(r[2]);
             const rSquad = normalizeSquad_(r[3]);
@@ -1738,7 +1749,14 @@ function getPlayerLogs_(payload) {
             const rStatus = String(r[9] || 'PENDING').trim().toUpperCase();
 
             if (rStatus === 'EXCLUDED') continue;
-            if (!rUid || rUid !== player.rfidId) continue;
+            if (rTeam !== player.team) continue;
+
+            const slotMatch = slotKey.match(/_P0?(\d+)$/i);
+            const rSlotNum = slotMatch ? Number(slotMatch[1]) : 0;
+
+            const byUid = player.rfidId && rUid === player.rfidId;
+            const bySlot = !player.rfidId && expectedSlotNum > 0 && rSquad === expectedSquad && rSlotNum === expectedSlotNum;
+            if (!byUid && !bySlot) continue;
 
             const cp = ZONE_TO_CP[rZone] || rZone;
             const elapsedSec = r[8] === '' ? null : Number(r[8]);

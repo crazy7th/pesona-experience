@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#140603">
+    <meta name="theme-color" content="#120503">
     <title>Spirit of The Warrior · Portal</title>
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -23,37 +23,86 @@
         rel="stylesheet">
 
     <style>
-        :root {
+        :root,
+        html[data-theme="dark"] {
             color-scheme: dark;
-            --bg-dark: #120503;
+            --bg-base: #120503;
+            --bg-grad:
+                radial-gradient(ellipse at 50% 14%, rgba(217, 83, 30, .26), transparent 55%),
+                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .22), transparent 65%),
+                linear-gradient(165deg, #100402 0%, #240a04 52%, #0c0302 100%);
+            --text: #fff3e4;
+            --text-muted: rgba(255, 227, 194, .70);
+            --eyebrow: rgba(255, 210, 165, .74);
             --gold: #ffbe76;
-            --gold-bright: #fff1df;
+            --panel-bg: rgba(24, 10, 6, .84);
+            --panel-border: rgba(255, 190, 118, .26);
+            --surface: rgba(15, 6, 3, .78);
+            --head-bg: linear-gradient(90deg, rgba(255, 190, 118, .11), rgba(255, 255, 255, .02));
+            --row-bg: rgba(255, 255, 255, .035);
+            --row-border: rgba(255, 255, 255, .08);
+            --chip-bg: rgba(0, 0, 0, .38);
+            --input-bg: #190905;
+            --particle: rgba(255, 190, 118, 1);
+            --pass-bg: rgba(16, 185, 129, .18);
+            --pass-border: rgba(52, 211, 153, .55);
+            --pass-text: #6ee7b7;
+            --fail-bg: rgba(239, 68, 68, .18);
+            --fail-border: rgba(248, 113, 113, .55);
+            --fail-text: #fca5a5;
+            --wait-bg: rgba(255, 255, 255, .05);
+            --wait-border: rgba(255, 255, 255, .14);
+            --wait-text: rgba(255, 232, 208, .78);
         }
 
-        * {
-            box-sizing: border-box;
+        html[data-theme="light"] {
+            color-scheme: light;
+            --bg-base: #f6f1ea;
+            --bg-grad:
+                radial-gradient(ellipse at 50% 0%, rgba(217, 119, 6, .12), transparent 55%),
+                linear-gradient(180deg, #faf6f0 0%, #f1e9de 100%);
+            --text: #1c1410;
+            --text-muted: rgba(28, 20, 16, .66);
+            --eyebrow: rgba(120, 53, 15, .78);
+            --gold: #b45309;
+            --panel-bg: rgba(255, 255, 255, .86);
+            --panel-border: rgba(180, 83, 9, .22);
+            --surface: #ffffff;
+            --head-bg: linear-gradient(90deg, rgba(180, 83, 9, .08), rgba(28, 20, 16, .02));
+            --row-bg: #faf7f2;
+            --row-border: rgba(28, 20, 16, .09);
+            --chip-bg: rgba(255, 255, 255, .85);
+            --input-bg: #ffffff;
+            --particle: rgba(180, 83, 9, .65);
+            --pass-bg: rgba(16, 185, 129, .14);
+            --pass-border: rgba(5, 150, 105, .42);
+            --pass-text: #047857;
+            --fail-bg: rgba(239, 68, 68, .14);
+            --fail-border: rgba(220, 38, 38, .42);
+            --fail-text: #b91c1c;
+            --wait-bg: rgba(28, 20, 16, .05);
+            --wait-border: rgba(28, 20, 16, .14);
+            --wait-text: rgba(28, 20, 16, .65);
         }
 
-        html,
-        body {
+        * { box-sizing: border-box; }
+
+        html, body {
             margin: 0;
             min-height: 100%;
-            background: var(--bg-dark);
-            color: #fff3e4;
+            background: var(--bg-base);
+            color: var(--text);
             font-family: "DM Sans", sans-serif;
             overflow-x: hidden;
-            overflow-y: auto;
             -webkit-tap-highlight-color: transparent;
+            transition: background-color .22s ease, color .22s ease;
         }
 
         body::before {
             content: "";
             position: fixed;
             inset: 0;
-            background:
-                radial-gradient(ellipse at 50% 18%, rgba(217, 83, 30, .28), transparent 55%),
-                radial-gradient(ellipse at 50% 100%, rgba(120, 35, 10, .24), transparent 65%),
-                linear-gradient(165deg, #100402 0%, #260b04 52%, #0d0302 100%);
+            background: var(--bg-grad);
             z-index: 0;
             pointer-events: none;
         }
@@ -67,374 +116,106 @@
             z-index: 1;
         }
 
-        .display {
-            font-family: "Orbitron", sans-serif;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-        }
+        .display { font-family: "Orbitron", sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+        .mono { font-family: "DM Mono", monospace; }
+        .eyebrow { font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: .32em; color: var(--eyebrow); text-transform: uppercase; }
+        .glow { text-shadow: 0 0 28px rgba(255, 190, 118, .32); }
+        html[data-theme="light"] .glow { text-shadow: none; }
 
-        .mono {
-            font-family: "DM Mono", monospace;
-        }
-
-        .eyebrow {
-            font-family: "DM Mono", monospace;
-            font-size: 10px;
-            letter-spacing: .32em;
-            color: rgba(255, 210, 165, .76);
-            text-transform: uppercase;
-        }
-
-        .glow {
-            text-shadow: 0 0 32px rgba(255, 190, 118, .42), 0 0 70px rgba(217, 83, 30, .24);
-        }
-
-        .screen {
-            position: relative;
-            z-index: 2;
-            min-height: 100svh;
-            display: none;
-            padding: clamp(16px, 4vw, 32px);
-        }
-
-        .screen.active {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
+        .screen { position: relative; z-index: 2; min-height: 100svh; display: none; padding: clamp(16px, 4vw, 32px); }
+        .screen.active { display: flex; flex-direction: column; align-items: center; }
 
         .portal {
-            width: min(70vw, 280px);
+            width: min(68vw, 260px);
             aspect-ratio: 1;
             border-radius: 50%;
             position: relative;
             display: grid;
             place-items: center;
-            background: radial-gradient(circle, rgba(217, 83, 30, .18), rgba(20, 6, 3, .78) 58%, transparent 74%);
+            background: radial-gradient(circle, rgba(217, 83, 30, .16), transparent 72%);
         }
+        .portal::before, .portal::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+        .portal::before { inset: 5%; border: 1.5px solid rgba(255, 190, 118, .35); border-top-color: var(--gold); animation: orbit 20s linear infinite; }
+        .portal::after { inset: 14%; border: 1px dashed rgba(255, 190, 118, .35); animation: orbitReverse 30s linear infinite; }
+        .portal-core { position: absolute; inset: 22%; border-radius: 50%; background: var(--panel-bg); border: 1px solid var(--panel-border); }
+        .scanline { position: absolute; left: 20%; right: 20%; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); animation: scan 2.4s ease-in-out infinite; pointer-events: none; }
 
-        .portal::before,
-        .portal::after {
-            content: "";
-            position: absolute;
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        .portal::before {
-            inset: 5%;
-            border: 1.5px solid rgba(255, 190, 118, .35);
-            border-top-color: #fff1df;
-            border-bottom-color: rgba(255, 190, 118, .75);
-            animation: orbit 20s linear infinite;
-        }
-
-        .portal::after {
-            inset: 14%;
-            border: 1px dashed rgba(255, 190, 118, .38);
-            animation: orbitReverse 30s linear infinite;
-        }
-
-        .portal-core {
-            position: absolute;
-            inset: 22%;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(168, 56, 18, .28), rgba(15, 4, 2, .95) 72%);
-            border: 1px solid rgba(255, 190, 118, .22);
-        }
-
-        .scanline {
-            position: absolute;
-            left: 20%;
-            right: 20%;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, #fff1df, transparent);
-            box-shadow: 0 0 18px #ffbe76, 0 0 32px #d9531e;
-            animation: scan 2.4s ease-in-out infinite;
-            pointer-events: none;
-        }
-
-        .team-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-        }
-
+        .team-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .team-pill {
             padding: 9px 10px;
             border-radius: 12px;
-            border: 1px solid rgba(255, 190, 118, .22);
-            background: rgba(0, 0, 0, .38);
-            color: rgba(255, 235, 214, .75);
+            border: 1px solid var(--panel-border);
+            background: var(--chip-bg);
+            color: var(--text-muted);
             font-family: "Orbitron", sans-serif;
             font-size: 11px;
             font-weight: 700;
             letter-spacing: .12em;
-            text-transform: uppercase;
             cursor: pointer;
             transition: all .15s ease;
         }
+        .team-pill[data-team="macan"].active { border-color: #ef4444; color: #fca5a5; background: rgba(152, 24, 38, .25); }
+        .team-pill[data-team="ular"].active { border-color: #3b82f6; color: #93c5fd; background: rgba(17, 71, 143, .28); }
+        .team-pill[data-team="harimau"].active { border-color: #eab308; color: #fde047; background: rgba(135, 98, 14, .28); }
+        .team-pill[data-team="buaya"].active { border-color: #10b981; color: #6ee7b7; background: rgba(16, 110, 77, .28); }
+        html[data-theme="light"] .team-pill[data-team="macan"].active { color: #991b1b; background: rgba(239, 68, 68, .14); }
+        html[data-theme="light"] .team-pill[data-team="ular"].active { color: #1e40af; background: rgba(59, 130, 246, .14); }
+        html[data-theme="light"] .team-pill[data-team="harimau"].active { color: #854d0e; background: rgba(234, 179, 8, .18); }
+        html[data-theme="light"] .team-pill[data-team="buaya"].active { color: #065f46; background: rgba(16, 185, 129, .14); }
 
-        .team-pill[data-team="macan"].active {
-            border-color: #ff7373;
-            color: #ffb0b0;
-            background: rgba(152, 24, 38, .42);
-        }
-
-        .team-pill[data-team="ular"].active {
-            border-color: #56beff;
-            color: #a8dcff;
-            background: rgba(17, 71, 143, .45);
-        }
-
-        .team-pill[data-team="harimau"].active {
-            border-color: #ffdc52;
-            color: #fff0a8;
-            background: rgba(135, 98, 14, .45);
-        }
-
-        .team-pill[data-team="buaya"].active {
-            border-color: #32f5a3;
-            color: #9cfad2;
-            background: rgba(16, 110, 77, .45);
-        }
-
-        .card-stage {
-            perspective: 1200px;
-            width: 100%;
-        }
-
+        .card-stage { perspective: 1200px; width: 100%; }
         .card {
             width: 100%;
             border-radius: 24px;
             padding: clamp(22px, 4.5vw, 32px);
             position: relative;
             overflow: hidden;
-            border: 1px solid rgba(255, 215, 170, .38);
-            box-shadow: 0 26px 70px rgba(0, 0, 0, .62);
+            border: 1px solid rgba(255, 255, 255, .24);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
             transform-style: preserve-3d;
             transition: transform .18s ease-out;
-            animation: cardIn .55s cubic-bezier(.16, 1, .3, 1) both;
+            animation: cardIn .5s cubic-bezier(.16, 1, .3, 1) both;
         }
+        .card.tiger { --accent: #ff8585; background: linear-gradient(145deg, #8e1624 0%, #450a12 58%, #1e0307 100%); }
+        .card.cobra { --accent: #6ecaff; background: linear-gradient(145deg, #124c99 0%, #09244d 58%, #041024 100%); }
+        .card.leopard { --accent: #ffe373; background: linear-gradient(145deg, #8a6410 0%, #422f06 58%, #1b1202 100%); }
+        .card.crocodile { --accent: #42f9ae; background: linear-gradient(145deg, #117350 0%, #073827 58%, #031911 100%); }
 
-        .card.tiger {
-            --accent: #ff7b7b;
-            --card-tint: rgba(152, 24, 38, .28);
-            background: linear-gradient(145deg, #8e1624 0%, #450a12 58%, #1e0307 100%);
-            border-color: rgba(255, 164, 156, .58);
-        }
+        .card-chip { width: 42px; height: 30px; border-radius: 6px; border: 1px solid rgba(255, 220, 170, .45); background: linear-gradient(135deg, rgba(255, 215, 150, .28), rgba(255, 215, 150, .06)); }
+        .id-badge { min-width: 74px; height: 44px; padding: 0 14px; border: 1px solid rgba(255, 225, 185, .42); border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .35); }
+        .stat-tile { height: 70px; padding: 11px 14px; border-radius: 15px; border: 1px solid rgba(255, 225, 185, .22); background: rgba(0, 0, 0, .28); display: flex; flex-direction: column; justify-content: space-between; }
 
-        .card.cobra {
-            --accent: #63c5ff;
-            --card-tint: rgba(17, 71, 143, .30);
-            background: linear-gradient(145deg, #124c99 0%, #09244d 58%, #041024 100%);
-            border-color: rgba(145, 208, 255, .58);
-        }
+        .panel { border-radius: 22px; border: 1px solid var(--panel-border); background: var(--panel-bg); backdrop-filter: blur(12px); }
 
-        .card.leopard {
-            --accent: #ffe066;
-            --card-tint: rgba(135, 98, 14, .30);
-            background: linear-gradient(145deg, #8a6410 0%, #422f06 58%, #1b1202 100%);
-            border-color: rgba(255, 226, 130, .62);
-        }
+        .challenge-card { border-radius: 18px; border: 1px solid var(--panel-border); background: var(--surface); overflow: hidden; }
+        .challenge-card.is-passed { border-color: var(--pass-border); }
+        .challenge-card.is-failed { border-color: var(--fail-border); }
 
-        .card.crocodile {
-            --accent: #3bf7a8;
-            --card-tint: rgba(16, 110, 77, .30);
-            background: linear-gradient(145deg, #117350 0%, #073827 58%, #031911 100%);
-            border-color: rgba(130, 242, 192, .58);
-        }
+        .challenge-head { padding: 14px 16px; background: var(--head-bg); border-bottom: 1px solid var(--row-border); display: flex; flex-direction: column; gap: 10px; }
 
-        .card-chip {
-            width: 42px;
-            height: 30px;
-            border-radius: 6px;
-            border: 1px solid rgba(255, 220, 170, .45);
-            background: linear-gradient(135deg, rgba(255, 215, 150, .28), rgba(255, 215, 150, .06));
-        }
+        .meta-strip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+        .status-pill { height: 30px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-family: "DM Mono", monospace; font-size: 11px; font-weight: 700; letter-spacing: .08em; background: var(--wait-bg); border: 1px solid var(--wait-border); color: var(--wait-text); }
+        .status-pill.is-pass { background: var(--pass-bg); border-color: var(--pass-border); color: var(--pass-text); }
+        .status-pill.is-fail { background: var(--fail-bg); border-color: var(--fail-border); color: var(--fail-text); }
 
-        .id-badge {
-            min-width: 74px;
-            height: 44px;
-            padding: 0 14px;
-            border: 1px solid rgba(255, 225, 185, .42);
-            border-radius: 13px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, .35);
-        }
+        .time-box { height: 30px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-family: "DM Mono", monospace; font-size: 12px; font-weight: 600; background: var(--row-bg); border: 1px solid var(--row-border); color: var(--text); }
+        .pts-tag { font-family: "Orbitron", sans-serif; font-size: 12px; font-weight: 800; letter-spacing: .06em; color: var(--text-muted); }
+        .pts-tag.is-pass { color: var(--pass-text); }
+        .pts-tag.is-fail { color: var(--fail-text); }
 
-        .stat-tile {
-            height: 70px;
-            padding: 11px 14px;
-            border-radius: 15px;
-            border: 1px solid rgba(255, 225, 185, .22);
-            background: rgba(0, 0, 0, .28);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
+        .obs-row { min-height: 42px; padding: 8px 14px; border-radius: 12px; background: var(--row-bg); border: 1px solid var(--row-border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-        .panel {
-            border-radius: 22px;
-            border: 1px solid rgba(255, 190, 118, .28);
-            background: rgba(24, 10, 6, .84);
-            backdrop-filter: blur(12px);
-        }
+        .btn-gold { background: linear-gradient(110deg, #f2a65e, #ffe4c2 52%, #d97838); color: #1b0803; font-family: "Orbitron", sans-serif; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; border-radius: 12px; cursor: pointer; }
+        .btn-ghost { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--panel-border); background: var(--chip-bg); color: var(--text); font-family: "DM Mono", monospace; font-size: 11px; cursor: pointer; }
 
-        .challenge-card {
-            border-radius: 18px;
-            border: 1px solid rgba(255, 190, 118, .20);
-            background: rgba(15, 6, 3, .78);
-            overflow: hidden;
-        }
+        #rfidInput { position: fixed; opacity: 0; pointer-events: none; left: -9999px; top: -9999px; }
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 460px); padding: 11px 18px; border-radius: 12px; background: rgba(65, 16, 10, .96); border: 1px solid rgba(255, 140, 110, .48); color: #ffe8e0; font-size: 12px; text-align: center; opacity: 0; transition: opacity .22s ease; pointer-events: none; }
+        #toast.show { opacity: 1; }
 
-        .challenge-card.is-passed {
-            border-color: rgba(52, 211, 153, .45);
-        }
-
-        .challenge-card.is-failed {
-            border-color: rgba(248, 113, 113, .45);
-        }
-
-        .challenge-head {
-            padding: 14px 16px;
-            background: linear-gradient(90deg, rgba(255, 190, 118, .09), rgba(255, 255, 255, .02));
-            border-bottom: 1px solid rgba(255, 190, 118, .14);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .log-strip {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 8px;
-        }
-
-        .log-cell {
-            height: 34px;
-            padding: 0 10px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: "DM Mono", monospace;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .08em;
-            background: rgba(255, 255, 255, .06);
-            border: 1px solid rgba(255, 255, 255, .14);
-            color: #ffe8d0;
-        }
-
-        .log-cell.is-pass {
-            background: rgba(16, 185, 129, .24);
-            border-color: rgba(52, 211, 153, .65);
-            color: #a7f3d0;
-        }
-
-        .log-cell.is-fail {
-            background: rgba(239, 68, 68, .24);
-            border-color: rgba(248, 113, 113, .65);
-            color: #fecaca;
-        }
-
-        .obs-row {
-            min-height: 42px;
-            padding: 8px 14px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, .035);
-            border: 1px solid rgba(255, 255, 255, .08);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .btn-gold {
-            background: linear-gradient(110deg, #f2a65e, #ffe4c2 52%, #d97838);
-            color: #1b0803;
-            font-family: "Orbitron", sans-serif;
-            font-weight: 800;
-            letter-spacing: .14em;
-            text-transform: uppercase;
-            border-radius: 12px;
-            cursor: pointer;
-        }
-
-        #rfidInput {
-            position: fixed;
-            opacity: 0;
-            pointer-events: none;
-            left: -9999px;
-            top: -9999px;
-        }
-
-        #toast {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 50;
-            max-width: min(92vw, 460px);
-            padding: 11px 18px;
-            border-radius: 12px;
-            background: rgba(65, 16, 10, .96);
-            border: 1px solid rgba(255, 140, 110, .48);
-            color: #ffe8e0;
-            font-size: 12px;
-            text-align: center;
-            opacity: 0;
-            transition: opacity .22s ease;
-            pointer-events: none;
-        }
-
-        #toast.show {
-            opacity: 1;
-        }
-
-        @keyframes orbit {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes orbitReverse {
-            to {
-                transform: rotate(-360deg);
-            }
-        }
-
-        @keyframes scan {
-            0% {
-                top: 28%;
-                opacity: 0;
-            }
-
-            20%,
-            80% {
-                opacity: 1;
-            }
-
-            100% {
-                top: 72%;
-                opacity: 0;
-            }
-        }
-
-        @keyframes cardIn {
-            from {
-                opacity: 0;
-                transform: translateY(18px) scale(.97);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
+        @keyframes orbit { to { transform: rotate(360deg); } }
+        @keyframes orbitReverse { to { transform: rotate(-360deg); } }
+        @keyframes scan { 0% { top: 28%; opacity: 0; } 20%, 80% { opacity: 1; } 100% { top: 72%; opacity: 0; } }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
     </style>
 </head>
 
@@ -446,23 +227,26 @@
     <!-- SCREEN 1: SCAN / INPUT -->
     <section id="lookupScreen" class="screen justify-center">
         <div class="w-full max-w-md flex flex-col items-center text-center">
-            <div class="eyebrow">Spirit of The Warrior</div>
-            <h1 class="display text-3xl sm:text-4xl font-black glow mt-1.5">WARRIOR PORTAL</h1>
-            <p class="text-xs sm:text-sm text-[#ffe3c2]/70 mt-2">
+            <div class="w-full flex items-center justify-between mb-3">
+                <div class="eyebrow">Spirit of The Warrior</div>
+                <button type="button" class="btn-ghost theme-toggle">DARK / LIGHT</button>
+            </div>
+
+            <h1 class="display text-3xl sm:text-4xl font-black glow mt-1">WARRIOR PORTAL</h1>
+            <p class="text-xs sm:text-sm mt-2" style="color: var(--text-muted);">
                 Tap wristband, or pick team &amp; enter ID.
             </p>
 
             <div class="portal my-6">
                 <div class="portal-core"></div>
                 <div class="relative z-10 flex flex-col items-center">
-                    <svg class="w-12 h-12 text-[#fff1df]" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="1.5" stroke-linecap="round">
+                    <svg class="w-12 h-12" style="color: var(--gold);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
                         <path d="M5 8a10 10 0 0 1 14 0" />
                         <path d="M8 11.5a6 6 0 0 1 8 0" />
                         <path d="M10.5 14.5a2.5 2.5 0 0 1 3 0" />
                         <circle cx="12" cy="18" r="1" fill="currentColor" />
                     </svg>
-                    <div id="scanStatus" class="eyebrow mt-3 text-[#ffbe76]">READY</div>
+                    <div id="scanStatus" class="eyebrow mt-3">READY</div>
                 </div>
                 <div class="scanline"></div>
             </div>
@@ -476,10 +260,9 @@
                 </div>
                 <div class="flex flex-row gap-2.5">
                     <input id="queryInput" type="text" autocomplete="off" placeholder="ID (e.g. A-16) or RFID"
-                        class="flex-1 min-w-0 rounded-xl border border-[#ffbe76]/30 px-4 py-3 text-sm mono bg-[#1a0905] text-[#fff3e4] placeholder:text-[#ffe3c2]/45 focus:outline-none focus:border-[#ffbe76]">
-                    <button id="lookupBtn" type="submit" class="btn-gold px-6 py-3 text-xs shrink-0">
-                        ENTER
-                    </button>
+                        class="flex-1 min-w-0 rounded-xl border px-4 py-3 text-sm mono focus:outline-none"
+                        style="background: var(--input-bg); border-color: var(--panel-border); color: var(--text);">
+                    <button id="lookupBtn" type="submit" class="btn-gold px-6 py-3 text-xs shrink-0">ENTER</button>
                 </div>
             </form>
         </div>
@@ -489,11 +272,11 @@
     <section id="statsScreen" class="screen">
         <div class="w-full max-w-xl flex flex-col gap-4 pb-8">
             <div class="flex items-center justify-between gap-2">
-                <button id="backBtn" type="button"
-                    class="px-3.5 py-2 rounded-xl border border-[#ffbe76]/35 bg-black/40 text-xs mono text-[#ffe3c2] hover:border-[#ffbe76]">
-                    ← SCAN / CHANGE TEAM
-                </button>
-                <span id="activeQueryMeta" class="text-[11px] mono text-[#ffbe76]/80 uppercase"></span>
+                <button id="backBtn" type="button" class="btn-ghost">← SCAN / CHANGE TEAM</button>
+                <div class="flex items-center gap-2">
+                    <span id="activeQueryMeta" class="text-[11px] mono uppercase" style="color: var(--eyebrow);"></span>
+                    <button type="button" class="btn-ghost theme-toggle">DARK / LIGHT</button>
+                </div>
             </div>
 
             <div class="card-stage">
@@ -501,35 +284,25 @@
                     <div class="relative z-10 flex items-center justify-between gap-4">
                         <div class="card-chip"></div>
                         <div class="id-badge">
-                            <span id="playerIdText"
-                                class="display text-lg font-extrabold text-[var(--accent)]">000</span>
+                            <span id="playerIdText" class="display text-lg font-extrabold text-[var(--accent)]">000</span>
                         </div>
                     </div>
 
                     <div class="relative z-10 mt-6">
                         <div class="text-[9.5px] mono tracking-[.3em] text-white/60 uppercase">NITI</div>
-                        <h2 id="playerName"
-                            class="display text-3xl sm:text-4xl font-black text-white mt-1 break-words leading-tight">
-                            WARRIOR
-                        </h2>
-                        <div
-                            class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/35 border border-white/20">
+                        <h2 id="playerName" class="display text-3xl sm:text-4xl font-black text-white mt-1 break-words leading-tight">WARRIOR</h2>
+                        <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/35 border border-white/20">
                             <span class="w-2 h-2 rounded-full bg-[var(--accent)]"></span>
-                            <span id="teamName"
-                                class="display text-xs font-extrabold tracking-[.16em] text-[var(--accent)]">
-                                SYNCING
-                            </span>
+                            <span id="teamName" class="display text-xs font-extrabold tracking-[.16em] text-[var(--accent)]">SYNCING</span>
                         </div>
                     </div>
 
-                    <div class="relative z-10 h-px bg-gradient-to-r from-white/40 via-white/15 to-transparent my-6">
-                    </div>
+                    <div class="relative z-10 h-px bg-gradient-to-r from-white/40 via-white/15 to-transparent my-6"></div>
 
                     <div class="relative z-10 grid grid-cols-3 gap-2.5">
                         <div class="stat-tile">
                             <span class="text-[9px] mono tracking-[.2em] text-white/60">CLEARED</span>
-                            <span id="clearedSummary"
-                                class="display text-xl font-extrabold text-white tabular-nums">0/3</span>
+                            <span id="clearedSummary" class="display text-xl font-extrabold text-white tabular-nums">0/3</span>
                         </div>
                         <div class="stat-tile">
                             <span class="text-[9px] mono tracking-[.2em] text-white/60">TIME</span>
@@ -537,8 +310,7 @@
                         </div>
                         <div class="stat-tile text-right">
                             <span class="text-[9px] mono tracking-[.2em] text-white/75">POINTS</span>
-                            <span id="totalPointsText"
-                                class="display text-xl font-black text-white tabular-nums">0</span>
+                            <span id="totalPointsText" class="display text-xl font-black text-white tabular-nums">0</span>
                         </div>
                     </div>
                 </article>
@@ -555,9 +327,9 @@
         const $ = id => document.getElementById(id);
 
         const CHALLENGE_BLUEPRINT = [
-            { code: 'CP1', label: 'CHALLENGE-1', theme: 'POWER ZONE', defaultPoints: 50, obstacles: ['1. Zig zag jump', '2. Monkey bar', '3. Slide barrel'] },
-            { code: 'CP2', label: 'CHALLENGE-2', theme: 'RESPECT ZONE', defaultPoints: 50, obstacles: ['4. Balancing speed (jalan 2 besi)', '5. Cylinder relay (pindah lompat ke bantal-bantal)', '6. Roller Rush (berguling)', '7. Army crawl (merayap di air)'] },
-            { code: 'CP3', label: 'CHALLENGE-3', theme: 'TRUST ZONE', defaultPoints: 50, obstacles: ['8. Net Climbing', '9. Wall Climbing', '10. Triangle Net Walk (jalan segitiga)', '11. Silent signal (paralon)'] }
+            { code: 'CP1', zoneTag: 'Z1', label: 'CHALLENGE-1', theme: 'POWER ZONE', defaultPoints: 50, obstacles: ['1. Zig zag jump', '2. Monkey bar', '3. Slide barrel'] },
+            { code: 'CP2', zoneTag: 'Z2', label: 'CHALLENGE-2', theme: 'RESPECT ZONE', defaultPoints: 50, obstacles: ['4. Balancing speed (jalan 2 besi)', '5. Cylinder relay (pindah lompat ke bantal-bantal)', '6. Roller Rush (berguling)', '7. Army crawl (merayap di air)'] },
+            { code: 'CP3', zoneTag: 'Z3', label: 'CHALLENGE-3', theme: 'TRUST ZONE', defaultPoints: 50, obstacles: ['8. Net Climbing', '9. Wall Climbing', '10. Triangle Net Walk (jalan segitiga)', '11. Silent signal (paralon)'] }
         ];
 
         const TEAM_ALIASES = {
@@ -567,20 +339,32 @@
             crocodile: 'crocodile', buaya: 'crocodile', hijau: 'crocodile', green: 'crocodile'
         };
 
-        const SVG_CHECK = `<svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>`;
-        const SVG_FAIL = `<svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
-        const SVG_WAIT = `<svg class="w-4 h-4 text-white/30 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/></svg>`;
+        const CARD_TO_TEAM = { tiger: 'macan', cobra: 'ular', leopard: 'harimau', crocodile: 'buaya' };
+
+        const SVG_CHECK = `<svg class="w-4 h-4 shrink-0" style="color: var(--pass-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>`;
+        const SVG_FAIL = `<svg class="w-4 h-4 shrink-0" style="color: var(--fail-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>`;
+        const SVG_WAIT = `<svg class="w-4 h-4 shrink-0" style="color: var(--text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/></svg>`;
 
         let selectedTeam = 'macan';
         let scanTimer = null;
         let scanBusy = false;
 
+        function setTheme(theme) {
+            const next = theme === 'light' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('portal_theme', next); } catch (_) {}
+            document.querySelectorAll('.theme-toggle').forEach(btn => {
+                btn.textContent = next === 'dark' ? 'LIGHT MODE' : 'DARK MODE';
+            });
+        }
+
         function getQueryLookup() {
             const params = new URLSearchParams(location.search);
-            const playerId = String(params.get('id') || params.get('player_id') || '').trim();
-            const rfidId = String(params.get('rfid') || params.get('rfid_id') || '').replace(/[\s\u0000-\u001F]+/g, '').trim();
-            const team = String(params.get('team') || '').trim().toLowerCase();
-            return { playerId, rfidId, team };
+            return {
+                playerId: String(params.get('id') || params.get('player_id') || '').trim(),
+                rfidId: String(params.get('rfid') || params.get('rfid_id') || '').replace(/[\s\u0000-\u001F]+/g, '').trim(),
+                team: String(params.get('team') || '').trim().toLowerCase()
+            };
         }
 
         function normalizeTeam(raw) {
@@ -652,10 +436,11 @@
             });
         }
 
-        function renderPlayerStats(rawData, requestedTeam = '') {
+        function renderPlayerStats(rawData) {
             const player = rawData.player || rawData;
-            const serverTeam = String(player.team || rawData.team || '').trim();
-            const teamKey = normalizeTeam(serverTeam || requestedTeam || selectedTeam);
+            const rawTeam = String(player.team || rawData.team || '').trim().toLowerCase();
+            const teamKey = normalizeTeam(rawTeam);
+            const canonicalTeam = (CARD_TO_TEAM[rawTeam] || rawTeam || teamKey).toUpperCase();
             const playerId = String(player.playerId ?? player.player_id ?? '').trim();
 
             const challenges = buildChallengesFromPayload(rawData);
@@ -667,34 +452,37 @@
 
             $('playerCard').className = 'card ' + teamKey;
             $('playerName').textContent = 'WARRIOR';
-            $('teamName').textContent = (serverTeam || teamKey).toUpperCase();
+            $('teamName').textContent = canonicalTeam;
             $('playerIdText').textContent = playerId || '000';
-            $('activeQueryMeta').textContent = `${(requestedTeam || selectedTeam).toUpperCase()} · ${playerId || '-'}`;
+            $('activeQueryMeta').textContent = `${canonicalTeam} · ${playerId || '-'}`;
             $('clearedSummary').textContent = `${clearedCount}/${challenges.length}`;
             $('totalTimeText').textContent = hasAnyDuration ? formatDuration(totalDuration) : '--:--';
             $('totalPointsText').textContent = totalPoints.toLocaleString('en-US');
 
             $('challengeList').innerHTML = challenges.map(ch => {
                 const cardClass = ch.isPassed ? 'is-passed' : ch.isFailed ? 'is-failed' : '';
-                const statusCellClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
+                const statusClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
+                const ptsClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
                 const ptsLabel = ch.isPassed ? `+${ch.points} PTS` : ch.isFailed ? `${ch.points} PTS` : '0 PTS';
-                const ptsCellClass = ch.isPassed ? 'is-pass' : ch.isFailed ? 'is-fail' : '';
 
                 const obsHtml = ch.obstacles.map(obs => {
                     const icon = ch.isPassed ? SVG_CHECK : ch.isFailed ? SVG_FAIL : SVG_WAIT;
-                    return `<div class="obs-row"><span class="text-sm text-[#ffe8d0]">${obs}</span>${icon}</div>`;
+                    return `<div class="obs-row"><span class="text-sm" style="color: var(--text);">${obs}</span>${icon}</div>`;
                 }).join('');
 
                 return `
                     <article class="challenge-card ${cardClass}">
                         <div class="challenge-head">
-                            <div class="display text-sm sm:text-base font-extrabold">
-                                ${ch.label} <span class="text-[#ffbe76]">· ${ch.theme}</span>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="display text-sm sm:text-base font-extrabold">
+                                    ${ch.label} <span style="color: var(--gold);">· ${ch.theme}</span>
+                                </div>
+                                <span class="text-[10px] mono px-2 py-0.5 rounded-md border" style="border-color: var(--panel-border); color: var(--eyebrow);">${ch.zoneTag}</span>
                             </div>
-                            <div class="log-strip">
-                                <div class="log-cell ${statusCellClass}">${ch.statusLabel}</div>
-                                <div class="log-cell tabular-nums">${formatDuration(ch.durationSec)}</div>
-                                <div class="log-cell ${ptsCellClass} tabular-nums">${ptsLabel}</div>
+                            <div class="meta-strip">
+                                <span class="status-pill ${statusClass}">${ch.statusLabel}</span>
+                                <span class="time-box tabular-nums">${formatDuration(ch.durationSec)}</span>
+                                <span class="pts-tag ${ptsClass} tabular-nums text-right">${ptsLabel}</span>
                             </div>
                         </div>
                         <div class="p-3 flex flex-col gap-2">${obsHtml}</div>
@@ -716,8 +504,11 @@
             $('scanStatus').textContent = 'VERIFYING';
 
             try {
-                const data = await api('getPlayerLogs', { playerId: cleanPid, rfidId: cleanRfid, team: cleanTeam });
-                renderPlayerStats(data || {}, cleanTeam);
+                const payload = cleanRfid
+                    ? { rfidId: cleanRfid }
+                    : { playerId: cleanPid, team: cleanTeam, strictTeam: true };
+                const data = await api('getPlayerLogs', payload);
+                renderPlayerStats(data || {});
             } catch (err) {
                 $('scanStatus').textContent = 'NOT FOUND';
                 toast(err.message || 'Warrior not found.');
@@ -731,6 +522,13 @@
                 focusReader();
             }
         }
+
+        document.querySelectorAll('.theme-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+                setTheme(cur === 'dark' ? 'light' : 'dark');
+            });
+        });
 
         document.querySelectorAll('.team-pill').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -796,31 +594,38 @@
             canvas.style.width = innerWidth + 'px';
             canvas.style.height = innerHeight + 'px';
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            embers = Array.from({ length: 48 }, () => ({
+            embers = Array.from({ length: 40 }, () => ({
                 x: Math.random() * innerWidth,
                 y: Math.random() * innerHeight,
-                vy: -(Math.random() * .35 + .1),
-                r: Math.random() * 1.6 + .5,
-                a: Math.random() * .45 + .12
+                vy: -(Math.random() * .3 + .08),
+                r: Math.random() * 1.5 + .5,
+                a: Math.random() * .35 + .1
             }));
         }
         function tickEmbers() {
             ctx.clearRect(0, 0, innerWidth, innerHeight);
+            const color = getComputedStyle(document.documentElement).getPropertyValue('--particle').trim();
             for (const p of embers) {
                 p.y += p.vy;
                 if (p.y < -8) { p.y = innerHeight + 8; p.x = Math.random() * innerWidth; }
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fillStyle = `rgba(255, 190, 118, ${p.a})`;
+                ctx.fillStyle = color;
+                ctx.globalAlpha = p.a;
                 ctx.fill();
             }
+            ctx.globalAlpha = 1;
             requestAnimationFrame(tickEmbers);
         }
 
         window.addEventListener('resize', resizeCanvas);
         window.addEventListener('load', () => {
+            let savedTheme = 'dark';
+            try { savedTheme = localStorage.getItem('portal_theme') || 'dark'; } catch (_) {}
+            setTheme(savedTheme);
             resizeCanvas();
             tickEmbers();
+
             const lookup = getQueryLookup();
             if (lookup.team && TEAM_ALIASES[lookup.team]) {
                 selectedTeam = lookup.team;
