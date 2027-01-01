@@ -29,7 +29,12 @@
             --radius: 20px;
         }
 
-        *, *::before, *::after { box-sizing: border-box; }
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             min-height: 100vh;
@@ -42,11 +47,25 @@
             padding: 16px;
         }
 
-        .mono { font-family: "DM Mono", monospace; font-variant-numeric: tabular-nums; }
-        .display { font-family: "Orbitron", sans-serif; }
-        .hidden { display: none !important; }
+        .mono {
+            font-family: "DM Mono", monospace;
+            font-variant-numeric: tabular-nums;
+        }
 
-        .shell { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+        .display {
+            font-family: "Orbitron", sans-serif;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .shell {
+            max-width: 1040px;
+            margin: 0 auto;
+            display: grid;
+            gap: 16px;
+        }
 
         /* Topbar */
         .topbar {
@@ -62,12 +81,36 @@
             justify-content: space-between;
             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
         }
-        .brand-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-        .brand-title { margin: 2px 0 0; font-size: 18px; font-weight: 900; letter-spacing: 0.02em; }
-        .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+        .brand-eyebrow {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .brand-title {
+            margin: 2px 0 0;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+        }
+
+        .nav-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
 
         /* KPI Strip */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+
         .kpi {
             background: var(--surface);
             border: 1px solid var(--line);
@@ -79,9 +122,27 @@
             gap: 12px;
             box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
         }
-        .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-        .kpi-val { font-size: 20px; font-weight: 800; margin-top: 2px; }
-        .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .kpi-val {
+            font-size: 20px;
+            font-weight: 800;
+            margin-top: 2px;
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
         .pill {
             font-family: "DM Mono", monospace;
             font-size: 10px;
@@ -92,9 +153,21 @@
             color: #334155;
             white-space: nowrap;
         }
-        .pill.ok { background: var(--ok-bg); color: var(--ok); }
-        .pill.warn { background: var(--warn-bg); color: var(--warn); }
-        .pill.danger { background: var(--danger-bg); color: var(--danger); }
+
+        .pill.ok {
+            background: var(--ok-bg);
+            color: var(--ok);
+        }
+
+        .pill.warn {
+            background: var(--warn-bg);
+            color: var(--warn);
+        }
+
+        .pill.danger {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
 
         /* Tabs */
         .tabs {
@@ -106,6 +179,7 @@
             border-radius: 16px;
             border: 1px solid var(--line);
         }
+
         .tab-btn {
             flex: 1 1 180px;
             border: none;
@@ -123,9 +197,22 @@
             justify-content: center;
             gap: 8px;
         }
-        .tab-btn:hover { background: #f8fafc; color: var(--ink); }
-        .tab-btn.is-active { background: var(--ink); color: #ffffff; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18); }
-        .tab-btn.is-danger.is-active { background: var(--danger); box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25); }
+
+        .tab-btn:hover {
+            background: #f8fafc;
+            color: var(--ink);
+        }
+
+        .tab-btn.is-active {
+            background: var(--ink);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+        }
+
+        .tab-btn.is-danger.is-active {
+            background: var(--danger);
+            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25);
+        }
 
         /* Cards */
         .card {
@@ -137,10 +224,33 @@
             display: grid;
             gap: 16px;
         }
-        .card.danger-zone { border: 1.5px solid #fecaca; background: linear-gradient(180deg, #fffdfd 0%, #ffffff 100%); }
-        .card-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
-        .card-title { margin: 2px 0 0; font-size: 17px; font-weight: 800; }
-        .card-desc { margin: 0; font-size: 13px; color: #475569; line-height: 1.55; max-width: 72ch; }
+
+        .card.danger-zone {
+            border: 1.5px solid #fecaca;
+            background: linear-gradient(180deg, #fffdfd 0%, #ffffff 100%);
+        }
+
+        .card-head {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .card-title {
+            margin: 2px 0 0;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .card-desc {
+            margin: 0;
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.55;
+            max-width: 72ch;
+        }
 
         /* Stepper & Presets */
         .roster-control-row {
@@ -148,7 +258,9 @@
             flex-wrap: wrap;
             gap: 14px;
             align-items: center;
+            justify-content: space-between;
         }
+
         .stepper {
             display: inline-flex;
             align-items: center;
@@ -157,6 +269,7 @@
             background: var(--surface-2);
             overflow: hidden;
         }
+
         .stepper button {
             width: 44px;
             height: 44px;
@@ -167,7 +280,11 @@
             color: var(--ink);
             cursor: pointer;
         }
-        .stepper button:hover { background: #e2e8f0; }
+
+        .stepper button:hover {
+            background: #e2e8f0;
+        }
+
         .stepper input {
             width: 76px;
             height: 44px;
@@ -182,10 +299,16 @@
             color: var(--ink);
             outline: none;
         }
-        .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
         .preset-btn {
             border: 1px solid #cbd5e1;
-            background: #ffffff;
+            background: #ebebeb;
             color: #334155;
             border-radius: 10px;
             padding: 8px 12px;
@@ -194,10 +317,19 @@
             font-weight: 700;
             cursor: pointer;
         }
-        .preset-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+        .preset-btn:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+        }
 
         /* Config Grid */
-        .cfg-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+        .cfg-groups {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 14px;
+        }
+
         .cfg-group {
             background: var(--surface-2);
             border: 1px solid var(--line);
@@ -206,10 +338,35 @@
             display: grid;
             gap: 10px;
         }
-        .cfg-group-title { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-        .field { display: grid; gap: 4px; }
-        .field label { font-family: "DM Mono", monospace; font-size: 11px; font-weight: 700; color: #334155; display: flex; justify-content: space-between; gap: 8px; }
-        .field small { font-size: 11px; color: var(--muted); }
+
+        .cfg-group-title {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--warn);
+        }
+
+        .field {
+            display: grid;
+            gap: 4px;
+        }
+
+        .field label {
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: #334155;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .field small {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
         .field input {
             width: 100%;
             border: 1.5px solid #cbd5e1;
@@ -223,11 +380,22 @@
             outline: none;
             transition: border-color 0.15s ease;
         }
-        .field input:focus { border-color: var(--ink); }
-        .field input.is-dirty { border-color: var(--warn); background: var(--warn-bg); }
+
+        .field input:focus {
+            border-color: var(--ink);
+        }
+
+        .field input.is-dirty {
+            border-color: var(--warn);
+            background: var(--warn-bg);
+        }
 
         /* Checkbox Cards */
-        .check-grid { display: grid; gap: 10px; }
+        .check-grid {
+            display: grid;
+            gap: 10px;
+        }
+
         .check-card {
             display: flex;
             align-items: flex-start;
@@ -240,8 +408,19 @@
             font-size: 13px;
             color: #334155;
         }
-        .check-card strong { color: var(--ink); display: block; margin-bottom: 2px; }
-        .check-card input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--danger); }
+
+        .check-card strong {
+            color: var(--ink);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .check-card input {
+            margin-top: 3px;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--danger);
+        }
 
         /* Buttons */
         .btn {
@@ -255,10 +434,26 @@
             cursor: pointer;
             transition: transform 0.08s ease, opacity 0.15s ease;
         }
-        .btn:active { transform: scale(0.98); }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        .btn-primary { background: var(--ink); color: #ffffff; }
-        .btn-danger { background: var(--danger); color: #ffffff; }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
         .btn-ghost {
             border: 1px solid #cbd5e1;
             background: #ffffff;
@@ -273,7 +468,11 @@
             align-items: center;
             gap: 6px;
         }
-        .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+
+        .btn-ghost:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+        }
 
         /* Log Box */
         .log-box {
@@ -290,7 +489,13 @@
         }
 
         /* Auth Gate */
-        .auth-gate { min-height: calc(100vh - 32px); display: flex; align-items: center; justify-content: center; }
+        .auth-gate {
+            min-height: calc(100vh - 32px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
         .auth-card {
             width: 100%;
             max-width: 400px;
@@ -302,15 +507,30 @@
             display: grid;
             gap: 14px;
         }
-        .auth-err { font-size: 12px; font-weight: 700; color: var(--danger); }
+
+        .auth-err {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--danger);
+        }
 
         /* Modal & Toast */
         .modal-backdrop {
-            position: fixed; inset: 0; z-index: 60; display: none;
-            align-items: center; justify-content: center; padding: 16px;
-            background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(5px);
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(5px);
         }
-        .modal-backdrop.is-open { display: flex; }
+
+        .modal-backdrop.is-open {
+            display: flex;
+        }
+
         .modal-box {
             width: 100%;
             max-width: 440px;
@@ -321,18 +541,41 @@
             display: grid;
             gap: 14px;
         }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
 
         .toast {
-            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 70;
-            display: none; padding: 10px 16px; border-radius: 12px;
-            background: #0f172a; color: #ffffff;
-            font-family: "DM Mono", monospace; font-size: 12px; font-weight: 700;
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 70;
+            display: none;
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: #0f172a;
+            color: #ffffff;
+            font-family: "DM Mono", monospace;
+            font-size: 12px;
+            font-weight: 700;
             box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25);
         }
-        .toast.is-show { display: block; }
-        .toast.is-error { background: var(--danger); }
-        .toast.is-ok { background: var(--ok); }
+
+        .toast.is-show {
+            display: block;
+        }
+
+        .toast.is-error {
+            background: var(--danger);
+        }
+
+        .toast.is-ok {
+            background: var(--ok);
+        }
     </style>
 </head>
 
@@ -347,7 +590,8 @@
             <p class="card-desc">Masukkan kode akses operator yang sama dengan halaman Start &amp; Control.</p>
             <div class="field">
                 <label for="accessKeyInput">ACCESS KEY</label>
-                <input id="accessKeyInput" type="password" inputmode="numeric" maxlength="16" placeholder="••••" required>
+                <input id="accessKeyInput" type="password" inputmode="numeric" maxlength="16" placeholder="••••"
+                    required>
             </div>
             <div id="authError" class="auth-err hidden">Kode admin tidak valid.</div>
             <button type="submit" class="btn btn-primary" style="width:100%;">Unlock Admin</button>
@@ -399,12 +643,13 @@
 
         <!-- Navigation Tabs -->
         <nav class="tabs" role="tablist">
-            <button type="button" class="tab-btn is-active" data-tab="roster" role="tab">👥 Live Roster</button>
             <button type="button" class="tab-btn" data-tab="config" role="tab">
                 ⚙️ Scoring &amp; Timeout
                 <span id="dirtyBadge" class="pill warn hidden">UNSAVED</span>
             </button>
-            <button type="button" class="tab-btn is-danger" data-tab="rebuild" role="tab">🧨 Rebuild &amp; Reset</button>
+            <button type="button" class="tab-btn is-danger" data-tab="rebuild" role="tab">🧨 Rebuild &amp;
+                Reset</button>
+            <button type="button" class="tab-btn is-active" data-tab="roster" role="tab">👥 Live Roster</button>
         </nav>
 
         <!-- TAB 1: Live Roster (Non-Destructive) -->
@@ -417,8 +662,10 @@
                 <span class="pill ok">AMAN SAAT RUNNING</span>
             </div>
             <p class="card-desc">
-                Mengubah <code>PLAYERS_PER_SQUAD</code> tanpa menghapus data <code>CLEAR/TIMEOUT</code> yang sudah masuk.
-                Slot yang melebihi jumlah baru otomatis ditandai <code>EXCLUDED</code> (dan bisa diaktifkan kembali kapan saja).
+                Mengubah <code>PLAYERS_PER_SQUAD</code> tanpa menghapus data <code>CLEAR/TIMEOUT</code> yang sudah
+                masuk.
+                Slot yang melebihi jumlah baru otomatis ditandai <code>EXCLUDED</code> (dan bisa diaktifkan kembali
+                kapan saja).
             </p>
             <div class="roster-control-row">
                 <div class="stepper">
@@ -451,7 +698,8 @@
                 </div>
             </div>
             <p class="card-desc">
-                Semua perubahan akan ditulis ke sheet <code>Config</code> dan langsung memicu <code>recalculateAll()</code>
+                Semua perubahan akan ditulis ke sheet <code>Config</code> dan langsung memicu
+                <code>recalculateAll()</code>
                 untuk memperbarui skor, penalti, dan pemenang rata-rata waktu.
             </p>
 
@@ -528,7 +776,8 @@
                 <span class="pill danger">RESET TOTAL</span>
             </div>
             <p class="card-desc">
-                Mengosongkan seluruh baris <code>ZoneLogs</code> dan membuat ulang slot dari <code>1..N</code> per squad.
+                Mengosongkan seluruh baris <code>ZoneLogs</code> dan membuat ulang slot dari <code>1..N</code> per
+                squad.
                 Gunakan hanya untuk persiapan ronde baru atau reset total.
             </p>
 
@@ -551,7 +800,8 @@
                     <input id="stopRunningCheck" type="checkbox" checked>
                     <span>
                         <strong>Stop &amp; Reset GameRuns ke IDLE</strong>
-                        Otomatis menghentikan game yang masih <code>RUNNING</code> dan mengembalikan semua status ke <code>IDLE</code>.
+                        Otomatis menghentikan game yang masih <code>RUNNING</code> dan mengembalikan semua status ke
+                        <code>IDLE</code>.
                     </span>
                 </label>
                 <label class="check-card">
