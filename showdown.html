@@ -159,18 +159,11 @@
             border-left: 4px solid #dc2626;
         }
 
-        .bonus-pill {
+        .bonus-stars {
             display: inline-flex;
             align-items: center;
-            gap: 3px;
-            padding: 1px 6px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #f59e0b, #fbbf24);
-            color: #0f172a;
-            font-family: "Orbitron", sans-serif;
-            font-size: 8.5px;
-            font-weight: 900;
-            letter-spacing: 0.05em;
+            gap: 2px;
+            color: #f59e0b;
             flex-shrink: 0;
         }
 
@@ -244,14 +237,6 @@
             background: #fee2e2;
             color: #991b1b;
             border: 1px solid #fca5a5;
-        }
-
-        .pts-badge.has-bonus {
-            color: #b45309;
-            background: #fef3c7;
-            padding: 2px 6px;
-            border-radius: 6px;
-            border: 1px solid #fcd34d;
         }
 
         .alert-toast {
@@ -413,7 +398,7 @@
             harimau: 0
         };
 
-        const BONUS_STAR_SVG = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.67L12 17.46l-5.95 3.15 1.14-6.67-4.84-4.72 6.7-.97L12 2.2z"/></svg>`;
+        const BONUS_STAR_SVG = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.67L12 17.46l-5.95 3.15 1.14-6.67-4.84-4.72 6.7-.97L12 2.2z"/></svg>`;
 
         const q = new URLSearchParams(location.search);
         let selectedMode = (q.get('team') || 'AUTO').toLowerCase();
@@ -730,6 +715,7 @@
                 const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
                 let playerPts = 0;
                 let playerBonus = 0;
+                let bonusCount = 0;
                 let anyTimeout = false;
                 let allClear = true;
                 let rawLabel = '';
@@ -761,6 +747,7 @@
                         const hasBonus = bonusPts > 0;
                         playerPts += pts;
                         playerBonus += bonusPts;
+                        if (hasBonus) bonusCount++;
                         const timeLabel = elapsedVal > 0 ? fmtClock(elapsedVal) : 'DONE';
                         const bonusMark = hasBonus ? `<span class="opacity-90">${BONUS_STAR_SVG}</span>` : '';
                         const tip = hasBonus
@@ -781,12 +768,12 @@
                     return `<div class="zone-cell">--:--</div>`;
                 });
 
-                const hasPlayerBonus = playerBonus > 0;
+                const hasPlayerBonus = bonusCount > 0;
                 const rowCls = anyTimeout
                     ? 'is-timeout'
                     : (allClear ? `is-done ${hasPlayerBonus ? 'has-bonus' : ''}` : (runStatus === 'RUNNING' ? 'is-live' : ''));
-                const bonusBadge = hasPlayerBonus
-                    ? `<span class="bonus-pill" title="Termasuk bonus +${playerBonus} pts">${BONUS_STAR_SVG}BONUS</span>`
+                const bonusStars = hasPlayerBonus
+                    ? `<span class="bonus-stars" title="Bonus di ${bonusCount} zona (+${playerBonus} pts)">${BONUS_STAR_SVG.repeat(bonusCount)}</span>`
                     : '';
 
                 return `
@@ -794,12 +781,10 @@
                         <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
                         <span class="text-sm font-extrabold truncate flex items-center gap-1.5 min-w-0">
                             <span class="truncate">${slotLabel}</span>
-                            ${bonusBadge}
+                            ${bonusStars}
                         </span>
                         ${cells.join('')}
-                        <span class="mono text-xs font-extrabold text-right">
-                            <span class="pts-badge ${hasPlayerBonus ? 'has-bonus' : ''}" title="${hasPlayerBonus ? `Total ${playerPts} pts (Bonus +${playerBonus})` : `Total ${playerPts} pts`}">${playerPts}</span>
-                        </span>
+                        <span class="mono text-xs font-extrabold text-right" title="${hasPlayerBonus ? `Total ${playerPts} pts (Bonus +${playerBonus})` : `Total ${playerPts} pts`}">${playerPts}</span>
                     </div>
                 `;
             }).join('');
