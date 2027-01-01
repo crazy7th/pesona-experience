@@ -415,6 +415,49 @@
             return `${meta.name} ${squad}-${base + Number(slotNum)}`;
         }
 
+        function getConfiguredPlayerCount(squad) {
+            const cfg = (snapshot && snapshot.config) || {};
+            const squadKey = String(squad || 'A').toUpperCase();
+            const candidates = [
+                cfg[`PLAYERS_${squadKey}`],
+                cfg[`SQUAD_${squadKey}_COUNT`],
+                cfg.PLAYERS_PER_SQUAD,
+                cfg.SQUAD_SIZE,
+                cfg.MAX_PLAYERS_PER_SQUAD,
+                cfg.PLAYER_COUNT
+            ];
+            for (let i = 0; i < candidates.length; i++) {
+                const n = Number(candidates[i]);
+                if (Number.isFinite(n) && n > 0) return Math.floor(n);
+            }
+            return null;
+        }
+
+        function extractSlotNumber(slotKey) {
+            const m = String(slotKey || '').trim().toUpperCase().match(/_?P0*(\d+)$/);
+            return m ? Number(m[1]) : null;
+        }
+
+        function getSquadPlayerCount(teamKey, squad) {
+            const configured = getConfiguredPlayerCount(squad);
+            if (configured) return configured;
+
+            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
+                r => String(r.team || '').toLowerCase() === teamKey &&
+                    String(r.squad || '').toUpperCase() === squad
+            );
+            let maxSlot = 0;
+            logs.forEach(r => {
+                const n = extractSlotNumber(r.slot_key);
+                if (n && n > maxSlot) maxSlot = n;
+            });
+
+            if (maxSlot > 0) {
+                return squad === 'B' && maxSlot > 10 ? maxSlot - 10 : maxSlot;
+            }
+            return 10;
+        }
+
         function getTeamOrder() {
             return STATIC_TEAM_ORDER.slice();
         }
@@ -479,10 +522,15 @@
                     String(r.squad || '').toUpperCase() === squad &&
                     String(r.zone || '').toUpperCase() === zone
             );
-            const offset = squad === 'A' ? 0 : 10;
-            for (let idx = 0; idx < 10; idx++) {
-                const slotSuffix = `_P${String(offset + idx + 1).padStart(2, '0')}`;
-                const rec = logs.find(r => String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix));
+            const count = getSquadPlayerCount(teamKey, squad);
+            const offset = squad === 'A' ? 0 : count;
+            for (let idx = 0; idx < count; idx++) {
+                const slotNum = offset + idx + 1;
+                const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
+                const rec = logs.find(r => {
+                    const key = String(r.slot_key || '').trim().toUpperCase();
+                    return key.endsWith(slotSuffix) || extractSlotNumber(key) === slotNum;
+                });
                 const st = normalizeStatus(rec && rec.status);
                 if (st !== 'CLEAR' && st !== 'TIMEOUT') return true;
             }
@@ -550,12 +598,6 @@
                             return;
                         }
                         firedAlerts.add(alertKey);
-                        // const teamName = TEAM_META[teamKey].name;
-                        // const zoneLabel = ZONE_SHORT[zone] || zone;
-                        // const msg = teamKey === 'macan'
-                        //     ? `Macan ${squad}, 1 minute left to finish ${zoneLabel}, semangat`
-                        //     : `${teamName} ${squad}, 1 minute left to finish ${zoneLabel}, keep going!`;
-                        // speakAndToast(msg, teamKey === 'macan' ? 'id-ID' : 'en-US');
                         const voiceTeam = VOICE_TEAM_NAMES[teamKey] || TEAM_META[teamKey].name;
                         const zoneLabel = ZONE_SHORT[zone] || zone;
                         const msg = `${voiceTeam} ${squad}, 1 minute left to finish ${zoneLabel}, keep going!`;
@@ -612,8 +654,11 @@
             const penaltyPts = Number(summaryRow.penalty_pts || 0);
             const avgSec = Number(summaryRow.avg_time_sec || 0);
 
+            const playerCount = getSquadPlayerCount(activeTeam, viewSquad);
+            const offset = viewSquad === 'A' ? 0 : playerCount;
+
             const key = JSON.stringify({
-                activeTeam, viewSquad, runStatus,
+                activeTeam, viewSquad, runStatus, playerCount,
                 startTime: run && run.start_time ? run.start_time : '',
                 endTime: run && run.end_time ? run.end_time : '',
                 totalPts, penaltyPts, avgSec,
@@ -635,9 +680,7 @@
             document.getElementById('teamStats').textContent =
                 `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
 
-            const offset = viewSquad === 'A' ? 0 : 10;
-
-            const rowsHtml = Array.from({ length: 10 }, (_, idx) => {
+            const rowsHtml = Array.from({ length: playerCount }, (_, idx) => {
                 const slotNum = offset + idx + 1;
                 const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
                 let playerPts = 0;
@@ -646,10 +689,11 @@
                 let rawLabel = '';
 
                 const zoneRecords = ZONES.map(zone => {
-                    const rec = logs.find(
-                        r => String(r.zone || '').toUpperCase() === zone &&
-                            String(r.slot_key || '').trim().toUpperCase().endsWith(slotSuffix)
-                    );
+                    const rec = logs.find(r => {
+                        if (String(r.zone || '').toUpperCase() !== zone) return false;
+                        const keyVal = String(r.slot_key || '').trim().toUpperCase();
+                        return keyVal.endsWith(slotSuffix) || extractSlotNumber(keyVal) === slotNum;
+                    });
                     if (rec && rec.slot_label && !rawLabel) rawLabel = rec.slot_label;
                     const st = normalizeStatus(rec && rec.status);
                     return { zone, rec, st };
