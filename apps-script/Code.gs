@@ -1,25 +1,30 @@
 /*
-- NITI Warrior v2 - Google Apps Script Backend
+- NITI Warrior v2 - Google Apps Script Backend (Dynamic Roster Edition)
 - Supports:
 - - 4 teams: macan, buaya, ular, harimau
 - - 2 squads per team: A, B (+ CADANGAN swap)
 - - 3 zones: Z1_POWER, Z2_RESPECT, Z3_TRUST
-- - Pre-seeded 240 ZoneLogs slots (safe for manual GSheet force-fill)
-- - Anti double-tap per (run_id, zone, rfid_uid) with leading zeros preserved
-- - Cumulative zone timeout gates (15 / 30 / 45 min) & auto-stop at 45 min / full slots
+- - Dynamic ZoneLogs slots driven by Config.PLAYERS_PER_SQUAD
+- - Slot label format: [TEAM] [SQUAD]-[1..N] (e.g., MACAN A-1 .. MACAN A-15)
+- - Auto-lookup rfid_uid from Participants on seed & roster sync
+- - Direct RFID tap matching per (run_id, zone, rfid_uid) with EXCLUDED guard
+- - Non-destructive setActiveRosterSize(n) using EXCLUDED status
+- - Separate destructive rebuildZoneLogsFromConfig() with safety guard
+- - Cumulative zone timeout gates (15 / 30 / 45 min) & auto-stop at 45 min / full active slots
 - - Global-time bonus cutoffs (<5m Z1, <10m Z2, <15m Z3)
 - - Recalculable TeamPenalties (-100 per zone per squad once, termasuk PENDING saat STOPPED/FINISHED)
-- - AVG & fastestTeam dihitung hanya dari Z3_TRUST
+- - AVG & fastestTeam dihitung hanya dari Z3_TRUST pada slot aktif (!= EXCLUDED)
 - - Roulette turn order 1-4 (auto-assign 4th team)
-- - Force-finish RFID resolution: reuse existing slot RFID across zones/Participants, or FRC-... fallback
+- - Force-finish RFID resolution: explicit rfid_uid / slotKey, reuse across zones/Participants, or FRC-... fallback
  */
 
 const TEAMS = ['macan', 'buaya', 'ular', 'harimau'];
 const SQUADS = ['A', 'B'];
 const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
-const SLOTS_PER_SQUAD = 10;
+const SLOTS_PER_SQUAD = 15; // fallback jika PLAYERS_PER_SQUAD belum ada di Config
 
 const DEFAULT_CONFIG = {
+    PLAYERS_PER_SQUAD: 15,
     POINTS_ZONE_CLEAR: 50,
     POINTS_ZONE_BONUS: 20,
     BONUS_CUTOFF_Z1_MIN: 5,
@@ -42,13 +47,6 @@ const ZONE_ALIASES = {
     Z1_POWER: 'Z1_POWER', CP1: 'Z1_POWER', POWER: 'Z1_POWER',
     Z2_RESPECT: 'Z2_RESPECT', CP2: 'Z2_RESPECT', RESPECT: 'Z2_RESPECT',
     Z3_TRUST: 'Z3_TRUST', CP3: 'Z3_TRUST', TRUST: 'Z3_TRUST'
-};
-
-const TEAM_SLOT_BASE = {
-    macan: 0,
-    buaya: 20,
-    ular: 40,
-    harimau: 60
 };
 
 function setupSheetV2() {
@@ -76,7 +74,7 @@ function setupSheetV2() {
     formatUidColumnsAsText_(ss);
     seedConfig_(ss);
     seedGameRuns_(ss);
-    seedZoneLogs240_(ss);
+    seedZoneLogsDynamic_(ss, getPlayersPerSquad_(getConfig_()));
     seedSummary_(ss);
     recalculateAll();
 }
@@ -108,6 +106,7 @@ function seedConfig_(ss) {
         sh.getDataRange().getValues().slice(1).map(r => String(r[0] || '').trim()).filter(Boolean)
     );
     const desc = {
+        PLAYERS_PER_SQUAD: 'Active players per squad (A and B)',
         POINTS_ZONE_CLEAR: 'Base points for clearing a zone before timeout',
         POINTS_ZONE_BONUS: 'Extra points for beating zone time cutoff',
         BONUS_CUTOFF_Z1_MIN: 'Zona Power cutoff (minutes)',
@@ -116,7 +115,7 @@ function seedConfig_(ss) {
         TIMEOUT_ZONE_MIN: 'Per-zone timeout (minutes)',
         TIMEOUT_GLOBAL_MIN: 'Global run max duration (minutes)',
         PENALTY_ZONE_TIMEOUT: 'Penalty per zone per squad if any player times out',
-        POINTS_TEAM_AVG_WINNER: 'Bonus for fastest 20-player average time'
+        POINTS_TEAM_AVG_WINNER: 'Bonus for fastest team average time'
     };
     const rows = [];
     Object.keys(DEFAULT_CONFIG).forEach(k => {
@@ -125,6 +124,24 @@ function seedConfig_(ss) {
     if (rows.length) {
         sh.getRange(sh.getLastRow() + 1, 1, rows.length, 3).setValues(rows);
     }
+}
+
+function upsertConfigKey_(ss, key, value, description) {
+    const sh = ensureSheet_(ss, 'Config', ['key', 'value', 'description']);
+    const rows = sh.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0] || '').trim() === key) {
+            sh.getRange(i + 1, 2, 1, 1).setValue(Number(value));
+            return;
+        }
+    }
+    sh.appendRow([key, Number(value), description || '']);
+}
+
+function getPlayersPerSquad_(cfg) {
+    const c = cfg || getConfig_();
+    const n = Number(c.PLAYERS_PER_SQUAD);
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : SLOTS_PER_SQUAD;
 }
 
 function seedGameRuns_(ss) {
@@ -144,28 +161,68 @@ function seedGameRuns_(ss) {
 }
 
 function formatSlotLabel_(team, squad, slotNum) {
-    const base = Number(TEAM_SLOT_BASE[team] || 0);
-    return `${String(team || '').toUpperCase()} ${String(squad || '').toUpperCase()}-${base + Number(slotNum)}`;
+    return `${String(team || '').toUpperCase()} ${String(squad || '').toUpperCase()}-${Number(slotNum)}`;
 }
 
-function seedZoneLogs240_(ss) {
-    const sh = ss.getSheetByName('ZoneLogs');
+function buildParticipantLookupBySquadSlot_(ss) {
+    const map = {};
+    const sh = ss.getSheetByName('Participants');
+    if (!sh || sh.getLastRow() < 2) return map;
+
+    const rows = sh.getDataRange().getValues().slice(1);
+    rows.forEach(r => {
+        const uid = normalizeUid_(r[0]);
+        const playerNoRaw = String(r[1] || '').trim().toUpperCase();
+        const team = normalizeTeam_(r[3]);
+        const status = String(r[5] || 'ACTIVE').trim().toUpperCase();
+        if (!uid || !team || status === 'REPLACED') return;
+
+        // Wajib format A-x atau B-x (mendukung spasi/underscore opsional, mis. A-1, B-15)
+        const match = playerNoRaw.match(/^(A|B)[\s_-]*0*(\d+)$/);
+        if (!match) return;
+
+        const squad = match[1];
+        const slotNum = Number(match[2]);
+        if (!slotNum) return;
+
+        const key = `${team}|${squad}|${slotNum}`;
+        if (!map[key]) map[key] = uid;
+    });
+    return map;
+}
+
+function applyZoneLogsWibFormulas_(sh, startRow, numRows) {
+    if (!sh || numRows < 1) return;
+    const formulas = [];
+    for (let r = startRow; r < startRow + numRows; r++) {
+        formulas.push([
+            `=IF(H${r}="","",TEXT(DATEVALUE(LEFT(H${r},10))+TIMEVALUE(MID(H${r},12,8))+TIME(7,0,0),"dd/mm HH:mm:ss"))`
+        ]);
+    }
+    sh.getRange(startRow, 16, numRows, 1).setFormulas(formulas);
+}
+function seedZoneLogsDynamic_(ss, targetPerSquad) {
+    const maxSlots = Math.max(1, Number(targetPerSquad) || getPlayersPerSquad_(getConfig_()));
+    const sh = ensureSheet_(ss, 'ZoneLogs', [
+        'slot_key', 'run_id', 'team', 'squad', 'zone', 'slot_label', 'rfid_uid',
+        'tap_time', 'elapsed_sec', 'status', 'base_pts', 'bonus_pts', 'source', 'updated_at'
+    ]);
     const existing = new Set(sh.getDataRange().getValues().slice(1).map(r => String(r[0] || '').trim()));
+    const participantMap = buildParticipantLookupBySquadSlot_(ss);
     const now = new Date().toISOString();
     const rows = [];
 
     TEAMS.forEach(team => {
         SQUADS.forEach(squad => {
             const runId = `${team.toUpperCase()}-${squad}`;
-            const offset = squad === 'A' ? 0 : 10;
             ZONES.forEach(zone => {
-                for (let i = 1; i <= SLOTS_PER_SQUAD; i++) {
-                    const slotNum = offset + i;
+                for (let slotNum = 1; slotNum <= maxSlots; slotNum++) {
                     const slotKey = `${runId}_${zone}_P${String(slotNum).padStart(2, '0')}`;
                     if (!existing.has(slotKey)) {
+                        const uid = participantMap[`${team}|${squad}|${slotNum}`] || '';
                         rows.push([
                             slotKey, runId, team, squad, zone, formatSlotLabel_(team, squad, slotNum),
-                            '', '', '', 'PENDING', 0, 0, '', now
+                            uid, '', '', 'PENDING', 0, 0, uid ? 'ROSTER_LOOKUP' : '', now
                         ]);
                     }
                 }
@@ -177,7 +234,134 @@ function seedZoneLogs240_(ss) {
         const startRow = sh.getLastRow() + 1;
         sh.getRange(startRow, 1, rows.length, 14).setValues(rows);
         sh.getRange(startRow, 7, rows.length, 1).setNumberFormat('@');
+        applyZoneLogsWibFormulas_(sh, startRow, rows.length);
     }
+    return rows.length;
+}
+
+/**
+ * NON-DESTRUCTIVE: Jalankan dari dropdown Apps Script untuk mengubah jumlah roster aktif
+ * saat game sedang berjalan. Tidak menghapus baris; slot berlebih ditandai EXCLUDED.
+ */
+function setActiveRosterSize(targetPerSquad) {
+    const n = Number(targetPerSquad);
+    if (!Number.isInteger(n) || n < 1) {
+        throw new Error('targetPerSquad harus bilangan bulat >= 1.');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    upsertConfigKey_(ss, 'PLAYERS_PER_SQUAD', n, 'Active players per squad (A and B)');
+
+    const logSh = ensureSheet_(ss, 'ZoneLogs', [
+        'slot_key', 'run_id', 'team', 'squad', 'zone', 'slot_label', 'rfid_uid',
+        'tap_time', 'elapsed_sec', 'status', 'base_pts', 'bonus_pts', 'source', 'updated_at'
+    ]);
+    const participantMap = buildParticipantLookupBySquadSlot_(ss);
+    const nowIso = new Date().toISOString();
+
+    let reactivated = 0;
+    let excluded = 0;
+    let filledUid = 0;
+
+    if (logSh.getLastRow() > 1) {
+        const rows = logSh.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+            const slotKey = String(rows[i][0] || '').trim();
+            const team = normalizeTeam_(rows[i][2]);
+            const squad = normalizeSquad_(rows[i][3]);
+            const zone = normalizeZone_(rows[i][4]);
+            const uid = normalizeUid_(rows[i][6]);
+            const status = String(rows[i][9] || 'PENDING').trim().toUpperCase();
+            const match = slotKey.match(/_P0?(\d+)$/i);
+            if (!match || !team || !squad || !zone) continue;
+
+            const slotNum = Number(match[1]);
+            const expectedLabel = formatSlotLabel_(team, squad, slotNum);
+            if (rows[i][5] !== expectedLabel) {
+                logSh.getRange(i + 1, 6, 1, 1).setValue(expectedLabel);
+            }
+
+            if (slotNum <= n) {
+                if (status === 'EXCLUDED') {
+                    const lookupUid = uid || participantMap[`${team}|${squad}|${slotNum}`] || '';
+                    logSh.getRange(i + 1, 7, 1, 1).setNumberFormat('@');
+                    logSh.getRange(i + 1, 7, 1, 8).setValues([[
+                        lookupUid, '', '', 'PENDING', 0, 0, lookupUid ? 'ROSTER_LOOKUP' : '', nowIso
+                    ]]);
+                    reactivated += 1;
+                } else if (!uid && status === 'PENDING') {
+                    const lookupUid = participantMap[`${team}|${squad}|${slotNum}`] || '';
+                    if (lookupUid) {
+                        logSh.getRange(i + 1, 7, 1, 1).setNumberFormat('@');
+                        logSh.getRange(i + 1, 7, 1, 1).setValue(lookupUid);
+                        filledUid += 1;
+                    }
+                }
+            } else {
+                // Jangan sentuh baris yang sudah CLEAR/TIMEOUT agar riwayat audit tetap utuh
+                if (status === 'PENDING') {
+                    logSh.getRange(i + 1, 10, 1, 5).setValues([['EXCLUDED', 0, 0, 'ROSTER_TRIM', nowIso]]);
+                    excluded += 1;
+                }
+            }
+        }
+    }
+
+    const seeded = seedZoneLogsDynamic_(ss, n);
+    const recalc = recalculateAll();
+
+    return {
+        playersPerSquad: n,
+        seeded,
+        reactivated,
+        excluded,
+        filledUid,
+        recalculatedAt: recalc.updatedAt
+    };
+}
+
+function setActiveRoster10() { return setActiveRosterSize(10); }
+function setActiveRoster15() { return setActiveRosterSize(15); }
+
+/**
+ * DESTRUCTIVE (Clean Seed): Hanya untuk rerun total ZoneLogs berdasarkan Config.PLAYERS_PER_SQUAD.
+ * Ditolak otomatis jika ada run RUNNING atau baris CLEAR/TIMEOUT (kecuali force = true).
+ */
+function rebuildZoneLogsFromConfig(force) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const runSh = ss.getSheetByName('GameRuns');
+    const logSh = ensureSheet_(ss, 'ZoneLogs', [
+        'slot_key', 'run_id', 'team', 'squad', 'zone', 'slot_label', 'rfid_uid',
+        'tap_time', 'elapsed_sec', 'status', 'base_pts', 'bonus_pts', 'source', 'updated_at'
+    ]);
+
+    if (!force) {
+        if (runSh && runSh.getLastRow() > 1) {
+            const running = runSh.getDataRange().getValues().slice(1)
+                .filter(r => String(r[3] || '').trim().toUpperCase() === 'RUNNING')
+                .map(r => r[0]);
+            if (running.length) {
+                throw new Error(`Ditolak: ada run sedang RUNNING (${running.join(', ')}). Stop run dulu atau gunakan setActiveRosterSize().`);
+            }
+        }
+        if (logSh.getLastRow() > 1) {
+            const hasScored = logSh.getDataRange().getValues().slice(1).some(r => {
+                const st = String(r[9] || 'PENDING').trim().toUpperCase();
+                return st === 'CLEAR' || st === 'TIMEOUT';
+            });
+            if (hasScored) {
+                throw new Error('Ditolak: sudah ada data CLEAR/TIMEOUT di ZoneLogs. Gunakan setActiveRosterSize() agar data aman, atau panggil rebuildZoneLogsFromConfig(true) jika yakin reset total.');
+            }
+        }
+    }
+
+    const n = getPlayersPerSquad_(getConfig_());
+    if (logSh.getLastRow() > 1) {
+        logSh.getRange(2, 1, logSh.getLastRow() - 1, 14).clearContent();
+    }
+    const created = seedZoneLogsDynamic_(ss, n);
+    recalculateAll();
+    return { rebuilt: true, playersPerSquad: n, createdRows: created };
 }
 
 function migrateSlotLabelsToTeamFormat_() {
@@ -258,7 +442,6 @@ function normalizeZone_(raw) {
     return ZONE_ALIASES[z] || '';
 }
 
-// [UPDATE] Tambah action recalculateAll, closePendingRun, dan repairSheet untuk dipicu dari control.html
 function handleRequest_(rawPayload) {
     const payload = unwrapPayload_(rawPayload);
     const lock = LockService.getScriptLock();
@@ -312,6 +495,9 @@ function handleRequest_(rawPayload) {
                 break;
             case 'swapBackupPlayer':
                 data = swapBackupPlayer_(payload);
+                break;
+            case 'setActiveRosterSize':
+                data = setActiveRosterSize(payload.playersPerSquad || payload.size);
                 break;
             case 'recalculateAll':
                 data = recalculateAll();
@@ -385,22 +571,8 @@ function buildForcedRfid_(runId, zone, slotSuffix) {
 }
 
 function findParticipantRfidForSlot_(ss, team, squad, slotNum) {
-    const sh = ss.getSheetByName('Participants');
-    if (!sh) return '';
-    const rows = sh.getDataRange().getValues().slice(1);
-    const targetNo = String(slotNum || '').trim();
-    for (let i = 0; i < rows.length; i++) {
-        const uid = normalizeUid_(rows[i][0]);
-        const pNo = String(rows[i][1] || '').trim();
-        const pTeam = normalizeTeam_(rows[i][3]);
-        const pSquad = normalizeSquad_(rows[i][4]);
-        const status = String(rows[i][5] || 'ACTIVE').trim().toUpperCase();
-        if (uid && !isPlaceholderManualUid_(uid) && status !== 'REPLACED' &&
-            pTeam === team && pSquad === squad && targetNo && pNo === targetNo) {
-            return uid;
-        }
-    }
-    return '';
+    const map = buildParticipantLookupBySquadSlot_(ss);
+    return map[`${team}|${squad}|${Number(slotNum)}`] || '';
 }
 
 function resolveSlotRfidForForce_(ss, logRows, currentRowIdx, payload) {
@@ -420,7 +592,6 @@ function resolveSlotRfidForForce_(ss, logRows, currentRowIdx, payload) {
     const slotSuffix = match ? match[1].toUpperCase() : 'P00';
     const slotNum = match ? Number(match[1].replace(/\D+/g, '')) : 0;
 
-    // Kumpulkan semua UID yang sudah dipakai di (runId, currentZone) agar tidak duplikat
     const usedInZone = new Set();
     for (let i = 1; i < logRows.length; i++) {
         if (i === currentRowIdx) continue;
@@ -432,7 +603,6 @@ function resolveSlotRfidForForce_(ss, logRows, currentRowIdx, payload) {
         }
     }
 
-    // Prioritas 1: Pakai UID dari Z1_POWER (atau zona lain di slot yang sama) jika belum dipakai di zona ini
     const zonePriority = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
     const byZone = {};
     for (let i = 1; i < logRows.length; i++) {
@@ -452,11 +622,9 @@ function resolveSlotRfidForForce_(ss, logRows, currentRowIdx, payload) {
         if (uid && !usedInZone.has(uid)) return uid;
     }
 
-    // Prioritas 2: Cari dari Participants jika belum dipakai di zona ini
     const participantUid = findParticipantRfidForSlot_(ss, team, squad, slotNum);
     if (participantUid && !usedInZone.has(participantUid)) return participantUid;
 
-    // Prioritas 3: Fallback aman tanpa duplikat
     return buildForcedRfid_(runId, currentRow[4], slotSuffix);
 }
 
@@ -503,7 +671,7 @@ function finalizeStoppedRunSlots_(ss, runId, cfg) {
     for (let i = 1; i < logRows.length; i++) {
         if (String(logRows[i][1] || '').trim() !== runId) continue;
         const st = String(logRows[i][9] || 'PENDING').trim().toUpperCase();
-        if (st !== 'PENDING') continue;
+        if (st !== 'PENDING') continue; // EXCLUDED, CLEAR, TIMEOUT dilewati
 
         const zone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
         const elapsedSec = getZoneTimeoutSec_(cfg, zone);
@@ -522,20 +690,16 @@ function finalizeStoppedRunSlots_(ss, runId, cfg) {
 
 function checkAutoStopRun_(ss, runId, cfg) {
     const runMeta = getRunMeta_(ss, runId);
-    if (!runMeta || runMeta.status !== 'RUNNING') return false;
+    if (!runMeta || runMeta.status !== 'RUNNING' || !runMeta.startTime) return false;
 
-    const logSh = ss.getSheetByName('ZoneLogs');
-    const rows = logSh.getDataRange().getValues().slice(1)
-        .filter(r => String(r[1]).trim() === runId);
+    const elapsedSec = (Date.now() - runMeta.startTime.getTime()) / 1000;
+    const globalLimitSec = (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
+    const overGlobal = elapsedSec >= globalLimitSec;
 
-    const allFilled = rows.length > 0 && rows.every(r => normalizeUid_(r[6]) !== '');
-    const overGlobal = runMeta.startTime &&
-        ((Date.now() - runMeta.startTime.getTime()) / 1000) >= cfg.TIMEOUT_GLOBAL_MIN * 60;
-
-    if (allFilled || overGlobal) {
+    if (overGlobal) {
         const nowIso = new Date().toISOString();
         ss.getSheetByName('GameRuns').getRange(runMeta.rowNumber, 4, 1, 5)
-            .setValues([['FINISHED', runMeta.startTime ? runMeta.startTime.toISOString() : nowIso, nowIso, false, nowIso]]);
+            .setValues([['FINISHED', runMeta.startTime.toISOString(), nowIso, false, nowIso]]);
         finalizeStoppedRunSlots_(ss, runId, cfg);
         recalculateAll();
         return true;
@@ -683,11 +847,18 @@ function resetRun_(team, squad) {
 
     const logSh = ss.getSheetByName('ZoneLogs');
     const logRows = logSh.getDataRange().getValues();
+    const maxSlots = getPlayersPerSquad_(getConfig_());
+    const participantMap = buildParticipantLookupBySquadSlot_(ss);
+
     for (let i = 1; i < logRows.length; i++) {
         if (String(logRows[i][1]).trim() === runId) {
+            const m = String(logRows[i][0] || '').match(/_P0?(\d+)$/i);
+            const slotNum = m ? Number(m[1]) : 0;
+            const lookupUid = participantMap[`${team}|${squad}|${slotNum}`] || normalizeUid_(logRows[i][6]);
+            const nextStatus = slotNum > maxSlots ? 'EXCLUDED' : 'PENDING';
             const rng = logSh.getRange(i + 1, 7, 1, 8);
             rng.setNumberFormat('@');
-            rng.setValues([['', '', '', 'PENDING', 0, 0, '', nowIso]]);
+            rng.setValues([[lookupUid, '', '', nextStatus, 0, 0, lookupUid ? 'ROSTER_LOOKUP' : '', nowIso]]);
         }
     }
 
@@ -757,24 +928,8 @@ function parseTapTime_(payload, fallbackDate) {
     if (raw === undefined || raw === null || raw === '') return fallbackDate;
     const d = typeof raw === 'number' ? new Date(raw) : new Date(String(raw));
     if (isNaN(d.getTime())) return fallbackDate;
-    // Tolak timestamp yang terlalu jauh di masa depan (> 5 menit) agar tidak merusak durasi
     if (d.getTime() - fallbackDate.getTime() > 5 * 60 * 1000) return fallbackDate;
     return d;
-}
-
-function findZ1SlotIndexForUid_(logRows, runId, rfidUid) {
-    const target = normalizeUid_(rfidUid);
-    const targetRun = String(runId || '').trim().toUpperCase();
-    if (!target || !targetRun) return '';
-    for (let i = 1; i < logRows.length; i++) {
-        const rRun = String(logRows[i][1] || '').trim().toUpperCase();
-        const rZone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
-        if (rRun === targetRun && rZone === 'Z1_POWER' && normalizeUid_(logRows[i][6]) === target) {
-            const m = String(logRows[i][0] || '').trim().match(/_(P\d+)$/i);
-            return m ? m[1].toUpperCase() : '';
-        }
-    }
-    return '';
 }
 
 function recordZoneTap_(payload) {
@@ -804,61 +959,54 @@ function recordZoneTap_(payload) {
         : 0;
 
     if (checkAutoStopRun_(ss, runId, cfg)) {
-        throw new Error(`Run ${runId} sudah berakhir (batas 45 menit / slot penuh).`);
+        throw new Error(`Run ${runId} sudah berakhir (batas 45 menit / slot aktif penuh).`);
     }
 
     const logSh = ss.getSheetByName('ZoneLogs');
     const data = logSh.getDataRange().getValues();
-
-    // Anti double-tap per (run_id, zone, rfid_uid)
-    for (let i = 1; i < data.length; i++) {
-        if (String(data[i][1]) === runId && String(data[i][4]) === zone && normalizeUid_(data[i][6]) === rfidUid) {
-            const rowTeam = normalizeTeam_(data[i][2]) || team;
-            const rowSquad = normalizeSquad_(data[i][3]) || squad;
-            return {
-                duplicate: true,
-                playerId: rfidUid,
-                slotKey: data[i][0],
-                slotLabel: data[i][5] || formatSlotLabel_(rowTeam, rowSquad, i),
-                team: rowTeam,
-                squad: rowSquad,
-                status: data[i][9],
-                elapsedMs: (Number(data[i][8]) || 0) * 1000
-            };
-        }
-    }
-
     let targetRow = -1;
-    let tapSource = payload.source || 'RFID';
 
-    // Prioritas 1: Untuk Z2 & Z3, ikut indeks slot (P01..P20) milik UID ini di Z1_POWER
-    if (zone !== 'Z1_POWER') {
-        const z1SlotSuffix = findZ1SlotIndexForUid_(data, runId, rfidUid);
-        if (z1SlotSuffix) {
-            for (let i = 1; i < data.length; i++) {
-                const rRun = String(data[i][1] || '').trim().toUpperCase();
-                const rZone = normalizeZone_(data[i][4]) || String(data[i][4] || '').trim().toUpperCase();
-                const matchesSlot = String(data[i][0] || '').trim().toUpperCase().endsWith(`_${z1SlotSuffix}`);
-                if (rRun === String(runId).trim().toUpperCase() && rZone === zone && matchesSlot && !normalizeUid_(data[i][6])) {
-                    targetRow = i + 1;
-                    break;
-                }
+    // Cari baris yang memang sudah dipetakan ke (run_id, zone, rfid_uid)
+    for (let i = 1; i < data.length; i++) {
+        const rRun = String(data[i][1] || '').trim().toUpperCase();
+        const rZone = normalizeZone_(data[i][4]) || String(data[i][4] || '').trim().toUpperCase();
+        const rUid = normalizeUid_(data[i][6]);
+        if (rRun === runId && rZone === zone && rUid === rfidUid) {
+            const curStatus = String(data[i][9] || 'PENDING').trim().toUpperCase();
+            if (curStatus === 'EXCLUDED') {
+                return {
+                    ignored: true,
+                    reason: 'EXCLUDED',
+                    playerId: rfidUid,
+                    slotKey: data[i][0],
+                    slotLabel: data[i][5],
+                    team,
+                    squad,
+                    status: 'EXCLUDED'
+                };
             }
-        } else {
-            tapSource = 'RFID_UNANCHORED';
+            if (curStatus === 'CLEAR' || curStatus === 'TIMEOUT') {
+                const rowTeam = normalizeTeam_(data[i][2]) || team;
+                const rowSquad = normalizeSquad_(data[i][3]) || squad;
+                return {
+                    duplicate: true,
+                    playerId: rfidUid,
+                    slotKey: data[i][0],
+                    slotLabel: data[i][5] || formatSlotLabel_(rowTeam, rowSquad, i),
+                    team: rowTeam,
+                    squad: rowSquad,
+                    status: curStatus,
+                    elapsedMs: (Number(data[i][8]) || 0) * 1000
+                };
+            }
+            targetRow = i + 1;
+            break;
         }
     }
 
-    // Prioritas 2 (Z1_POWER atau fallback): isi baris kosong pertama di zona ini
     if (targetRow === -1) {
-        for (let i = 1; i < data.length; i++) {
-            if (String(data[i][1]) === runId && String(data[i][4]) === zone && !normalizeUid_(data[i][6])) {
-                targetRow = i + 1;
-                break;
-            }
-        }
+        throw new Error(`RFID ${rfidUid} tidak terdaftar di roster aktif ${runId} zona ${zone}.`);
     }
-    if (targetRow === -1) throw new Error(`All slots filled for ${runId} ${zone}.`);
 
     const timeoutSec = getZoneTimeoutSec_(cfg, zone);
     const isTimeout = globalElapsedSec > timeoutSec;
@@ -869,7 +1017,7 @@ function recordZoneTap_(payload) {
     cell.setNumberFormat('@');
     logSh.getRange(targetRow, 7, 1, 8).setValues([[
         rfidUid, tapTime.toISOString(), finalElapsed, isTimeout ? 'TIMEOUT' : 'CLEAR',
-        scored.basePts, scored.bonusPts, tapSource, serverNow.toISOString()
+        scored.basePts, scored.bonusPts, payload.source || 'RFID', serverNow.toISOString()
     ]]);
 
     checkAutoStopRun_(ss, runId, cfg);
@@ -903,56 +1051,98 @@ function manualFinishSlot_(payload) {
     }
     const eventIso = eventTime.toISOString();
 
+    const explicitRfid = normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid);
+    const zoneFilter = normalizeZone_(payload.zone || payload.checkpoint);
+    const teamFilter = normalizeTeam_(payload.team);
+    const squadFilter = normalizeSquad_(payload.squad) || '';
+    const runIdFilter = teamFilter && squadFilter ? `${teamFilter.toUpperCase()}-${squadFilter}` : '';
+
     let slotKey = String(payload.slotKey || '').trim();
-    if (!slotKey) {
-        const team = normalizeTeam_(payload.team);
-        const squad = normalizeSquad_(payload.squad) || 'A';
-        const zone = normalizeZone_(payload.zone || payload.checkpoint);
-        const slotNum = Number(String(payload.rfidId || payload.rfidUid || '').replace(/\D+/g, '')) || 1;
-        const runId = `${team.toUpperCase()}-${squad}`;
-        slotKey = `${runId}_${zone}_P${String(slotNum).padStart(2, '0')}`;
-    }
+    let rowIdx = -1;
 
-    for (let i = 1; i < data.length; i++) {
-        if (String(data[i][0]).trim() === slotKey) {
-            const runId = String(data[i][1]);
-            const zone = normalizeZone_(data[i][4]) || String(data[i][4]);
-            const runMeta = getRunMeta_(ss, runId);
-            const timeoutSec = getZoneTimeoutSec_(cfg, zone);
-
-            const globalElapsedSec = (runMeta && runMeta.startTime)
-                ? Math.max(0, Math.round((eventTime.getTime() - runMeta.startTime.getTime()) / 1000))
-                : (payload.elapsedSec !== undefined ? Math.max(0, Number(payload.elapsedSec) || 0) : 240);
-
-            const rawStatus = String(payload.status || 'CLEAR').toUpperCase();
-            const requestedTimeout = rawStatus === 'TIMEOUT' || rawStatus === 'FAILED' || rawStatus === 'FAIL';
-            const isTimeout = requestedTimeout || globalElapsedSec > timeoutSec;
-            const elapsedSec = isTimeout ? Math.max(globalElapsedSec, timeoutSec) : globalElapsedSec;
-
-            const scored = scoreZone_(cfg, zone, globalElapsedSec, isTimeout);
-            const rfidVal = resolveSlotRfidForForce_(ss, data, i, payload);
-
-            const cell = logSh.getRange(i + 1, 7, 1, 1);
-            cell.setNumberFormat('@');
-            logSh.getRange(i + 1, 7, 1, 8).setValues([[
-                rfidVal, eventIso, elapsedSec, isTimeout ? 'TIMEOUT' : 'CLEAR',
-                scored.basePts, scored.bonusPts, 'MANUAL', eventIso
-            ]]);
-
-            checkAutoStopRun_(ss, runId, cfg);
-            recalculateAll();
-            return {
-                slotKey,
-                rfidUid: rfidVal,
-                forcedRfid: isForcedRfid_(rfidVal),
-                status: isTimeout ? 'TIMEOUT' : 'CLEAR',
-                elapsedSec,
-                basePts: scored.basePts,
-                bonusPts: scored.bonusPts
-            };
+    // 1. Cari via slotKey jika dikirim
+    if (slotKey) {
+        for (let i = 1; i < data.length; i++) {
+            if (String(data[i][0]).trim() === slotKey) {
+                rowIdx = i;
+                break;
+            }
         }
     }
-    throw new Error(`Slot not found: ${slotKey}`);
+
+    // 2. Cari via rfid_uid (+ zone/runId bila ada) dari payload tombol control.html
+    if (rowIdx === -1 && explicitRfid) {
+        for (let i = 1; i < data.length; i++) {
+            const rUid = normalizeUid_(data[i][6]);
+            const rZone = normalizeZone_(data[i][4]);
+            const rRun = String(data[i][1] || '').trim().toUpperCase();
+            if (rUid === explicitRfid &&
+                (!zoneFilter || rZone === zoneFilter) &&
+                (!runIdFilter || rRun === runIdFilter)) {
+                rowIdx = i;
+                slotKey = String(data[i][0]).trim();
+                break;
+            }
+        }
+    }
+
+    // 3. Fallback konstruksi slotKey dari team/squad/zone/nomor
+    if (rowIdx === -1 && teamFilter && zoneFilter) {
+        const slotNum = Number(String(payload.rfidId || payload.rfidUid || payload.slotNum || '').replace(/\D+/g, '')) || 1;
+        const sq = squadFilter || 'A';
+        slotKey = `${teamFilter.toUpperCase()}-${sq}_${zoneFilter}_P${String(slotNum).padStart(2, '0')}`;
+        for (let i = 1; i < data.length; i++) {
+            if (String(data[i][0]).trim() === slotKey) {
+                rowIdx = i;
+                break;
+            }
+        }
+    }
+
+    if (rowIdx === -1) {
+        throw new Error(`Slot not found (slotKey=${slotKey || '-'}, rfid=${explicitRfid || '-'}).`);
+    }
+
+    const rowStatus = String(data[rowIdx][9] || 'PENDING').trim().toUpperCase();
+    if (rowStatus === 'EXCLUDED') {
+        throw new Error(`Slot ${slotKey} berstatus EXCLUDED dan tidak bisa di-force finish.`);
+    }
+
+    const runId = String(data[rowIdx][1]);
+    const zone = normalizeZone_(data[rowIdx][4]) || String(data[rowIdx][4]);
+    const runMeta = getRunMeta_(ss, runId);
+    const timeoutSec = getZoneTimeoutSec_(cfg, zone);
+
+    const globalElapsedSec = (runMeta && runMeta.startTime)
+        ? Math.max(0, Math.round((eventTime.getTime() - runMeta.startTime.getTime()) / 1000))
+        : (payload.elapsedSec !== undefined ? Math.max(0, Number(payload.elapsedSec) || 0) : 240);
+
+    const rawStatus = String(payload.status || 'CLEAR').toUpperCase();
+    const requestedTimeout = rawStatus === 'TIMEOUT' || rawStatus === 'FAILED' || rawStatus === 'FAIL';
+    const isTimeout = requestedTimeout || globalElapsedSec > timeoutSec;
+    const elapsedSec = isTimeout ? Math.max(globalElapsedSec, timeoutSec) : globalElapsedSec;
+
+    const scored = scoreZone_(cfg, zone, globalElapsedSec, isTimeout);
+    const rfidVal = resolveSlotRfidForForce_(ss, data, rowIdx, payload);
+
+    const cell = logSh.getRange(rowIdx + 1, 7, 1, 1);
+    cell.setNumberFormat('@');
+    logSh.getRange(rowIdx + 1, 7, 1, 8).setValues([[
+        rfidVal, eventIso, elapsedSec, isTimeout ? 'TIMEOUT' : 'CLEAR',
+        scored.basePts, scored.bonusPts, 'MANUAL', eventIso
+    ]]);
+
+    checkAutoStopRun_(ss, runId, cfg);
+    recalculateAll();
+    return {
+        slotKey,
+        rfidUid: rfidVal,
+        forcedRfid: isForcedRfid_(rfidVal),
+        status: isTimeout ? 'TIMEOUT' : 'CLEAR',
+        elapsedSec,
+        basePts: scored.basePts,
+        bonusPts: scored.bonusPts
+    };
 }
 
 function swapBackupPlayer_(payload) {
@@ -983,7 +1173,6 @@ function swapBackupPlayer_(payload) {
     return { swapped: true, activeRfid, backupRfid };
 }
 
-// [UPDATE] Penalti zona termasuk PENDING pada STOPPED/FINISHED; AVG & fastestTeam hanya dari Z3_TRUST
 function recalculateAll() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const cfg = getConfig_();
@@ -1004,11 +1193,13 @@ function recalculateAll() {
     const logRows = logSh.getDataRange().getValues();
     const zoneTimeoutRuns = new Set();
     const z3FinishSec = {};
+    const z3ActiveSlots = {};
     const teamStats = {};
     const scoreUpdates = [];
 
     TEAMS.forEach(t => {
         teamStats[t] = { squadA: 0, squadB: 0, penalty: 0 };
+        z3ActiveSlots[t] = 0;
     });
 
     for (let i = 1; i < logRows.length; i++) {
@@ -1017,13 +1208,20 @@ function recalculateAll() {
         const team = normalizeTeam_(teamRaw);
         const squad = normalizeSquad_(squadRaw);
         const zone = normalizeZone_(zoneRaw);
+        const status = String(statusRaw || 'PENDING').trim().toUpperCase();
+
+        // Abaikan baris EXCLUDED sepenuhnya dari skor, penalti, dan AVG
+        if (status === 'EXCLUDED') {
+            scoreUpdates.push([0, 0]);
+            continue;
+        }
 
         let nextBase = Number(curBase) || 0;
         let nextBonus = Number(curBonus) || 0;
 
         if (team && teamStats[team] && zone) {
-            const status = String(statusRaw || 'PENDING').trim().toUpperCase();
             const isTimeout = status === 'TIMEOUT';
+            const isClear = status === 'CLEAR';
             const hasUid = Boolean(normalizeUid_(rfidUid));
             const elapsedSec = elapsedRaw === '' ? 0 : Number(elapsedRaw) || 0;
 
@@ -1031,14 +1229,17 @@ function recalculateAll() {
                 zoneTimeoutRuns.add(`${runId}_${zone}`);
             }
 
-            if (zone === 'Z3_TRUST' && status === 'CLEAR' && hasUid) {
-                const m = String(slotKeyRaw || '').match(/_P0?(\d+)$/i);
-                if (m && squad) {
-                    z3FinishSec[`${team}|${squad}|${Number(m[1])}`] = elapsedSec;
+            if (zone === 'Z3_TRUST') {
+                z3ActiveSlots[team] += 1;
+                if (isClear && hasUid) {
+                    const m = String(slotKeyRaw || '').match(/_P0?(\d+)$/i);
+                    if (m && squad) {
+                        z3FinishSec[`${team}|${squad}|${Number(m[1])}`] = elapsedSec;
+                    }
                 }
             }
 
-            if (hasUid) {
+            if (isClear || isTimeout) {
                 const scored = scoreZone_(cfg, zone, elapsedSec, isTimeout);
                 nextBase = scored.basePts;
                 nextBonus = scored.bonusPts;
@@ -1046,6 +1247,9 @@ function recalculateAll() {
                 const pts = nextBase + nextBonus;
                 if (squad === 'A') teamStats[team].squadA += pts;
                 if (squad === 'B') teamStats[team].squadB += pts;
+            } else {
+                nextBase = 0;
+                nextBonus = 0;
             }
         }
         scoreUpdates.push([nextBase, nextBonus]);
@@ -1081,25 +1285,20 @@ function recalculateAll() {
 
     TEAMS.forEach(t => {
         let sumZ3 = 0;
-        let totalSlots = 0;
         let clearedCount = 0;
+        const activeCount = z3ActiveSlots[t] || 0;
 
-        SQUADS.forEach(sq => {
-            const offset = sq === 'A' ? 0 : 10;
-            for (let s = 1; s <= SLOTS_PER_SQUAD; s++) {
-                const slotNum = offset + s;
-                const key = `${t}|${sq}|${slotNum}`;
-                if (z3FinishSec[key] !== undefined) {
-                    sumZ3 += z3FinishSec[key];
-                    clearedCount += 1;
-                } else {
-                    sumZ3 += globalTimeoutSec;
-                }
-                totalSlots += 1;
+        Object.keys(z3FinishSec).forEach(k => {
+            if (k.indexOf(`${t}|`) === 0) {
+                sumZ3 += z3FinishSec[k];
+                clearedCount += 1;
             }
         });
 
-        const avgSec = totalSlots ? Math.round(sumZ3 / totalSlots) : 0;
+        const unfinishedCount = Math.max(0, activeCount - clearedCount);
+        sumZ3 += unfinishedCount * globalTimeoutSec;
+
+        const avgSec = activeCount ? Math.round(sumZ3 / activeCount) : 0;
         teamAvgSec[t] = avgSec;
 
         if (clearedCount >= 1 && avgSec < bestAvg) {
@@ -1165,10 +1364,13 @@ function getDrawData_() {
 
         if (!team || !name || status === 'REPLACED') return;
 
+        const m = playerNo.match(/(\d+)$/);
+        const slotNum = m ? Number(m[1]) : 1;
+
         players.push({
             playerId: playerNo || rfidUid || name,
             playerName: name,
-            slotLabel: formatSlotLabel_(team, squad, playerNo || 1),
+            slotLabel: formatSlotLabel_(team, squad, slotNum),
             rfidUid,
             team,
             squad,
@@ -1329,6 +1531,8 @@ function auditAndRepairSheetV2(options) {
             const runId = String(logRows[i][1] || '').trim();
             const zone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
             const status = String(logRows[i][9] || 'PENDING').trim().toUpperCase();
+            if (status === 'EXCLUDED') continue;
+
             const rawUid = String(logRows[i][6] || '').trim();
             const normUid = normalizeUid_(rawUid);
             const elapsedSec = logRows[i][8] === '' ? 0 : Number(logRows[i][8]) || 0;
@@ -1413,7 +1617,7 @@ function closePendingSlotsForRun(runId, defaultStatus) {
     for (let i = 1; i < logRows.length; i++) {
         const rId = String(logRows[i][1] || '').trim().toUpperCase();
         const status = String(logRows[i][9] || 'PENDING').trim().toUpperCase();
-        if (rId !== targetRunId || status !== 'PENDING') continue;
+        if (rId !== targetRunId || status !== 'PENDING') continue; // EXCLUDED dilewati
 
         const zone = normalizeZone_(logRows[i][4]) || String(logRows[i][4] || '').trim().toUpperCase();
         const elapsedSec = getZoneTimeoutSec_(cfg, zone);
@@ -1436,21 +1640,19 @@ function closePendingSlotsForRun(runId, defaultStatus) {
     return { runId: targetRunId, updated, status: finalStatus };
 }
 
-// force update
 function closeUlarAPendingTimeout() {
     return closePendingSlotsForRun('ULAR-A', 'TIMEOUT');
 }
 
 function resetDrawOrder_() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName('DrawOrder'); // sesuaikan nama sheet jika berbeda
+    const sheet = ss.getSheetByName('DrawOrder');
     if (!sheet) {
         throw new Error('Sheet "DrawOrder" tidak ditemukan');
     }
 
     const lastRow = sheet.getLastRow();
     if (lastRow > 1) {
-        // Hapus semua baris data, tapi biarkan baris 1 (header) tetap ada
         sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).clearContent();
     }
 

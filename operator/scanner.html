@@ -362,17 +362,19 @@
             left: 50%;
             transform: translateX(-50%);
             z-index: 50;
-            padding: 10px 18px;
+            padding: 12px 22px;
             border-radius: 999px;
             background: rgba(60, 14, 10, .95);
             border: 1px solid rgba(255, 190, 118, .5);
-            font-size: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: .02em;
             max-width: 94vw;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             opacity: 0;
-            transition: opacity .12s ease;
+            transition: opacity .15s ease;
             pointer-events: none;
         }
 
@@ -474,6 +476,7 @@
         const DEDUP_WINDOW_MS = 1200;
         const SCAN_DEBOUNCE_MS = 80;
         const RETRY_INTERVAL_MS = 5000;
+        const TOAST_DURATION_MS = 3200;
 
         const params = new URLSearchParams(location.search);
         const rawZoneOrCp = String(params.get('zone') || params.get('cp') || 'CP1').trim().toUpperCase();
@@ -499,8 +502,13 @@
         let lastScanKey = '';
         let lastScanAt = 0;
         const tagCache = new Map();
-        const runStartLocalMap = new Map(); // runId -> epoch ms (dari snapshot lokal/server)
+        const runStartLocalMap = new Map();
         const retryQueue = [];
+
+        function normalizeUid(val) {
+            if (val === null || val === undefined) return '';
+            return String(val).replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
+        }
 
         function isAuthenticated() {
             return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
@@ -558,7 +566,7 @@
             el.textContent = msg;
             el.className = kind ? `show is-${kind}` : 'show';
             clearTimeout(toast.t);
-            toast.t = setTimeout(() => el.classList.remove('show'), 2200);
+            toast.t = setTimeout(() => el.classList.remove('show'), TOAST_DURATION_MS);
         }
 
         function focusInput() {
@@ -584,8 +592,51 @@
             }
         }
 
+        function indexSnapshotParticipantsAndSlots(data) {
+            if (!data || typeof data !== 'object') return;
+
+            const slotByUid = new Map();
+            if (Array.isArray(data.zoneLogs)) {
+                data.zoneLogs.forEach(row => {
+                    if (!row || typeof row !== 'object') return;
+                    const uid = normalizeUid(row.rfid_uid);
+                    const slotLabel = String(row.slot_label || '').trim();
+                    if (uid && slotLabel && !slotByUid.has(uid)) {
+                        slotByUid.set(uid, slotLabel);
+                    }
+                });
+            }
+
+            if (Array.isArray(data.participants)) {
+                data.participants.forEach(p => {
+                    if (!p || typeof p !== 'object') return;
+                    const uid = normalizeUid(p.rfid_uid || p.rfidUid);
+                    if (!uid) return;
+                    const team = String(p.team || '').trim().toUpperCase();
+                    const playerNo = String(p.player_no || p.playerNo || '').trim().toUpperCase();
+                    const slotLabel = slotByUid.get(uid) || (team && playerNo ? `${team} ${playerNo}` : playerNo);
+                    const prev = tagCache.get(uid) || {};
+                    tagCache.set(uid, Object.assign({}, prev, {
+                        playerNo: playerNo || prev.playerNo || '',
+                        slotLabel: slotLabel || prev.slotLabel || '',
+                        team: team.toLowerCase() || prev.team || '',
+                        squad: String(p.squad || prev.squad || '').toUpperCase()
+                    }));
+                });
+            }
+
+            slotByUid.forEach((slotLabel, uid) => {
+                const prev = tagCache.get(uid) || {};
+                if (!prev.slotLabel) {
+                    tagCache.set(uid, Object.assign({}, prev, { slotLabel }));
+                }
+            });
+        }
+
         function extractRunningFromServerData(data, targetSquad) {
             if (!data || typeof data !== 'object') return false;
+            indexSnapshotParticipantsAndSlots(data);
+
             if (data.isRunning === true || data.anyRunning === true || data.running === true) return true;
             if (String(data.status || '').toUpperCase() === 'RUNNING') return true;
 
@@ -691,16 +742,25 @@
             }, 4000);
         }
 
-        function formatSlotLabel(data, fallbackTeam, fallbackSquad, fallbackRfid) {
-            const direct = String((data && data.slotLabel) || '').trim();
-            if (direct && !/^player-\d+$/i.test(direct)) return direct;
+        function formatPlayerLabel(data, fallbackTeam, fallbackSquad, fallbackRfid) {
+            const uid = normalizeUid(fallbackRfid);
+            const cached = tagCache.get(uid);
 
-            const team = String((data && data.team) || fallbackTeam || '').trim().toUpperCase();
-            const squad = String((data && data.squad) || fallbackSquad || batch || '').trim().toUpperCase();
-            const match = direct.match(/(\d+)$/) || String((data && data.slotKey) || '').match(/_P0?(\d+)$/i);
+            const directPlayerNo = String((data && (data.playerNo || data.player_no)) || (cached && cached.playerNo) || '').trim();
+            const team = String((data && data.team) || fallbackTeam || (cached && cached.team) || '').trim().toUpperCase();
+            const squad = String((data && data.squad) || fallbackSquad || (cached && cached.squad) || batch || '').trim().toUpperCase();
+
+            if (directPlayerNo) {
+                return team ? `${team} ${directPlayerNo}` : directPlayerNo;
+            }
+
+            const directSlot = String((data && data.slotLabel) || (cached && cached.slotLabel) || '').trim();
+            if (directSlot && !/^player-\d+$/i.test(directSlot)) return directSlot;
+
+            const match = directSlot.match(/(\d+)$/) || String((data && data.slotKey) || '').match(/_P0?(\d+)$/i);
             if (team && match) return `${team} ${squad}-${Number(match[1])}`;
             if (team && squad) return `${team} ${squad}`;
-            return fallbackRfid || '-';
+            return 'NO-PLAYER';
         }
 
         function formatLocalClock(ms) {
@@ -729,39 +789,43 @@
 
             api('processRfidTap', reqPayload, 15000)
                 .then(data => {
-                    const rfidId = reqPayload.rfidId;
-                    if (data && data.team) {
+                    const rfidId = normalizeUid(reqPayload.rfidId);
+                    const prev = tagCache.get(rfidId) || {};
+                    const playerNo = String((data && (data.playerNo || data.player_no)) || prev.playerNo || '').trim();
+                    const slotLabel = formatPlayerLabel(data, data && data.team, (data && data.squad) || reqPayload.squad, rfidId);
+
+                    if (data && (data.team || playerNo || data.slotLabel)) {
                         tagCache.set(rfidId, {
-                            playerId: data.playerId || rfidId,
-                            slotLabel: formatSlotLabel(data, data.team, data.squad || reqPayload.squad, rfidId),
-                            team: data.team,
-                            squad: data.squad || reqPayload.squad,
-                            elapsedMs: data.elapsedMs || 0
+                            playerNo: playerNo || prev.playerNo || '',
+                            slotLabel,
+                            team: (data && data.team) || prev.team || '',
+                            squad: (data && data.squad) || reqPayload.squad || prev.squad || '',
+                            elapsedMs: (data && data.elapsedMs) || 0
                         });
                     }
 
-                    const label = formatSlotLabel(data, reqPayload.team, reqPayload.squad, rfidId);
                     const timeStr = formatLocalElapsed(reqPayload, data);
                     flashPortal('ok');
 
                     if (data && data.duplicate) {
-                        toast(`${label} · DUPLICATE (${timeStr})`, 'ok');
+                        toast(`${slotLabel} · DUPLICATE (${timeStr})`, 'ok');
                     } else if (data && String(data.status || '').toUpperCase() === 'TIMEOUT') {
-                        toast(`${label} · TIMEOUT (${timeStr})`, 'err');
+                        toast(`${slotLabel} · TIMEOUT (${timeStr})`, 'err');
                     } else {
-                        toast(`${label} · ${timeStr}${isRetry ? ' [SYNC]' : ''}`, 'ok');
+                        toast(`${slotLabel} · ${timeStr}${isRetry ? ' [SYNC]' : ''}`, 'ok');
                     }
                 })
                 .catch(err => {
                     const msg = (err && err.message) || 'Scan ditolak';
                     const isTransient = /timeout|failed to fetch|network|http 5\d\d/i.test(msg);
+                    const playerLabel = formatPlayerLabel(null, reqPayload.team, reqPayload.squad, reqPayload.rfidId);
                     if (isTransient) {
                         retryQueue.push(reqPayload);
                         scheduleRetry();
-                        toast(`${reqPayload.rfidId} antre lokal (${formatLocalClock(reqPayload.scannedAt)})`);
+                        toast(`${playerLabel} antre lokal (${formatLocalClock(reqPayload.scannedAt)})`);
                     } else {
                         flashPortal('err');
-                        toast(`${reqPayload.rfidId}: ${msg}`, 'err');
+                        toast(`${playerLabel}: ${msg}`, 'err');
                     }
                 })
                 .finally(() => {
@@ -784,7 +848,7 @@
 
         function captureScan() {
             if (!isAuthenticated()) return;
-            const rfidId = String(rfidInput.value || '').replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
+            const rfidId = normalizeUid(rfidInput.value);
             rfidInput.value = '';
             focusInput();
             if (rfidId.length < 4) return;
@@ -812,7 +876,7 @@
                 resetOverride: true
             };
 
-            const quickLabel = (cached && cached.slotLabel) || rfidId;
+            const quickLabel = formatPlayerLabel(null, cached && cached.team, batch, rfidId);
             flashPortal('ok');
             toast(`${quickLabel} · ${formatLocalClock(scannedAt)}`, 'ok');
             sendTapBackground(reqPayload, false);
