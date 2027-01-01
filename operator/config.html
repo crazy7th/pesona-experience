@@ -653,41 +653,10 @@
             <button type="button" class="tab-btn" data-tab="roster" role="tab">👥 Live Roster</button>
         </nav>
 
-        <!-- TAB 1: Live Roster (Non-Destructive) -->
-        <section id="tab-roster" class="card">
-            <div class="card-head">
-                <div>
-                    <div class="brand-eyebrow mono">Non-Destructive · Live Safe</div>
-                    <h2 class="card-title">Update Jumlah Pemain (Game Aktif)</h2>
-                </div>
-                <span class="pill ok">AMAN SAAT RUNNING</span>
-            </div>
-            <p class="card-desc">
-                Mengubah <code>PLAYERS_PER_SQUAD</code> tanpa menghapus data <code>CLEAR/TIMEOUT</code> yang sudah
-                masuk.
-                Slot yang melebihi jumlah baru otomatis ditandai <code>EXCLUDED</code> (dan bisa diaktifkan kembali
-                kapan saja).
-            </p>
-            <div class="roster-control-row">
-                <div class="stepper">
-                    <button type="button" id="rosterMinus" aria-label="Kurangi">−</button>
-                    <input id="rosterSizeInput" type="number" min="1" max="50" step="1" value="10">
-                    <button type="button" id="rosterPlus" aria-label="Tambah">+</button>
-                </div>
-                <div class="presets">
-                    <button type="button" class="preset-btn" data-set-roster="8">8 / squad</button>
-                    <button type="button" class="preset-btn" data-set-roster="10">10 / squad</button>
-                    <button type="button" class="preset-btn" data-set-roster="12">12 / squad</button>
-                    <button type="button" class="preset-btn" data-set-roster="15">15 / squad</button>
-                </div>
-            </div>
-            <div style="display:flex;justify-content:flex-end;">
-                <button type="button" class="btn btn-primary" id="updateRosterBtn">Terapkan Roster Aktif</button>
-            </div>
-        </section>
+        
 
-        <!-- TAB 2: Scoring & Timeout Config -->
-        <section id="tab-config" class="card hidden">
+        <!-- TAB 1: Scoring & Timeout Config -->
+        <section id="tab-config" class="card">
             <div class="card-head">
                 <div>
                     <div class="brand-eyebrow mono">Sheet Config · Auto Recalculate</div>
@@ -767,7 +736,7 @@
             </div>
         </section>
 
-        <!-- TAB 3: Rebuild & Auto-Reset (Destructive) -->
+        <!-- TAB 2: Rebuild & Auto-Reset (Destructive) -->
         <section id="tab-rebuild" class="card danger-zone hidden">
             <div class="card-head">
                 <div>
@@ -823,6 +792,39 @@
 
             <div style="display:flex;justify-content:flex-end;">
                 <button type="button" class="btn btn-danger" id="rebuildBtn">Rebuild &amp; Auto-Reset</button>
+            </div>
+        </section>
+
+        <!-- TAB 3: Live Roster (Non-Destructive) -->
+        <section id="tab-roster" class="card hidden">
+            <div class="card-head">
+                <div>
+                    <div class="brand-eyebrow mono">Non-Destructive · Live Safe</div>
+                    <h2 class="card-title">Update Jumlah Pemain (Game Aktif)</h2>
+                </div>
+                <span class="pill ok">AMAN SAAT RUNNING</span>
+            </div>
+            <p class="card-desc">
+                Mengubah <code>PLAYERS_PER_SQUAD</code> tanpa menghapus data <code>CLEAR/TIMEOUT</code> yang sudah
+                masuk.
+                Slot yang melebihi jumlah baru otomatis ditandai <code>EXCLUDED</code> (dan bisa diaktifkan kembali
+                kapan saja).
+            </p>
+            <div class="roster-control-row">
+                <div class="stepper">
+                    <button type="button" id="rosterMinus" aria-label="Kurangi">−</button>
+                    <input id="rosterSizeInput" type="number" min="1" max="50" step="1" value="10">
+                    <button type="button" id="rosterPlus" aria-label="Tambah">+</button>
+                </div>
+                <div class="presets">
+                    <button type="button" class="preset-btn" data-set-roster="8">8 / squad</button>
+                    <button type="button" class="preset-btn" data-set-roster="10">10 / squad</button>
+                    <button type="button" class="preset-btn" data-set-roster="12">12 / squad</button>
+                    <button type="button" class="preset-btn" data-set-roster="15">15 / squad</button>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+                <button type="button" class="btn btn-primary" id="updateRosterBtn">Terapkan Roster Aktif</button>
             </div>
         </section>
 
