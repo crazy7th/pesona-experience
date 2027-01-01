@@ -500,50 +500,17 @@
 
         .title-main {
             font-family: "Orbitron", sans-serif;
+            font-size: clamp(38px, 8vw, 100px);
+            font-weight: 600;
+            line-height: 1.12;
+            letter-spacing: -.045em;
             margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: clamp(4px, 1vw, 12px);
             color: #fff5ea;
+            text-shadow: 0 0 35px rgba(255, 190, 118, .28);
         }
 
-        .title-brand {
-            font-family: "DM Mono", monospace;
-            font-size: clamp(14px, 2.1vw, 24px);
-            font-weight: 500;
-            letter-spacing: .58em;
-            padding-left: .58em;
-            color: var(--gold);
-            text-shadow: 0 0 20px rgba(255, 190, 118, .45);
-        }
-
-        .title-hero {
-            font-size: clamp(38px, 8.2vw, 108px);
-            font-weight: 800;
-            line-height: 0.98;
-            letter-spacing: -.03em;
-            background: linear-gradient(180deg, #ffffff 12%, #ffe3be 52%, #d97724 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            filter: drop-shadow(0 0 28px rgba(255, 190, 118, .28));
-        }
-
-        .title-year {
-            font-family: "Playfair Display", serif;
-            font-style: italic;
-            font-weight: 700;
-            font-size: clamp(22px, 3.6vw, 44px);
-            letter-spacing: .24em;
-            line-height: 1.1;
-            margin-top: 6px;
-            padding: 4px 20px 6px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 190, 118, .42);
-            background: linear-gradient(90deg, rgba(255, 190, 118, .06), rgba(255, 190, 118, .18), rgba(255, 190, 118, .06));
-            color: var(--gold-bright);
-            text-shadow: 0 0 18px rgba(255, 190, 118, .35);
+        .title-main span {
+            display: block;
         }
 
         .title-line {
@@ -991,9 +958,9 @@
         <section class="title-screen" id="titleScreen">
             <div class="title-kicker">WELCOME TO TEAM WORK PROGRAM</div>
             <h1 class="title-main" aria-label="NITI ANNUAL GAMES 2027">
-                <span class="title-brand">NITI</span>
-                <span class="title-hero">ANNUAL GAMES</span>
-                <span class="title-year">2027</span>
+                <span>NITI</span>
+                <span>ANNUAL GAMES</span>
+                <span>2027</span>
             </h1>
             <div class="title-line"></div>
             <div class="title-sub">POWER . RESPECT . TRUST</div>
