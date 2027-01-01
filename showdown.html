@@ -762,10 +762,11 @@
                         playerPts += pts;
                         playerBonus += bonusPts;
                         const timeLabel = elapsedVal > 0 ? fmtClock(elapsedVal) : 'DONE';
-                        const bonusTag = hasBonus
-                            ? `${BONUS_STAR_SVG}<span>+${bonusPts}</span>`
-                            : `+${pts}`;
-                        return `<div class="zone-cell clear ${hasBonus ? 'has-bonus' : ''}" title="${hasBonus ? `Bonus +${bonusPts} pts` : `Base +${pts} pts`}">${timeLabel} · ${bonusTag}</div>`;
+                        const bonusMark = hasBonus ? `<span class="opacity-90">${BONUS_STAR_SVG}</span>` : '';
+                        const tip = hasBonus
+                            ? `CLEAR · ${timeLabel} · Total ${pts} pts (Bonus +${bonusPts})`
+                            : `CLEAR · ${timeLabel} · Total ${pts} pts`;
+                        return `<div class="zone-cell clear ${hasBonus ? 'has-bonus' : ''}" title="${tip}">${timeLabel}${bonusMark}</div>`;
                     }
                     allClear = false;
                     if (st === 'TIMEOUT') {
@@ -784,8 +785,8 @@
                 const rowCls = anyTimeout
                     ? 'is-timeout'
                     : (allClear ? `is-done ${hasPlayerBonus ? 'has-bonus' : ''}` : (runStatus === 'RUNNING' ? 'is-live' : ''));
-                const bonusBadge = (allClear && hasPlayerBonus)
-                    ? `<span class="bonus-pill">${BONUS_STAR_SVG}BONUS</span>`
+                const bonusBadge = hasPlayerBonus
+                    ? `<span class="bonus-pill" title="Termasuk bonus +${playerBonus} pts">${BONUS_STAR_SVG}BONUS</span>`
                     : '';
 
                 return `
@@ -797,7 +798,7 @@
                         </span>
                         ${cells.join('')}
                         <span class="mono text-xs font-extrabold text-right">
-                            <span class="pts-badge ${hasPlayerBonus ? 'has-bonus' : ''}">${playerPts}</span>
+                            <span class="pts-badge ${hasPlayerBonus ? 'has-bonus' : ''}" title="${hasPlayerBonus ? `Total ${playerPts} pts (Bonus +${playerBonus})` : `Total ${playerPts} pts`}">${playerPts}</span>
                         </span>
                     </div>
                 `;
