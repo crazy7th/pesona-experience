@@ -537,6 +537,31 @@
             background: #b91c1c;
         }
 
+        @media (max-width: 768px) {
+
+            #clockChip,
+            .z-meta {
+                display: none !important;
+            }
+
+            .matrix-head,
+            .matrix-row {
+                min-width: 0;
+                grid-template-columns: 42px minmax(98px, 1fr) repeat(3, auto);
+                gap: 5px;
+            }
+
+            .zone-cell {
+                justify-content: center;
+                padding: 4px;
+            }
+
+            .btn-force {
+                padding: 6px 7px;
+                font-size: 8.5px;
+            }
+        }
+
         @media (max-width: 640px) {
             .bar {
                 gap: 6px;

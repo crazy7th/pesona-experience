@@ -146,11 +146,32 @@
             border-color: #6ee7b7;
         }
 
+        .player-row.is-done.has-bonus {
+            background: linear-gradient(110deg, #fffbeb 0%, #fef3c7 55%, #ecfdf5 100%);
+            border-color: #f59e0b;
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.16);
+        }
+
         .player-row.is-timeout {
             background: #fff5f5;
             color: #0f172a;
             border-color: #fecaca;
             border-left: 4px solid #dc2626;
+        }
+
+        .bonus-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            color: #0f172a;
+            font-family: "Orbitron", sans-serif;
+            font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            flex-shrink: 0;
         }
 
         .zone-cell {
@@ -162,11 +183,17 @@
             font-weight: 700;
             background: rgba(15, 23, 42, 0.05);
             color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
         }
 
         .zone-cell.live {
             background: #e0f2fe;
             color: #0369a1;
+            border: 1px solid #7dd3fc;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
         }
 
         .sync-btn {
@@ -206,10 +233,25 @@
             color: #065f46;
         }
 
+        .zone-cell.clear.has-bonus {
+            background: linear-gradient(135deg, #fef08a 0%, #fde68a 55%, #fcd34d 100%);
+            color: #78350f;
+            border: 1px solid #f59e0b;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+        }
+
         .zone-cell.timeout {
             background: #fee2e2;
             color: #991b1b;
             border: 1px solid #fca5a5;
+        }
+
+        .pts-badge.has-bonus {
+            color: #b45309;
+            background: #fef3c7;
+            padding: 2px 6px;
+            border-radius: 6px;
+            border: 1px solid #fcd34d;
         }
 
         .alert-toast {
@@ -364,13 +406,14 @@
         };
         const STATIC_TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
 
-        // Samakan dengan TEAM_SLOT_BASE di Code.gs jika memakai offset label (misal ular: 40 -> ULAR A-41)
         const TEAM_SLOT_BASE = {
             macan: 0,
             buaya: 0,
             ular: 0,
             harimau: 0
         };
+
+        const BONUS_STAR_SVG = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.67L12 17.46l-5.95 3.15 1.14-6.67-4.84-4.72 6.7-.97L12 2.2z"/></svg>`;
 
         const q = new URLSearchParams(location.search);
         let selectedMode = (q.get('team') || 'AUTO').toLowerCase();
@@ -624,7 +667,9 @@
 
             if (status === 'RUNNING') {
                 document.querySelectorAll('.zone-cell[data-live-zone="1"]').forEach(el => {
-                    el.textContent = fmtClock(elapsed);
+                    const zoneStart = Number(el.dataset.zoneStartSec || 0);
+                    const zoneElapsed = Math.max(0, elapsed - zoneStart);
+                    el.textContent = fmtClock(zoneElapsed);
                 });
             }
 
@@ -684,6 +729,7 @@
                 const slotNum = offset + idx + 1;
                 const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
                 let playerPts = 0;
+                let playerBonus = 0;
                 let anyTimeout = false;
                 let allClear = true;
                 let rawLabel = '';
@@ -699,15 +745,27 @@
                     return { zone, rec, st };
                 });
 
+                const activeZoneIdx = zoneRecords.findIndex(({ st }) => st !== 'CLEAR' && st !== 'TIMEOUT');
+                const prevFinishedElapsed = activeZoneIdx > 0
+                    ? getElapsedFromRec(zoneRecords[activeZoneIdx - 1].rec)
+                    : 0;
+
                 const slotLabel = formatSlotLabel(activeTeam, viewSquad, slotNum, rawLabel);
 
                 const cells = zoneRecords.map(({ rec, st }, zIdx) => {
                     const elapsedVal = getElapsedFromRec(rec);
                     if (st === 'CLEAR') {
-                        const pts = (Number(rec && rec.base_pts) || 0) + (Number(rec && rec.bonus_pts) || 0);
+                        const basePts = Number(rec && rec.base_pts) || 0;
+                        const bonusPts = Number(rec && rec.bonus_pts) || 0;
+                        const pts = basePts + bonusPts;
+                        const hasBonus = bonusPts > 0;
                         playerPts += pts;
+                        playerBonus += bonusPts;
                         const timeLabel = elapsedVal > 0 ? fmtClock(elapsedVal) : 'DONE';
-                        return `<div class="zone-cell clear">${timeLabel} · +${pts}</div>`;
+                        const bonusTag = hasBonus
+                            ? `${BONUS_STAR_SVG}<span>+${bonusPts}</span>`
+                            : `+${pts}`;
+                        return `<div class="zone-cell clear ${hasBonus ? 'has-bonus' : ''}" title="${hasBonus ? `Bonus +${bonusPts} pts` : `Base +${pts} pts`}">${timeLabel} · ${bonusTag}</div>`;
                     }
                     allClear = false;
                     if (st === 'TIMEOUT') {
@@ -715,19 +773,32 @@
                         const toLabel = elapsedVal > 0 ? `TO ${fmtClock(elapsedVal)}` : 'TIMEOUT';
                         return `<div class="zone-cell timeout">${toLabel}</div>`;
                     }
-                    if (runStatus === 'RUNNING' && zIdx === 0) {
-                        return `<div class="zone-cell live" data-live-zone="1">${fmtClock(runElapsed)}</div>`;
+                    if (runStatus === 'RUNNING' && zIdx === activeZoneIdx) {
+                        const zoneElapsed = Math.max(0, runElapsed - prevFinishedElapsed);
+                        return `<div class="zone-cell live" data-live-zone="1" data-zone-start-sec="${prevFinishedElapsed}">${fmtClock(zoneElapsed)}</div>`;
                     }
                     return `<div class="zone-cell">--:--</div>`;
                 });
 
-                const rowCls = anyTimeout ? 'is-timeout' : (allClear ? 'is-done' : (runStatus === 'RUNNING' ? 'is-live' : ''));
+                const hasPlayerBonus = playerBonus > 0;
+                const rowCls = anyTimeout
+                    ? 'is-timeout'
+                    : (allClear ? `is-done ${hasPlayerBonus ? 'has-bonus' : ''}` : (runStatus === 'RUNNING' ? 'is-live' : ''));
+                const bonusBadge = (allClear && hasPlayerBonus)
+                    ? `<span class="bonus-pill">${BONUS_STAR_SVG}BONUS</span>`
+                    : '';
+
                 return `
                     <div class="player-row ${rowCls} matrix-grid">
                         <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
-                        <span class="text-sm font-extrabold truncate">${slotLabel}</span>
+                        <span class="text-sm font-extrabold truncate flex items-center gap-1.5 min-w-0">
+                            <span class="truncate">${slotLabel}</span>
+                            ${bonusBadge}
+                        </span>
                         ${cells.join('')}
-                        <span class="mono text-xs font-extrabold text-right">${playerPts}</span>
+                        <span class="mono text-xs font-extrabold text-right">
+                            <span class="pts-badge ${hasPlayerBonus ? 'has-bonus' : ''}">${playerPts}</span>
+                        </span>
                     </div>
                 `;
             }).join('');
