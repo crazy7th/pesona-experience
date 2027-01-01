@@ -373,8 +373,8 @@
         }
 
         .obs-row {
-            height: 44px;
-            padding: 0 14px;
+            min-height: 44px;
+            padding: 8px 14px;
             border-radius: 12px;
             background: rgba(0, 0, 0, .26);
             border: 1px solid rgba(255, 255, 255, .08);
@@ -515,7 +515,8 @@
             </div>
 
             <form id="lookupForm" class="panel w-full p-3.5 flex flex-row gap-2.5">
-                <input id="queryInput" type="text" inputmode="numeric" autocomplete="off" placeholder="input id (example: 999)"
+                <input id="queryInput" type="text" inputmode="numeric" autocomplete="off"
+                    placeholder="input id (example: A-1)"
                     class="flex-1 min-w-0 rounded-xl border border-[#ffbe76]/30 px-4 py-3 text-sm mono bg-white text-[#8f2d0e] placeholder:text-[#7b7b7b] focus:outline-none focus:border-[#ffbe76]">
                 <button id="lookupBtn" type="submit" class="btn-gold px-6 py-3 text-xs shrink-0">
                     ENTER
@@ -545,18 +546,22 @@
                     </div>
 
                     <div class="relative z-10 mt-7">
-                        <div class="text-[9.5px] mono tracking-[.3em] text-white/55 uppercase">WARRIOR</div>
+                        <div class="text-[9.5px] mono tracking-[.3em] text-white/55 uppercase">NITI</div>
                         <h2 id="playerName"
                             class="display text-3xl sm:text-4xl font-black text-white mt-1 break-words leading-tight">
-                            LOADING...
+                            WARRIOR
                         </h2>
-                        <div
-                            class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/35 border border-white/20">
-                            <span class="w-2 h-2 rounded-full bg-[var(--accent)]"></span>
-                            <span id="teamName"
-                                class="display text-xs font-extrabold tracking-[.16em] text-[var(--accent)]">
-                                SYNCING
-                            </span>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <div
+                                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/35 border border-white/20">
+                                <span class="w-2 h-2 rounded-full bg-[var(--accent)]"></span>
+                                <span id="teamName"
+                                    class="display text-xs font-extrabold tracking-[.16em] text-[var(--accent)]">
+                                    SYNCING
+                                </span>
+                            </div>
+                            <span id="playerNameSub"
+                                class="text-xs mono text-white/75 px-2.5 py-1 rounded-full bg-black/25 border border-white/10 hidden"></span>
                         </div>
                     </div>
 
@@ -593,16 +598,48 @@
         const $ = id => document.getElementById(id);
 
         const CHALLENGE_BLUEPRINT = [
-            { code: 'CP1', label: 'CHALLENGE-1', theme: 'POWER', defaultPoints: 50, obstacles: ['Zigzag Jump', 'Monkey Bar', 'Ignition Jump'] },
-            { code: 'CP2', label: 'CHALLENGE-2', theme: 'TRUST', defaultPoints: 50, obstacles: ['Balance Beam', 'Rope Traverse', 'Blind Signal'] },
-            { code: 'CP3', label: 'CHALLENGE-3', theme: 'RESPECT', defaultPoints: 50, obstacles: ['Wall Climb', 'Shield Carry', 'Final Gate'] }
+            {
+                code: 'CP1',
+                label: 'CHALLENGE-1',
+                theme: 'POWER ZONE',
+                defaultPoints: 50,
+                obstacles: [
+                    '1. Zig zag jump',
+                    '2. Monkey bar',
+                    '3. Slide barrel'
+                ]
+            },
+            {
+                code: 'CP2',
+                label: 'CHALLENGE-2',
+                theme: 'RESPECT ZONE',
+                defaultPoints: 50,
+                obstacles: [
+                    '4. Balancing speed (jalan 2 besi)',
+                    '5. Cylinder relay (pindah lompat ke bantal-bantal)',
+                    '6. Roller Rush (berguling)',
+                    '7. Army crawl (merayap di air)'
+                ]
+            },
+            {
+                code: 'CP3',
+                label: 'CHALLENGE-3',
+                theme: 'TRUST ZONE',
+                defaultPoints: 50,
+                obstacles: [
+                    '8. Net Climbing',
+                    '9. Wall Climbing',
+                    '10. Triangle Net Walk (jalan segitiga)',
+                    '11. Silent signal (paralon)'
+                ]
+            }
         ];
 
         const TEAM_ALIASES = {
-            tiger: 'tiger', merah: 'tiger', red: 'tiger',
-            cobra: 'cobra', biru: 'cobra', blue: 'cobra',
-            leopard: 'leopard', kuning: 'leopard', yellow: 'leopard',
-            crocodile: 'crocodile', hijau: 'crocodile', green: 'crocodile'
+            tiger: 'tiger', macan: 'tiger', merah: 'tiger', red: 'tiger',
+            cobra: 'cobra', ular: 'cobra', biru: 'cobra', blue: 'cobra',
+            leopard: 'leopard', harimau: 'leopard', kuning: 'leopard', yellow: 'leopard',
+            crocodile: 'crocodile', buaya: 'crocodile', hijau: 'crocodile', green: 'crocodile'
         };
 
         const SVG_CHECK = `<svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7.5"/></svg>`;
@@ -647,7 +684,9 @@
         function showLoadingStats(lookup) {
             $('playerCard').className = 'card tiger';
             $('playerIdText').textContent = lookup.playerId || lookup.rfidId || '000';
-            $('playerName').textContent = 'LOADING...';
+            $('playerName').textContent = 'WARRIOR';
+            $('playerNameSub').textContent = 'LOADING...';
+            $('playerNameSub').classList.remove('hidden');
             $('teamName').textContent = 'SYNCING';
             $('clearedSummary').textContent = '0/3';
             $('totalTimeText').textContent = '--:--';
@@ -732,9 +771,10 @@
 
         function renderPlayerStats(rawData) {
             const player = rawData.player || rawData;
-            const teamKey = normalizeTeam(player.team || rawData.team);
+            const rawTeam = String(player.team || rawData.team || '').trim();
+            const teamKey = normalizeTeam(rawTeam);
             const playerId = String(player.playerId ?? player.player_id ?? rawData.playerId ?? '').trim();
-            const playerName = String(player.playerName ?? player.player_name ?? player.name ?? 'WARRIOR').trim();
+            const playerName = String(player.playerName ?? player.player_name ?? player.name ?? '').trim();
 
             const challenges = buildChallengesFromPayload(rawData);
             const clearedCount = challenges.filter(c => c.isPassed).length;
@@ -744,8 +784,15 @@
             const totalPoints = Number(rawData.totalPoints ?? player.points ?? computedPoints) || 0;
 
             $('playerCard').className = 'card ' + teamKey;
-            $('playerName').textContent = playerName;
-            $('teamName').textContent = teamKey.toUpperCase();
+            $('playerName').textContent = 'WARRIOR';
+            if (playerName) {
+                $('playerNameSub').textContent = playerName;
+                $('playerNameSub').classList.remove('hidden');
+            } else {
+                $('playerNameSub').textContent = '';
+                $('playerNameSub').classList.add('hidden');
+            }
+            $('teamName').textContent = (rawTeam || teamKey).toUpperCase();
             $('playerIdText').textContent = playerId || '000';
 
             $('clearedSummary').textContent = `${clearedCount}/${challenges.length}`;
@@ -763,7 +810,7 @@
                     const textClass = obs.done ? 'text-white' : obs.failed ? 'text-rose-200' : 'text-white/60';
                     return `
                         <div class="obs-row">
-                            <span class="text-sm ${textClass} truncate">${obs.name}</span>
+                            <span class="text-sm ${textClass}">${obs.name}</span>
                             ${icon}
                         </div>
                     `;

@@ -24,7 +24,7 @@ const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
 const SLOTS_PER_SQUAD = 15; // fallback jika PLAYERS_PER_SQUAD belum ada di Config
 
 const DEFAULT_CONFIG = {
-    PLAYERS_PER_SQUAD: 15,
+    PLAYERS_PER_SQUAD: 10,
     POINTS_ZONE_CLEAR: 50,
     POINTS_ZONE_BONUS: 20,
     BONUS_CUTOFF_Z1_MIN: 5,
@@ -528,6 +528,13 @@ function handleRequest_(rawPayload) {
                 break;
             case 'resetDrawOrder':
                 data = resetDrawOrder_();
+                break;
+            case 'getPlayerLogs':
+                data = getPlayerLogs_(payload);
+                break;
+            case 'lookupParticipant':
+                data = lookupWristband_(normalizeUid_(payload.rfidUid || payload.rfidId || payload.rfid));
+                if (!data) throw new Error('Gelang belum terdaftar.');
                 break;
             default:
                 return jsonOut_({ success: false, error: `Unknown action: ${action}` });
@@ -1657,4 +1664,119 @@ function resetDrawOrder_() {
     }
 
     return { reset: true, drawOrder: [] };
+}
+
+function getPlayerLogs_(payload) {
+    const data = payload || {};
+    const inputRfid = normalizeUid_(data.rfidId || data.rfidUid || data.rfid);
+    const inputPid = String(data.playerId || data.playerNo || '').trim().toUpperCase();
+
+    if (!inputRfid && !inputPid) {
+        throw new Error('Player ID atau RFID ID wajib diisi.');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const partSh = ss.getSheetByName('Participants');
+    if (!partSh || partSh.getLastRow() < 2) {
+        throw new Error('Sheet Participants kosong.');
+    }
+
+    // 1. Cari profil pemain di Participants
+    const partRows = partSh.getDataRange().getValues().slice(1);
+    let player = null;
+
+    for (let i = partRows.length - 1; i >= 0; i--) {
+        const uid = normalizeUid_(partRows[i][0]);
+        const playerNo = String(partRows[i][1] || '').trim().toUpperCase();
+        const name = String(partRows[i][2] || '').trim();
+        const team = normalizeTeam_(partRows[i][3]) || String(partRows[i][3] || '').trim().toLowerCase();
+        const squad = normalizeSquad_(partRows[i][4]);
+        const status = String(partRows[i][5] || 'ACTIVE').trim().toUpperCase();
+
+        if (status === 'REPLACED') continue;
+
+        const matchRfid = inputRfid && uid === inputRfid;
+        const matchPid = inputPid && playerNo === inputPid;
+        if (matchRfid || matchPid) {
+            player = { rfidId: uid, playerId: playerNo, playerName: name, team, squad };
+            break;
+        }
+    }
+
+    if (!player) {
+        throw new Error(inputRfid ? 'Gelang belum terdaftar.' : `Player ID "${inputPid}" tidak ditemukan.`);
+    }
+
+    // 2. Mapping team v2 -> class warna kartu Portal
+    const TEAM_TO_CARD = {
+        macan: 'tiger',
+        ular: 'cobra',
+        harimau: 'leopard',
+        buaya: 'crocodile'
+    };
+
+    // 3. Mapping zone v2 -> kode CP Portal (urut Z1_POWER -> Z2_RESPECT -> Z3_TRUST)
+    const ZONE_TO_CP = {
+        Z1_POWER: 'CP1',
+        Z2_RESPECT: 'CP2',
+        Z3_TRUST: 'CP3'
+    };
+    const CP_ORDER = { CP1: 1, CP2: 2, CP3: 3 };
+
+    const logSh = ss.getSheetByName('ZoneLogs');
+    const logs = [];
+    let totalPoints = 0;
+
+    if (logSh && logSh.getLastRow() >= 2) {
+        const logRows = logSh.getDataRange().getValues().slice(1);
+        for (let i = 0; i < logRows.length; i++) {
+            const r = logRows[i];
+            const rUid = normalizeUid_(r[6]);
+            const rTeam = normalizeTeam_(r[2]);
+            const rSquad = normalizeSquad_(r[3]);
+            const rZone = normalizeZone_(r[4]);
+            const rStatus = String(r[9] || 'PENDING').trim().toUpperCase();
+
+            if (rStatus === 'EXCLUDED') continue;
+            if (!rUid || rUid !== player.rfidId) continue;
+
+            const cp = ZONE_TO_CP[rZone] || rZone;
+            const elapsedSec = r[8] === '' ? null : Number(r[8]);
+            const basePts = Number(r[10]) || 0;
+            const bonusPts = Number(r[11]) || 0;
+            const pts = basePts + bonusPts;
+
+            totalPoints += pts;
+
+            let mappedStatus = 'PENDING';
+            if (rStatus === 'CLEAR') mappedStatus = 'PASSED';
+            else if (rStatus === 'TIMEOUT') mappedStatus = 'FAILED';
+
+            logs.push({
+                session: rSquad === 'B' ? 'S2' : 'S1',
+                checkpoint: cp,
+                zone: rZone,
+                status: mappedStatus,
+                durationSec: elapsedSec,
+                points: pts,
+                basePts: basePts,
+                bonusPts: bonusPts,
+                finishTime: r[7] || ''
+            });
+        }
+    }
+
+    logs.sort((a, b) => (CP_ORDER[a.checkpoint] || 99) - (CP_ORDER[b.checkpoint] || 99));
+
+    return {
+        session: player.squad === 'B' ? 'S2' : 'S1',
+        totalPoints,
+        player: {
+            rfidId: player.rfidId,
+            team: TEAM_TO_CARD[player.team] || player.team,
+            playerId: player.playerId || player.rfidId,
+            playerName: player.playerName || 'WARRIOR'
+        },
+        logs
+    };
 }
