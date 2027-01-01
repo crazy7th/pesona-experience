@@ -541,9 +541,9 @@
         const $ = id => document.getElementById(id);
 
         const CHALLENGE_BLUEPRINT = [
-            { code: 'CP1', label: 'CHALLENGE-1', theme: 'POWER ZONE', defaultPoints: 50, obstacles: ['1. Zig zag jump', '2. Monkey bar', '3. Slide barrel'] },
-            { code: 'CP2', label: 'CHALLENGE-2', theme: 'RESPECT ZONE', defaultPoints: 50, obstacles: ['4. Balancing speed (jalan 2 besi)', '5. Cylinder relay (pindah lompat ke bantal-bantal)', '6. Roller Rush (berguling)', '7. Army crawl (merayap di air)'] },
-            { code: 'CP3', label: 'CHALLENGE-3', theme: 'TRUST ZONE', defaultPoints: 50, obstacles: ['8. Net Climbing', '9. Wall Climbing', '10. Triangle Net Walk (jalan segitiga)', '11. Silent signal (paralon)'] }
+            { code: 'CP1', label: 'CHALLENGE-1', theme: 'POWER ZONE', defaultPoints: 50, obstacles: ['1. Zig Zag Jump', '2. Monkey Bar', '3. Slide Barrel'] },
+            { code: 'CP2', label: 'CHALLENGE-2', theme: 'RESPECT ZONE', defaultPoints: 50, obstacles: ['1. Balancing Speed', '2. Cylinder Relay', '3. Roller Rush', '4. Army Crawl'] },
+            { code: 'CP3', label: 'CHALLENGE-3', theme: 'TRUST ZONE', defaultPoints: 50, obstacles: ['1. Net Climbing', '2. Wall Climbing', '3. Triangle Net Walk', '4. Silent Signal'] }
         ];
 
         const TEAM_ALIASES = {
@@ -643,7 +643,7 @@
             const rawTeam = String(player.team || rawData.team || selectedTeam).trim();
             const teamKey = normalizeTeam(rawTeam);
             const playerId = String(player.playerId ?? player.player_id ?? '').trim();
-            const playerName = String(player.playerName ?? player.player_name ?? '').trim();
+            // const playerName = String(player.playerName ?? player.player_name ?? '').trim();
 
             const challenges = buildChallengesFromPayload(rawData);
             const clearedCount = challenges.filter(c => c.isPassed).length;
@@ -653,7 +653,7 @@
             const totalPoints = Number(rawData.totalPoints ?? computedPoints) || 0;
 
             $('playerCard').className = 'card ' + teamKey;
-            $('playerName').textContent = playerName ? `${playerName} · WARRIOR` : 'WARRIOR';
+            // $('playerName').textContent = playerName ? `${playerName} · WARRIOR` : 'WARRIOR';
             $('teamName').textContent = rawTeam.toUpperCase();
             $('playerIdText').textContent = playerId || '000';
             $('clearedSummary').textContent = `${clearedCount}/${challenges.length}`;
