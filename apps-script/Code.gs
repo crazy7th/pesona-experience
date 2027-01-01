@@ -1160,6 +1160,8 @@ function getDrawData_() {
         const team = normalizeTeam_(r[3]);
         const squad = normalizeSquad_(r[4]);
         const status = String(r[5] || 'ACTIVE').trim().toUpperCase();
+        const leaderRaw = String(r[8] || '').trim().toLowerCase();
+        const isLeader = Boolean(leaderRaw) && !['false', '0', 'no', 'member', '-'].includes(leaderRaw);
 
         if (!team || !name || status === 'REPLACED') return;
 
@@ -1169,7 +1171,9 @@ function getDrawData_() {
             slotLabel: formatSlotLabel_(team, squad, playerNo || 1),
             rfidUid,
             team,
-            squad
+            squad,
+            isLeader,
+            leaderRole: isLeader ? String(r[8]).trim() : ''
         });
     });
 
