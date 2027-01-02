@@ -470,6 +470,15 @@
             try { localStorage.setItem(THEME_KEY, next); } catch (_) { }
         }
 
+        function fmtAvgTime(sec) {
+            const n = Number(sec);
+            if (!Number.isFinite(n) || n <= 0) return '--:--';
+            const total = Math.floor(n);
+            const mm = String(Math.floor(total / 60)).padStart(2, '0');
+            const ss = String(total % 60).padStart(2, '0');
+            return `${mm}:${ss}`;
+        }
+
         function normalizeTeam(raw) {
             const k = String(raw || '').trim().toLowerCase();
             if (['macan', 'tiger', 'merah'].includes(k)) return 'macan';
@@ -535,7 +544,7 @@
             const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
             const map = {};
             TEAM_ORDER.forEach(t => {
-                map[t] = { team: t, totalPoints: 0, zonePoints: 0, bonusPoints: 0, penaltyPoints: 0 };
+                map[t] = { team: t, totalPoints: 0, zonePoints: 0, bonusPoints: 0, penaltyPoints: 0, avgTimeSec: 0 };
             });
 
             summary.forEach(row => {
@@ -544,10 +553,12 @@
                 const aPts = Number(row.squad_a_pts) || 0;
                 const bPts = Number(row.squad_b_pts) || 0;
                 const winBonus = Number(row.avg_winner_bonus) || 0;
+                const avgSec = Number(row.avg_time_sec);
                 map[t].penaltyPoints = Number(row.penalty_pts) || 0;
                 map[t].bonusPoints += winBonus;
                 map[t].totalPoints = Number(row.final_total) || (aPts + bPts + map[t].penaltyPoints);
                 map[t].zonePoints = Math.max(0, aPts + bPts);
+                map[t].avgTimeSec = Number.isFinite(avgSec) && avgSec > 0 ? avgSec : 0;
             });
 
             derivedLogs.forEach(l => {
@@ -602,6 +613,7 @@
                 const heightPx = Math.max(116, Math.round((0.42 + 0.58 * norm) * (rankMaxHeight[row.rank] || 150)));
                 const isLeader = row.rank === 1;
                 const isOvertake = overtakenTeams.has(row.team);
+                const avgText = fmtAvgTime(row.avgTimeSec);
 
                 return `
                     <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
@@ -612,6 +624,7 @@
                             <div class="text-center min-w-0 w-full">
                                 <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
                                 <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints} · P ${row.penaltyPoints}</div>
+                                <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
                             </div>
                             <div class="text-center">
                                 <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
@@ -694,7 +707,7 @@
             } catch (_) {
                 if (!standings.length) {
                     standings = TEAM_ORDER.map((team, idx) => ({
-                        team, totalPoints: 0, zonePoints: 0, bonusPoints: 0, penaltyPoints: 0, rank: idx + 1
+                        team, totalPoints: 0, zonePoints: 0, bonusPoints: 0, penaltyPoints: 0, avgTimeSec: 0, rank: idx + 1
                     }));
                     renderPodium();
                 }
