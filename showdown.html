@@ -373,21 +373,21 @@
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 3000;
-        const MAX_RUN_SEC = 45 * 60;
+        const MAX_RUN_SEC = 30 * 60;
         const MAX_DEDUP_SIZE = 300;
         const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
         const CLEAR_STATUSES = ['CLEAR', 'CLEARED', 'FINISH', 'FINISHED', 'DONE', 'PASS', 'PASSED'];
 
         const VOICE_SCHEDULE = [
-            { elapsedSec: 10 * 60, minutesLeft: 5, zone: 'Z1_POWER', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
-            { elapsedSec: 14 * 60, minutesLeft: 1, zone: 'Z1_POWER', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
-            { elapsedSec: 15 * 60, minutesLeft: 0, zone: 'Z1_POWER', type: 'TIMEOUT', badge: 'TIME UP', msg: "Time's up, move to next zone" },
-            { elapsedSec: 25 * 60, minutesLeft: 5, zone: 'Z2_RESPECT', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
-            { elapsedSec: 29 * 60, minutesLeft: 1, zone: 'Z2_RESPECT', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
-            { elapsedSec: 30 * 60, minutesLeft: 0, zone: 'Z2_RESPECT', type: 'TIMEOUT', badge: 'TIME UP', msg: "Time's up, move to next zone" },
-            { elapsedSec: 40 * 60, minutesLeft: 5, zone: 'Z3_TRUST', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
-            { elapsedSec: 44 * 60, minutesLeft: 1, zone: 'Z3_TRUST', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
-            { elapsedSec: 45 * 60, minutesLeft: 0, zone: 'Z3_TRUST', type: 'GAME_OVER', badge: 'GAME OVER', msg: "Time's up, game over" }
+            { elapsedSec: 5 * 60, minutesLeft: 5, zone: 'Z1_POWER', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
+            { elapsedSec: 9 * 60, minutesLeft: 1, zone: 'Z1_POWER', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
+            { elapsedSec: 10 * 60, minutesLeft: 0, zone: 'Z1_POWER', type: 'TIMEOUT', badge: 'TIME UP', msg: "Time's up, move to next zone" },
+            { elapsedSec: 15 * 60, minutesLeft: 5, zone: 'Z2_RESPECT', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
+            { elapsedSec: 19 * 60, minutesLeft: 1, zone: 'Z2_RESPECT', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
+            { elapsedSec: 20 * 60, minutesLeft: 0, zone: 'Z2_RESPECT', type: 'TIMEOUT', badge: 'TIME UP', msg: "Time's up, move to next zone" },
+            { elapsedSec: 25 * 60, minutesLeft: 5, zone: 'Z3_TRUST', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
+            { elapsedSec: 29 * 60, minutesLeft: 1, zone: 'Z3_TRUST', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
+            { elapsedSec: 30 * 60, minutesLeft: 0, zone: 'Z3_TRUST', type: 'GAME_OVER', badge: 'GAME OVER', msg: "Time's up, game over" }
         ];
 
         const TEAM_META = {
@@ -888,8 +888,8 @@
 
             const box = document.getElementById('countdownBox');
             document.getElementById('teamCountdown').textContent = fmtClock(elapsed);
-            box.classList.toggle('is-warn', status === 'RUNNING' && !locked && elapsed >= 30 * 60 && elapsed < 40 * 60);
-            box.classList.toggle('is-crit', status === 'RUNNING' && (locked || elapsed >= 40 * 60));
+            box.classList.toggle('is-warn', status === 'RUNNING' && !locked && elapsed >= 20 * 60 && elapsed < 29 * 60);
+            box.classList.toggle('is-crit', status === 'RUNNING' && (locked || elapsed >= 29 * 60));
 
             if (status === 'RUNNING' && !locked) {
                 document.querySelectorAll('.zone-cell[data-live-zone="1"]').forEach(el => {
