@@ -317,7 +317,7 @@
             class="dock rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <span id="activeSummary" class="mono text-xs font-bold text-slate-600">Memuat status kelompok...</span>
             <span id="statusCounts" class="mono text-[10px] font-bold text-slate-500">RUN: 0 · SELESAI: 0 · IDLE:
-                8</span>
+                4</span>
         </section>
 
         <!-- Shortcut Navigasi (Setelah Card Utama & Ticker) -->
@@ -339,13 +339,16 @@
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 2000;
         const PENDING_TTL_MS = 10000;
+        const SHOW_SQUAD_B_START = false;
 
-        const TEAMS = [
-            { id: 'macan', name: 'MACAN', accent: '#ef4444', rangeA: '1–10', rangeB: '11–20' },
-            { id: 'harimau', name: 'HARIMAU', accent: '#d97706', rangeA: '21–30', rangeB: '31–40' },
-            { id: 'ular', name: 'ULAR', accent: '#2563eb', rangeA: '41–50', rangeB: '51–60' },
-            { id: 'buaya', name: 'BUAYA', accent: '#059669', rangeA: '61–70', rangeB: '71–80' }
-        ];
+        const TEAM_CATALOG = {
+            buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669', rangeA: '61–70', rangeB: '71–80' },
+            macan: { id: 'macan', name: 'MACAN', accent: '#ef4444', rangeA: '1–10', rangeB: '11–20' },
+            ular: { id: 'ular', name: 'ULAR', accent: '#2563eb', rangeA: '41–50', rangeB: '51–60' },
+            harimau: { id: 'harimau', name: 'HARIMAU', accent: '#d97706', rangeA: '21–30', rangeB: '31–40' }
+        };
+        const TEAM_ORDER = ['buaya', 'macan', 'ular', 'harimau'];
+        const TEAMS = TEAM_ORDER.map(id => TEAM_CATALOG[id]);
 
         const params = new URLSearchParams(window.location.search);
         const focusTeam = String(params.get('team') || '').trim().toLowerCase();
@@ -472,11 +475,7 @@
         }
 
         function renderGrid(force) {
-            const runs = [];
-            TEAMS.forEach(t => {
-                runs.push(getRun(t.id, 'A'));
-                runs.push(getRun(t.id, 'B'));
-            });
+            const runs = TEAMS.map(t => getRun(t.id, 'A'));
             const runningRuns = runs.filter(r => normalizeRunState(r.status) === 'RUNNING');
             const finishedRuns = runs.filter(r => normalizeRunState(r.status) === 'FINISHED');
             const idleCount = runs.length - runningRuns.length - finishedRuns.length;
@@ -499,7 +498,7 @@
                 const runB = getRun(t.id, 'B');
                 const stateA = normalizeRunState(runA.status);
                 const stateB = normalizeRunState(runB.status);
-                const hasRunning = stateA === 'RUNNING' || stateB === 'RUNNING';
+                const hasRunning = stateA === 'RUNNING';
                 const isFocus = focusTeam && t.id === focusTeam;
 
                 function renderBtn(squad, rangeLabel, state) {
@@ -536,6 +535,10 @@
                     `;
                 }
 
+                const squadBHtml = SHOW_SQUAD_B_START
+                    ? `<div class="hidden">${renderBtn('B', t.rangeB, stateB)}</div>`
+                    : '';
+
                 return `
                     <article id="team-${t.id}" class="team-card ${hasRunning ? 'has-running' : ''} ${isFocus ? 'is-focus' : ''}" style="--accent:${t.accent}">
                         <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
@@ -543,11 +546,11 @@
                                 <span class="w-2.5 h-6 rounded-full" style="background:${t.accent}"></span>
                                 <h2 class="display text-base font-black text-slate-900">${t.name}</h2>
                             </div>
-                            <span class="mono text-[10px] font-bold text-slate-400">A:${t.rangeA} · B:${t.rangeB}</span>
+                            <span class="mono text-[10px] font-bold text-slate-400">A:${t.rangeA}</span>
                         </div>
                         <div class="flex flex-col gap-2.5">
                             ${renderBtn('A', t.rangeA, stateA)}
-                            ${renderBtn('B', t.rangeB, stateB)}
+                            ${squadBHtml}
                         </div>
                     </article>
                 `;
