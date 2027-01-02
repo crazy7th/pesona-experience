@@ -357,7 +357,6 @@
                         <button type="button" class="filter-pill active" data-type="ALL">All</button>
                         <button type="button" class="filter-pill" data-type="ZONE">Zone</button>
                         <button type="button" class="filter-pill" data-type="BONUS">Bonus</button>
-                        <button type="button" class="filter-pill" data-type="PENALTY">Penalty</button>
                     </div>
                     <input id="logSearch" type="search" placeholder="Filter tim, zona, slot..."
                         class="w-full sm:w-52 rounded-xl px-3.5 py-1.5 text-xs mono focus:outline-none"
@@ -431,7 +430,6 @@
         function buildLogsFromSnapshot(snap) {
             const out = [];
             const zoneLogs = Array.isArray(snap && snap.zoneLogs) ? snap.zoneLogs : [];
-            const penalties = Array.isArray(snap && snap.penalties) ? snap.penalties : [];
             const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
 
             zoneLogs.forEach((row, idx) => {
@@ -468,20 +466,6 @@
                         points: bonusPts
                     });
                 }
-            });
-
-            penalties.forEach((p, idx) => {
-                const team = normalizeTeam(p.team);
-                if (!team) return;
-                out.push({
-                    id: p.unique_key || `pen-${idx}`,
-                    type: 'PENALTY',
-                    meta: `${String(p.squad || '-').toUpperCase()} · ${String(p.zone || '-').toUpperCase()}`,
-                    team,
-                    title: String(p.reason || 'Zone timeout penalty'),
-                    note: String(p.run_id || ''),
-                    points: Number(p.penalty_pts) || -100
-                });
             });
 
             summary.forEach((s, idx) => {
@@ -620,9 +604,7 @@
                 const sign = l.points > 0 ? '+' : '';
                 const badgeStyle = l.type === 'BONUS'
                     ? 'background:rgba(245,158,11,.16);color:#d97706;border:1px solid rgba(245,158,11,.35)'
-                    : (l.type === 'PENALTY'
-                        ? 'background:rgba(239,68,68,.16);color:#ef4444;border:1px solid rgba(239,68,68,.35)'
-                        : 'background:var(--pill-bg);color:var(--pill-ink);border:1px solid var(--pill-border)');
+                    : 'background:var(--pill-bg);color:var(--pill-ink);border:1px solid var(--pill-border)';
 
                 return `
                     <div class="log-row">
