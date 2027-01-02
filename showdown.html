@@ -293,7 +293,7 @@
 
 <body>
     <div id="zoneAlertToast" class="alert-toast" role="alert" aria-live="assertive">
-        <span class="alert-badge">1 MIN LEFT</span>
+        <span id="zoneAlertBadge" class="alert-badge">1 MIN LEFT</span>
         <span id="zoneAlertText" class="text-xs sm:text-sm font-bold leading-snug"></span>
     </div>
 
@@ -374,7 +374,14 @@
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 3000;
         const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
-        const ZONE_SHORT = { Z1_POWER: 'Zone-A', Z2_RESPECT: 'Zone-B', Z3_TRUST: 'Zone-C' };
+        const VOICE_REMINDERS = [
+            { elapsedSec: 10 * 60, minutesLeft: 5, zone: 'Z1_POWER' },
+            { elapsedSec: 14 * 60, minutesLeft: 1, zone: 'Z1_POWER' },
+            { elapsedSec: 25 * 60, minutesLeft: 5, zone: 'Z2_RESPECT' },
+            { elapsedSec: 29 * 60, minutesLeft: 1, zone: 'Z2_RESPECT' },
+            { elapsedSec: 40 * 60, minutesLeft: 5, zone: 'Z3_TRUST' },
+            { elapsedSec: 44 * 60, minutesLeft: 1, zone: 'Z3_TRUST' }
+        ];
         const CLEAR_STATUSES = ['CLEAR', 'CLEARED', 'FINISH', 'FINISHED', 'DONE', 'PASS', 'PASSED'];
 
         const TEAM_META = {
@@ -382,12 +389,6 @@
             harimau: { id: 'harimau', name: 'HARIMAU', accent: '#d97706' },
             ular: { id: 'ular', name: 'ULAR', accent: '#2563eb' },
             buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669' }
-        };
-        const VOICE_TEAM_NAMES = {
-            macan: 'RED TEAM',
-            harimau: 'YELLOW TEAM',
-            ular: 'BLUE TEAM',
-            buaya: 'GREEN TEAM'
         };
         const STATIC_TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
 
@@ -412,6 +413,8 @@
         let soundEnabled = true;
         let toastTimer = null;
         const firedAlerts = new Set();
+        const firedTimeouts = new Set();
+        let hasInitializedTimeoutBaseline = false;
 
         function fmtClock(sec) {
             const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -536,14 +539,6 @@
             return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
         }
 
-        function getZoneTimeoutSec(zone) {
-            const cfg = (snapshot && snapshot.config) || {};
-            const unit = Number(cfg.TIMEOUT_ZONE_MIN) || 15;
-            if (zone === 'Z1_POWER') return unit * 60;
-            if (zone === 'Z2_RESPECT') return unit * 2 * 60;
-            return (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
-        }
-
         function hasIncompleteSlotInZone(teamKey, squad, zone) {
             const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
                 r => String(r.team || '').toLowerCase() === teamKey &&
@@ -560,7 +555,7 @@
                     return key.endsWith(slotSuffix) || extractSlotNumber(key) === slotNum;
                 });
                 const st = normalizeStatus(rec && rec.status);
-                if (st !== 'CLEAR' && st !== 'TIMEOUT') return true;
+                if (st !== 'CLEAR' && st !== 'TIMEOUT' && st !== 'EXCLUDED') return true;
             }
             return false;
         }
@@ -584,8 +579,9 @@
             } catch (_) { }
         }
 
-        function speakAndToast(message, lang = 'en-US') {
+        function speakAndToast(badgeText, message, lang = 'en-US') {
             const toast = document.getElementById('zoneAlertToast');
+            document.getElementById('zoneAlertBadge').textContent = badgeText;
             document.getElementById('zoneAlertText').textContent = message;
             toast.classList.add('is-show');
             clearTimeout(toastTimer);
@@ -604,7 +600,94 @@
             } catch (_) { }
         }
 
-        function checkOneMinuteZoneAlerts() {
+        function getZoneTimeoutMessage(zone) {
+            if (String(zone || '').toUpperCase() === 'Z3_TRUST') {
+                return { badge: 'GAME OVER', msg: "Time's up, game over" };
+            }
+            return { badge: 'TIME UP', msg: "Time's up, move to next zone" };
+        }
+
+        function checkZoneTimeoutAlerts(prevSnap, nextSnap) {
+            const nextLogs = (nextSnap && nextSnap.zoneLogs) || [];
+            const nextRuns = (nextSnap && nextSnap.gameRuns) || [];
+            const prevRuns = (prevSnap && prevSnap.gameRuns) || [];
+
+            const runMap = new Map(
+                nextRuns.map(r => [String(r.run_id || '').trim().toUpperCase(), r])
+            );
+            const prevRunMap = new Map(
+                prevRuns.map(r => [String(r.run_id || '').trim().toUpperCase(), r])
+            );
+
+            const prevTimeoutKeys = new Set(
+                ((prevSnap && prevSnap.zoneLogs) || [])
+                    .filter(r => normalizeStatus(r.status) === 'TIMEOUT')
+                    .map(r => `${String(r.run_id || '').trim().toUpperCase()}|${String(r.zone || '').trim().toUpperCase()}|${String(r.slot_key || '').trim().toUpperCase()}`)
+            );
+
+            if (!hasInitializedTimeoutBaseline) {
+                hasInitializedTimeoutBaseline = true;
+                nextLogs.forEach(r => {
+                    if (normalizeStatus(r.status) === 'TIMEOUT') {
+                        const runId = String(r.run_id || '').trim().toUpperCase();
+                        const run = runMap.get(runId);
+                        const zone = String(r.zone || '').trim().toUpperCase();
+                        firedTimeouts.add(`${runId}|${(run && run.start_time) || ''}|${zone}`);
+                    }
+                });
+                return;
+            }
+
+            const triggeredInPoll = new Set();
+
+            nextLogs.forEach(r => {
+                const rawStatus = String(r.status || '').trim().toUpperCase();
+                if (rawStatus === 'EXCLUDED') return;
+                if (normalizeStatus(rawStatus) !== 'TIMEOUT') return;
+
+                const runId = String(r.run_id || '').trim().toUpperCase();
+                const zone = String(r.zone || '').trim().toUpperCase();
+                const slotKey = String(r.slot_key || '').trim().toUpperCase();
+                const recKey = `${runId}|${zone}|${slotKey}`;
+                if (prevTimeoutKeys.has(recKey)) return;
+
+                const run = runMap.get(runId);
+                const alertKey = `${runId}|${(run && run.start_time) || ''}|${zone}`;
+                if (firedTimeouts.has(alertKey) || triggeredInPoll.has(alertKey)) return;
+
+                triggeredInPoll.add(alertKey);
+                firedTimeouts.add(alertKey);
+
+                const { badge, msg } = getZoneTimeoutMessage(zone);
+                speakAndToast(badge, msg, 'en-US');
+            });
+
+            nextRuns.forEach(run => {
+                const runId = String(run.run_id || '').trim().toUpperCase();
+                const prevRun = prevRunMap.get(runId);
+                if (!prevRun) return;
+
+                const prevStatus = String(prevRun.status || '').trim().toUpperCase();
+                const nextStatus = String(run.status || '').trim().toUpperCase();
+                if (prevStatus !== 'RUNNING' || !['FINISHED', 'STOPPED'].includes(nextStatus)) return;
+
+                const hasZ3Timeout = nextLogs.some(r =>
+                    String(r.run_id || '').trim().toUpperCase() === runId &&
+                    String(r.zone || '').trim().toUpperCase() === 'Z3_TRUST' &&
+                    normalizeStatus(r.status) === 'TIMEOUT'
+                );
+                const capSec = (Number((nextSnap && nextSnap.config && nextSnap.config.TIMEOUT_GLOBAL_MIN) || 45)) * 60;
+                const elapsed = getRunElapsedSec(run);
+                const gameOverKey = `${runId}|${run.start_time || ''}|GAME_OVER`;
+
+                if ((hasZ3Timeout || elapsed >= capSec) && !firedTimeouts.has(gameOverKey)) {
+                    firedTimeouts.add(gameOverKey);
+                    speakAndToast('GAME OVER', "Time's up, game over", 'en-US');
+                }
+            });
+        }
+
+        function checkZoneVoiceAlerts() {
             const runs = (snapshot && snapshot.gameRuns) || [];
             runs.forEach(run => {
                 if (String(run.status || '').toUpperCase() !== 'RUNNING' || !run.start_time) return;
@@ -615,22 +698,16 @@
                 const elapsed = getRunElapsedSec(run);
                 const runId = String(run.run_id || `${teamKey.toUpperCase()}-${squad}`);
 
-                ZONES.forEach(zone => {
-                    const timeoutSec = getZoneTimeoutSec(zone);
-                    const remainingSec = timeoutSec - elapsed;
-                    const alertKey = `${runId}|${zone}|${run.start_time}`;
+                VOICE_REMINDERS.forEach(item => {
+                    const alertKey = `${runId}|${run.start_time}|${item.elapsedSec}`;
+                    if (elapsed < item.elapsedSec || firedAlerts.has(alertKey)) return;
 
-                    if (remainingSec > 0 && remainingSec <= 60 && !firedAlerts.has(alertKey)) {
-                        if (!hasIncompleteSlotInZone(teamKey, squad, zone)) {
-                            firedAlerts.add(alertKey);
-                            return;
-                        }
-                        firedAlerts.add(alertKey);
-                        const voiceTeam = VOICE_TEAM_NAMES[teamKey] || TEAM_META[teamKey].name;
-                        const zoneLabel = ZONE_SHORT[zone] || zone;
-                        const msg = `${voiceTeam} ${squad}, 1 minute left to finish ${zoneLabel}, keep going!`;
-                        speakAndToast(msg, 'en-US');
-                    }
+                    firedAlerts.add(alertKey);
+                    if (!hasIncompleteSlotInZone(teamKey, squad, item.zone)) return;
+
+                    const unitWord = item.minutesLeft === 1 ? 'minute' : 'minutes';
+                    const msg = `${item.minutesLeft} ${unitWord} left to finish your zone, keep going!`;
+                    speakAndToast(`${item.minutesLeft} MIN LEFT`, msg, 'en-US');
                 });
             });
         }
@@ -658,7 +735,7 @@
                 });
             }
 
-            checkOneMinuteZoneAlerts();
+            checkZoneVoiceAlerts();
         }
 
         function renderMatrix(force = false) {
@@ -838,7 +915,9 @@
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const json = await res.json();
                 if (!json || !json.success || !json.data) throw new Error('Bad JSON');
+                const prevSnapshot = snapshot;
                 snapshot = json.data;
+                checkZoneTimeoutAlerts(prevSnapshot, snapshot);
                 failCount = 0;
                 setSync(true, 'LIVE');
                 renderMatrix(manual);
