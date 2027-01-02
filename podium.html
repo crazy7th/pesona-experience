@@ -41,6 +41,7 @@
             --pill-active-bg: #0f172a;
             --pill-active-ink: #ffffff;
             --input-bg: #f8fafc;
+            --input-focus: #ffffff;
             --banner-bg: #fffbeb;
             --banner-border: #fde68a;
             --banner-ink: #92400e;
@@ -59,7 +60,7 @@
                 linear-gradient(165deg, #0b1020 0%, #070b14 60%, #050811 100%);
             --ink: #f1f5f9;
             --muted: #94a3b8;
-            --panel-bg: rgba(15, 23, 42, 0.9);
+            --panel-bg: rgba(15, 23, 42, 0.88);
             --panel-border: rgba(148, 163, 184, 0.16);
             --panel-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.72);
             --podium-bg: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.92) 82%, rgba(2, 6, 23, 0.98) 100%);
@@ -74,6 +75,7 @@
             --pill-active-bg: #f8fafc;
             --pill-active-ink: #0f172a;
             --input-bg: rgba(30, 41, 59, 0.75);
+            --input-focus: rgba(15, 23, 42, 0.95);
             --banner-bg: rgba(245, 158, 11, 0.14);
             --banner-border: rgba(251, 191, 36, 0.35);
             --banner-ink: #fcd34d;
@@ -164,6 +166,7 @@
             align-items: center;
             gap: 8px;
             min-width: 0;
+            transition: transform .45s cubic-bezier(.22, 1, .36, 1);
         }
 
         .podium-block {
@@ -243,6 +246,7 @@
             background: var(--pill-bg);
             color: var(--pill-ink);
             cursor: pointer;
+            transition: all .14s ease;
         }
 
         .filter-pill.active {
@@ -296,10 +300,22 @@
             color: #64748b;
         }
 
+        html[data-theme="dark"] .pts-badge.is-zero {
+            background: rgba(148, 163, 184, 0.12);
+            border-color: rgba(148, 163, 184, 0.25);
+            color: #94a3b8;
+        }
+
         .pts-badge.is-neg {
             background: rgba(244, 63, 94, 0.14);
             border-color: rgba(244, 63, 94, 0.36);
             color: #e11d48;
+        }
+
+        html[data-theme="dark"] .pts-badge.is-neg {
+            background: rgba(244, 63, 94, 0.18);
+            border-color: rgba(251, 113, 133, 0.38);
+            color: #fb7185;
         }
 
         .btn-action {
@@ -343,9 +359,9 @@
         #confettiCanvas {
             position: fixed;
             inset: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 95;
+            width: 100%;
+            height: 100%;
+            z-index: 85;
             pointer-events: none;
         }
 
@@ -357,8 +373,8 @@
             align-items: center;
             justify-content: center;
             padding: 18px;
-            background: rgba(2, 6, 23, 0.65);
-            backdrop-filter: blur(7px);
+            background: rgba(2, 6, 23, 0.62);
+            backdrop-filter: blur(6px);
         }
 
         .finish-backdrop.is-open {
@@ -373,11 +389,11 @@
             border-radius: 26px;
             padding: 24px;
             background: var(--panel-bg);
-            border: 1px solid rgba(245, 158, 11, 0.5);
+            border: 1px solid rgba(245, 158, 11, 0.45);
             box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.72);
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 16px;
             animation: popIn .3s cubic-bezier(.22, 1, .36, 1);
         }
 
@@ -393,28 +409,19 @@
             }
         }
 
-        .champion-hero {
-            border-radius: 20px;
-            padding: 16px 18px;
-            background:
-                radial-gradient(circle at 88% 18%, rgba(251, 191, 36, 0.35), transparent 58%),
-                linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(15, 23, 42, 0.04));
-            border: 2px solid #f59e0b;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
         .rank-slot {
             display: grid;
             grid-template-columns: 76px minmax(0, 1fr) auto;
             align-items: center;
             gap: 12px;
-            padding: 11px 14px;
+            padding: 12px 14px;
             border-radius: 16px;
             border: 1px solid color-mix(in srgb, var(--slot-accent) 45%, var(--row-border));
             background: linear-gradient(90deg, color-mix(in srgb, var(--slot-accent) 13%, var(--row-bg)), var(--row-bg) 72%);
+        }
+
+        .rank-slot.is-champion {
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 18px 36px -16px rgba(245, 158, 11, 0.42);
         }
 
         .skeleton-slot {
@@ -471,11 +478,6 @@
                 gap: 8px;
                 padding: 10px 12px;
             }
-
-            .champion-hero {
-                flex-direction: column;
-                align-items: flex-start;
-            }
         }
     </style>
 </head>
@@ -485,6 +487,7 @@
 
     <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 flex flex-col gap-5">
 
+        <!-- TOP: 3D PODIUM STANDINGS -->
         <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -497,11 +500,8 @@
                         <span id="overtakeText" class="mono text-xs font-medium"></span>
                     </div>
                     <button id="finalPopupBtn" type="button" class="btn-action accent">FINAL RESULT</button>
-                    <button id="bgmBtn" type="button" class="btn-action" aria-label="Toggle Champion BGM">
-                        <span id="bgmLabel">BGM ON</span>
-                    </button>
-                    <button id="soundBtn" type="button" class="btn-action" aria-label="Toggle Sound Effects">
-                        <span id="soundLabel">SOUND ON</span>
+                    <button id="sfxBtn" type="button" class="btn-action" aria-label="Toggle Sound Effects">
+                        <span id="sfxLabel">SFX ON</span>
                     </button>
                     <button id="themeBtn" type="button" class="btn-action" aria-label="Toggle Light or Dark Mode">
                         <span id="themeLabel">DARK</span>
@@ -514,6 +514,7 @@
             </div>
         </section>
 
+        <!-- BOTTOM: POINT LOGS + SYNC -->
         <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
             <div class="flex flex-col gap-3">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -559,6 +560,7 @@
         </section>
     </main>
 
+    <!-- POPUP KOMPETISI BERAKHIR (DEFAULT TERTUTUP SAAT CALCULATING) -->
     <div id="finishModal" class="finish-backdrop" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
         <div class="finish-card">
             <div class="flex items-start justify-between gap-3">
@@ -574,8 +576,7 @@
 
             <div id="finishList" class="flex flex-col gap-2.5"></div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button id="replayBgmBtn" type="button" class="btn-action">REPLAY BGM</button>
+            <div class="flex items-center justify-end gap-2 pt-1">
                 <button id="viewPodiumBtn" type="button" class="btn-action primary">LIHAT PODIUM</button>
             </div>
         </div>
@@ -584,10 +585,8 @@
     <script>
         const API_URL = window.GAS_API_URL || window.RFID_API_URL || '/.netlify/functions/api';
         const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
-        const SOUND_KEY = 'NITI_LEADERBOARD_SOUND_V1';
-        const BGM_KEY = 'NITI_LEADERBOARD_BGM_V1';
+        const SFX_KEY = 'NITI_LEADERBOARD_SFX_V1';
         const POLL_MS = 10000;
-        const DEMO_MODE = new URLSearchParams(location.search).get('demo') === '1';
 
         const FORCED_BASE_POINTS = 3360;
         const SPEED_RANK_BONUSES = [600, 550, 520, 500];
@@ -600,14 +599,6 @@
             buaya: { name: 'BUAYA', accent: '#059669' }
         };
 
-        // Confetti state (wajib dideklarasikan sebelum dipakai)
-        const confettiCanvas = document.getElementById('confettiCanvas');
-        const confettiCtx = confettiCanvas.getContext('2d');
-        let confettiParticles = [];
-        let confettiLoopActive = false;
-        let confettiSpawnTimer = null;
-        let confettiRaf = null;
-
         let standings = [];
         let logs = [];
         let previousRanks = {};
@@ -617,147 +608,91 @@
         let isSyncing = false;
         let isCalculating = true;
         let modalDismissedByUser = false;
-        let finalCelebratedOnce = false;
-        let pendingAudioStart = false;
 
-        // Web Audio SFX + Stadium Anthem Loop (tanpa drone ngedengung)
+        // Web Audio SFX (short envelopes only, no continuous drone)
         let audioCtx = null;
-        let audioBus = null;
-        let soundEnabled = true;
-        let bgmEnabled = true;
-        let bgmLoopTimer = null;
-        let bgmActive = false;
+        let sfxEnabled = true;
+        let pendingFinishSfx = false;
 
-        function ensureAudio() {
-            if (!soundEnabled && !bgmEnabled) return null;
+        function ensureAudioCtx() {
+            if (!sfxEnabled) return null;
             if (!audioCtx) {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
                 if (!Ctx) return null;
                 audioCtx = new Ctx();
-                const comp = audioCtx.createDynamicsCompressor();
-                comp.threshold.value = -14;
-                comp.ratio.value = 4;
-                const master = audioCtx.createGain();
-                master.gain.value = 0.65;
-                comp.connect(master);
-                master.connect(audioCtx.destination);
-                audioBus = comp;
             }
             if (audioCtx.state === 'suspended') {
                 audioCtx.resume().then(() => {
-                    if (pendingAudioStart && bgmEnabled && !isCalculating) {
-                        pendingAudioStart = false;
+                    if (pendingFinishSfx && sfxEnabled) {
+                        pendingFinishSfx = false;
                         playFinishFanfare();
-                        startChampionAmbience(false);
                     }
                 }).catch(() => { });
             }
             return audioCtx;
         }
 
-        function playTone(freq, startOffset, duration, type = 'triangle', peak = 0.22, targetGain = 1) {
-            const ctx = ensureAudio();
-            if (!ctx || !audioBus || ctx.state !== 'running') return;
-            const t0 = ctx.currentTime + startOffset;
+        function tone(freq, delay, duration, type = 'triangle', peak = 0.14) {
+            if (!sfxEnabled) return;
+            const ctx = ensureAudioCtx();
+            if (!ctx || ctx.state !== 'running') return;
+            const t0 = ctx.currentTime + delay;
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = type;
             osc.frequency.setValueAtTime(freq, t0);
             gain.gain.setValueAtTime(0.0001, t0);
-            gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * targetGain), t0 + 0.025);
+            gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.015);
             gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
             osc.connect(gain);
-            gain.connect(audioBus);
+            gain.connect(ctx.destination);
             osc.start(t0);
-            osc.stop(t0 + duration + 0.04);
+            osc.stop(t0 + duration + 0.03);
         }
 
-        function playSyncSound() {
-            if (!soundEnabled) return;
-            playTone(620, 0, 0.09, 'sine', 0.14);
-            playTone(880, 0.06, 0.11, 'sine', 0.12);
+        function playClickSfx() {
+            tone(740, 0, 0.055, 'sine', 0.08);
         }
 
-        function playOvertakeSound() {
-            if (!soundEnabled) return;
-            playTone(523.25, 0, 0.14, 'triangle', 0.22);
-            playTone(659.25, 0.09, 0.14, 'triangle', 0.22);
-            playTone(783.99, 0.18, 0.24, 'triangle', 0.24);
+        function playSyncSfx() {
+            tone(620, 0, 0.075, 'sine', 0.1);
+            tone(880, 0.06, 0.095, 'sine', 0.1);
+        }
+
+        function playOvertakeSfx() {
+            tone(523.25, 0, 0.11, 'triangle', 0.16);
+            tone(659.25, 0.08, 0.11, 'triangle', 0.16);
+            tone(783.99, 0.16, 0.2, 'triangle', 0.18);
         }
 
         function playFinishFanfare() {
-            if (!soundEnabled) return;
-            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, i * 0.11, 0.52, 'triangle', 0.22));
-            playTone(523.25, 0.44, 0.65, 'sine', 0.14);
-            playTone(783.99, 0.44, 0.65, 'sine', 0.12);
-        }
-
-        function playAnthemBar(chordNotes, beatMs = 420) {
-            const ctx = audioCtx;
-            if (!ctx || !audioBus || ctx.state !== 'running' || !bgmActive || document.hidden) return;
-            // Akor brass/piano pendek berpola (tidak ditahan selamanya agar tidak ngedengung)
-            chordNotes.forEach((freq, i) => {
-                playTone(freq, i * 0.03, (beatMs / 1000) * 0.72, i === 0 ? 'triangle' : 'sine', i === 0 ? 0.12 : 0.07);
-            });
-        }
-
-        function startChampionAmbience(force = false) {
-            if (!force && !bgmEnabled) return;
-            const ctx = ensureAudio();
-            if (!ctx || !audioBus) return;
-            if (ctx.state !== 'running') {
-                pendingAudioStart = true;
+            if (!sfxEnabled) return;
+            const ctx = ensureAudioCtx();
+            if (!ctx || ctx.state !== 'running') {
+                pendingFinishSfx = true;
                 return;
             }
-            stopChampionAmbience();
-            bgmActive = true;
-
-            // Progresi anthem kemenangan (F - C/E - Dm - Bb - C - F)
-            const bars = [
-                [349.23, 440.0, 523.25],
-                [329.63, 392.0, 523.25],
-                [293.66, 349.23, 440.0],
-                [233.08, 349.23, 466.16],
-                [261.63, 392.0, 523.25],
-                [349.23, 523.25, 698.46]
-            ];
-            let idx = 0;
-            playAnthemBar(bars[0], 620);
-            idx = 1;
-            bgmLoopTimer = setInterval(() => {
-                if (!bgmActive) return;
-                playAnthemBar(bars[idx % bars.length], 620);
-                idx += 1;
-            }, 680);
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                tone(f, i * 0.1, 0.42, 'triangle', 0.18);
+            });
+            tone(523.25, 0.42, 0.55, 'sine', 0.11);
+            tone(783.99, 0.42, 0.55, 'sine', 0.1);
         }
 
-        function stopChampionAmbience() {
-            bgmActive = false;
-            pendingAudioStart = false;
-            clearInterval(bgmLoopTimer);
-            bgmLoopTimer = null;
+        function applySfx(enabled) {
+            sfxEnabled = Boolean(enabled);
+            document.getElementById('sfxLabel').textContent = sfxEnabled ? 'SFX ON' : 'MUTED';
+            try { localStorage.setItem(SFX_KEY, sfxEnabled ? 'on' : 'off'); } catch (_) { }
+            if (sfxEnabled) playSyncSfx();
+            else pendingFinishSfx = false;
         }
 
-        function applySound(enabled) {
-            soundEnabled = Boolean(enabled);
-            document.getElementById('soundLabel').textContent = soundEnabled ? 'SOUND ON' : 'MUTED';
-            try { localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off'); } catch (_) { }
-            if (soundEnabled) {
-                ensureAudio();
-                playSyncSound();
-            }
-        }
-
-        function applyBgm(enabled) {
-            bgmEnabled = Boolean(enabled);
-            document.getElementById('bgmLabel').textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
-            try { localStorage.setItem(BGM_KEY, bgmEnabled ? 'on' : 'off'); } catch (_) { }
-            if (!bgmEnabled) {
-                stopChampionAmbience();
-            } else if (!isCalculating && document.getElementById('finishModal').classList.contains('is-open')) {
-                startChampionAmbience(true);
-            }
-        }
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiRaf = null;
+        let confettiLoopActive = false;
+        let confettiSpawnTimer = null;
 
         function applyTheme(mode) {
             const next = mode === 'dark' ? 'dark' : 'light';
@@ -797,31 +732,53 @@
         function buildZoneLogsFromSnapshot(snap) {
             const out = [];
             const zoneLogs = Array.isArray(snap && snap.zoneLogs) ? snap.zoneLogs : [];
+
             zoneLogs.forEach((row, idx) => {
                 const team = normalizeTeam(row.team);
                 const uid = String(row.rfid_uid || '').trim();
                 const status = String(row.status || '').trim().toUpperCase();
                 if (!team || (!uid && status === 'PENDING')) return;
+
                 const basePts = Number(row.base_pts) || 0;
                 const bonusPts = Number(row.bonus_pts) || 0;
                 const zone = String(row.zone || '').trim().toUpperCase();
                 const squad = String(row.squad || '').trim().toUpperCase();
                 const label = formatSlotLabel(row);
+
                 if (basePts !== 0 || status === 'TIMEOUT') {
-                    out.push({ id: row.slot_key || `z-${idx}`, type: 'ZONE', meta: `${squad || '-'} · ${zone || '-'}`, team, title: label, note: status || 'CLEAR', points: basePts });
+                    out.push({
+                        id: row.slot_key || `z-${idx}`,
+                        type: 'ZONE',
+                        meta: `${squad || '-'} · ${zone || '-'}`,
+                        team,
+                        title: label,
+                        note: status || 'CLEAR',
+                        points: basePts
+                    });
                 }
                 if (bonusPts !== 0) {
-                    out.push({ id: `${row.slot_key || `z-${idx}`}-bonus`, type: 'BONUS', meta: `${squad || '-'} · ${zone || '-'}`, team, title: `${label} Cutoff Bonus`, note: 'Speed Cutoff', points: bonusPts });
+                    out.push({
+                        id: `${row.slot_key || `z-${idx}`}-bonus`,
+                        type: 'BONUS',
+                        meta: `${squad || '-'} · ${zone || '-'}`,
+                        team,
+                        title: `${label} Cutoff Bonus`,
+                        note: 'Speed Cutoff',
+                        points: bonusPts
+                    });
                 }
             });
+
             return out.reverse();
         }
 
         function isCompetitionCalculating(snap) {
             const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
             if (summary.length < TEAM_ORDER.length) return true;
+
             const seenTeams = new Set();
             let validAvgCount = 0;
+
             summary.forEach(row => {
                 const t = normalizeTeam(row.team);
                 if (!t) return;
@@ -829,6 +786,7 @@
                 const avg = Number(row.avg_time_sec);
                 if (Number.isFinite(avg) && avg > 0) validAvgCount += 1;
             });
+
             return seenTeams.size < TEAM_ORDER.length || validAvgCount < TEAM_ORDER.length;
         }
 
@@ -836,15 +794,31 @@
             const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
             const map = {};
             TEAM_ORDER.forEach((t, idx) => {
-                map[t] = { team: t, orderIdx: idx, totalPoints: FORCED_BASE_POINTS, zonePoints: FORCED_BASE_POINTS, bonusPoints: 0, rankBonus: 0, speedRank: 0, penaltyPoints: 0, avgTimeSec: 0, isFastest: false };
+                map[t] = {
+                    team: t,
+                    orderIdx: idx,
+                    totalPoints: FORCED_BASE_POINTS,
+                    zonePoints: FORCED_BASE_POINTS,
+                    bonusPoints: 0,
+                    rankBonus: 0,
+                    speedRank: 0,
+                    penaltyPoints: 0,
+                    avgTimeSec: 0,
+                    isFastest: false
+                };
             });
+
             summary.forEach(row => {
                 const t = normalizeTeam(row.team);
                 if (!map[t]) return;
                 const avgSec = Number(row.avg_time_sec);
                 map[t].avgTimeSec = Number.isFinite(avgSec) && avgSec > 0 ? avgSec : 0;
             });
-            const timedTeams = Object.values(map).filter(r => r.avgTimeSec > 0).sort((a, b) => a.avgTimeSec - b.avgTimeSec || a.orderIdx - b.orderIdx);
+
+            const timedTeams = Object.values(map)
+                .filter(r => r.avgTimeSec > 0)
+                .sort((a, b) => a.avgTimeSec - b.avgTimeSec || a.orderIdx - b.orderIdx);
+
             if (timedTeams.length) {
                 const fallbackBonus = SPEED_RANK_BONUSES[SPEED_RANK_BONUSES.length - 1];
                 timedTeams.forEach((r, idx) => {
@@ -857,17 +831,29 @@
                     r.totalPoints = FORCED_BASE_POINTS + bonus;
                 });
             }
+
             return Object.values(map)
-                .sort((a, b) => (b.totalPoints - a.totalPoints || ((a.avgTimeSec || Infinity) - (b.avgTimeSec || Infinity)) || a.orderIdx - b.orderIdx))
+                .sort((a, b) => (
+                    b.totalPoints - a.totalPoints ||
+                    ((a.avgTimeSec || Infinity) - (b.avgTimeSec || Infinity)) ||
+                    a.orderIdx - b.orderIdx
+                ))
                 .map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
         }
 
         function buildLogs(snap, computedStandings) {
             const zoneLogs = buildZoneLogsFromSnapshot(snap);
-            const bonusLogs = computedStandings.filter(r => r.rankBonus > 0).map(r => ({
-                id: `rank-bonus-${r.team}`, type: 'BONUS', meta: `AVG #${r.speedRank || r.rank}`, team: r.team,
-                title: r.speedRank === 1 ? 'Tercepat Speed Bonus' : `Rank #${r.speedRank} Speed Bonus`, note: `AVG ${fmtAvgTime(r.avgTimeSec)}`, points: r.rankBonus
-            }));
+            const bonusLogs = computedStandings
+                .filter(r => r.rankBonus > 0)
+                .map(r => ({
+                    id: `rank-bonus-${r.team}`,
+                    type: 'BONUS',
+                    meta: `AVG #${r.speedRank || r.rank}`,
+                    team: r.team,
+                    title: r.speedRank === 1 ? 'Tercepat Speed Bonus' : `Rank #${r.speedRank} Speed Bonus`,
+                    note: `AVG ${fmtAvgTime(r.avgTimeSec)}`,
+                    points: r.rankBonus
+                }));
             return [...bonusLogs, ...zoneLogs];
         }
 
@@ -877,23 +863,27 @@
             nextStandings.forEach(row => {
                 nextRanks[row.team] = row.rank;
                 const prev = previousRanks[row.team];
-                if (prev && row.rank < prev) detected.push({ team: row.team, from: prev, to: row.rank });
+                if (prev && row.rank < prev) {
+                    detected.push({ team: row.team, from: prev, to: row.rank });
+                }
             });
             previousRanks = nextRanks;
             overtakes = detected;
-            if (overtakes.length) playOvertakeSound();
+            if (overtakes.length) playOvertakeSfx();
         }
 
         function renderPodium() {
             const stage = document.getElementById('podiumStage');
             const banner = document.getElementById('overtakeBanner');
             const bannerText = document.getElementById('overtakeText');
+
             if (overtakes.length) {
                 bannerText.textContent = overtakes.map(o => `${TEAM_META[o.team].name} #${o.from}->#${o.to}`).join(' · ');
                 banner.classList.add('show');
             } else {
                 banner.classList.remove('show');
             }
+
             const visualSlots = [1, 0, 2, 3].map(i => standings[i]).filter(Boolean);
             const scores = standings.map(s => s.totalPoints);
             const minScore = Math.min(0, ...scores);
@@ -901,18 +891,26 @@
             const span = Math.max(1, maxScore - minScore);
             const rankMaxHeight = { 1: 245, 2: 198, 3: 162, 4: 138 };
             const overtakenTeams = new Set(overtakes.map(o => o.team));
+
             stage.innerHTML = visualSlots.map(row => {
                 const meta = TEAM_META[row.team];
-                const heightPx = Math.max(116, Math.round((0.42 + 0.58 * ((row.totalPoints - minScore) / span)) * (rankMaxHeight[row.rank] || 150)));
+                const norm = (row.totalPoints - minScore) / span;
+                const heightPx = Math.max(116, Math.round((0.42 + 0.58 * norm) * (rankMaxHeight[row.rank] || 150)));
+                const isLeader = row.rank === 1;
+                const isOvertake = overtakenTeams.has(row.team);
+                const avgText = fmtAvgTime(row.avgTimeSec);
                 const bonusTag = row.rankBonus > 0 ? ` (+${row.rankBonus})` : '';
+
                 return `
-                    <div class="podium-col ${row.rank === 1 ? 'is-leader' : ''} ${overtakenTeams.has(row.team) ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
-                        <div class="display text-[11px] font-black tracking-widest" style="color:var(--muted)">${row.rank === 1 ? '#1 LEADER' : `#${row.rank}`}</div>
+                    <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
+                        <div class="display text-[11px] font-black tracking-widest" style="color:var(--muted)">
+                            ${isLeader ? '#1 LEADER' : `#${row.rank}`}
+                        </div>
                         <div class="podium-block" style="height:${heightPx}px">
                             <div class="text-center min-w-0 w-full">
                                 <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
                                 <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
-                                <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${fmtAvgTime(row.avgTimeSec)}</div>
+                                <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
                             </div>
                             <div class="text-center">
                                 <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
@@ -935,7 +933,10 @@
                 listEl.innerHTML = [0, 1, 2, 3].map(() => `
                     <div class="skeleton-slot" aria-hidden="true">
                         <div class="skel-bar h-5 w-11"></div>
-                        <div class="flex flex-col gap-2"><div class="skel-bar h-4 w-32"></div><div class="skel-bar h-3 w-20"></div></div>
+                        <div class="flex flex-col gap-2">
+                            <div class="skel-bar h-4 w-32"></div>
+                            <div class="skel-bar h-3 w-20"></div>
+                        </div>
                         <div class="skel-bar h-6 w-16"></div>
                     </div>
                 `).join('');
@@ -949,32 +950,22 @@
                 ? standings.slice().sort((a, b) => a.rank - b.rank)
                 : TEAM_ORDER.map((t, i) => ({ team: t, rank: i + 1, totalPoints: FORCED_BASE_POINTS, rankBonus: 0, avgTimeSec: 0 }));
 
-            const champ = ordered[0];
-            const champMeta = TEAM_META[champ.team];
-            const heroHtml = `
-                <div class="champion-hero" style="border-color:${champMeta.accent}">
-                    <div>
-                        <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:#f59e0b">Grand Champion</div>
-                        <div class="display text-2xl sm:text-3xl font-black mt-0.5" style="color:${champMeta.accent}">🏆 ${champMeta.name}</div>
-                        <div class="mono text-xs mt-0.5" style="color:var(--muted)">AVG ${fmtAvgTime(champ.avgTimeSec)} · +${champ.rankBonus} BONUS</div>
-                    </div>
-                    <div class="text-right">
-                        <div class="display text-2xl sm:text-3xl font-black tabular-nums">${champ.totalPoints}</div>
-                        <div class="mono text-[9px] tracking-[.16em]" style="color:var(--muted)">PTS</div>
-                    </div>
-                </div>
-            `;
-
-            const rowsHtml = ordered.slice(1).map(row => {
+            listEl.innerHTML = ordered.map(row => {
                 const meta = TEAM_META[row.team];
-                const medal = row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : '#4';
+                const isChamp = row.rank === 1;
+                const medal = row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : '#4';
                 const bonusText = row.rankBonus > 0 ? ` · +${row.rankBonus}` : '';
+
                 return `
-                    <div class="rank-slot" style="--slot-accent:${meta.accent}">
-                        <div class="display text-sm font-black" style="color:var(--muted)">${medal}</div>
+                    <div class="rank-slot ${isChamp ? 'is-champion' : ''}" style="--slot-accent:${meta.accent}">
+                        <div class="display text-sm font-black" style="color:${isChamp ? '#f59e0b' : 'var(--muted)'}">${medal}</div>
                         <div class="min-w-0">
-                            <div class="display text-sm sm:text-base font-black truncate" style="color:${meta.accent}">${meta.name}</div>
-                            <div class="mono text-[11px]" style="color:var(--muted)">AVG ${fmtAvgTime(row.avgTimeSec)}${bonusText}</div>
+                            <div class="display text-sm sm:text-base font-black truncate" style="color:${meta.accent}">
+                                ${meta.name}
+                            </div>
+                            <div class="mono text-[11px]" style="color:var(--muted)">
+                                AVG ${fmtAvgTime(row.avgTimeSec)}${bonusText}
+                            </div>
                         </div>
                         <div class="text-right">
                             <div class="display text-base sm:text-xl font-black tabular-nums">${row.totalPoints}</div>
@@ -983,39 +974,55 @@
                     </div>
                 `;
             }).join('');
-
-            listEl.innerHTML = heroHtml + rowsHtml;
         }
 
         function renderLogs() {
             const listEl = document.getElementById('pointLogsList');
             const q = searchQuery.toLowerCase();
+
             const filtered = logs.filter(l => {
                 if (activeTeam !== 'ALL' && l.team !== activeTeam) return false;
                 if (!q) return true;
-                return TEAM_META[l.team].name.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.title.toLowerCase().includes(q) || l.note.toLowerCase().includes(q);
+                return (
+                    TEAM_META[l.team].name.toLowerCase().includes(q) ||
+                    l.meta.toLowerCase().includes(q) ||
+                    l.title.toLowerCase().includes(q) ||
+                    l.note.toLowerCase().includes(q)
+                );
             });
+
             if (!filtered.length) {
                 listEl.innerHTML = `<div class="py-8 text-center text-xs mono" style="color:var(--muted)">Belum ada log yang cocok.</div>`;
                 return;
             }
+
             listEl.innerHTML = filtered.map(l => {
                 const meta = TEAM_META[l.team];
                 const pts = Number(l.points) || 0;
+                const sign = pts > 0 ? '+' : '';
                 const ptsTone = pts > 0 ? 'is-pos' : (pts < 0 ? 'is-neg' : 'is-zero');
-                const badgeStyle = l.type === 'BONUS' ? 'background:rgba(245,158,11,.16);color:#d97706;border:1px solid rgba(245,158,11,.35)' : 'background:var(--pill-bg);color:var(--pill-ink);border:1px solid var(--pill-border)';
+                const badgeStyle = l.type === 'BONUS'
+                    ? 'background:rgba(245,158,11,.16);color:#d97706;border:1px solid rgba(245,158,11,.35)'
+                    : 'background:var(--pill-bg);color:var(--pill-ink);border:1px solid var(--pill-border)';
+
                 return `
                     <div class="log-row">
-                        <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center" style="${badgeStyle}">${l.type}</span>
+                        <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center" style="${badgeStyle}">
+                            ${l.type}
+                        </span>
                         <span class="mono text-xs truncate" style="color:var(--muted)">${l.meta}</span>
-                        <div class="min-w-0"><span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span><span class="text-sm font-semibold truncate">${l.title}</span></div>
-                        <span class="pts-badge ${ptsTone} display text-xs sm:text-sm font-black tabular-nums">${pts > 0 ? '+' : ''}${pts} PTS</span>
+                        <div class="min-w-0">
+                            <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
+                            <span class="text-sm font-semibold truncate">${l.title}</span>
+                        </div>
+                        <span class="pts-badge ${ptsTone} display text-xs sm:text-sm font-black tabular-nums">
+                            ${sign}${pts} PTS
+                        </span>
                     </div>
                 `;
             }).join('');
         }
 
-        // Confetti + Cannon Auto-Loop Non-Stop
         function resizeConfetti() {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             confettiCanvas.width = Math.floor(window.innerWidth * dpr);
@@ -1029,48 +1036,37 @@
             const w = window.innerWidth;
             for (let i = 0; i < count; i++) {
                 confettiParticles.push({
-                    x: Math.random() * w, y: -14 - Math.random() * 90,
-                    vx: (Math.random() - 0.5) * 4.2, vy: 1.8 + Math.random() * 3.4,
-                    size: 6 + Math.random() * 7, rot: Math.random() * Math.PI * 2,
-                    vRot: (Math.random() - 0.5) * 0.18, color: palette[i % palette.length], fromCannon: false
+                    x: Math.random() * w,
+                    y: -14 - Math.random() * 90,
+                    vx: (Math.random() - 0.5) * 4.2,
+                    vy: 1.8 + Math.random() * 3.4,
+                    size: 6 + Math.random() * 7,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.18,
+                    color: palette[i % palette.length]
                 });
             }
-            if (confettiParticles.length > 500) confettiParticles = confettiParticles.slice(-500);
-        }
-
-        function spawnCannonBurst(originX, originY, angleDeg, spreadDeg, count = 55) {
-            resizeConfetti();
-            const palette = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#fde047'];
-            const radCenter = (angleDeg * Math.PI) / 180;
-            const radSpread = (spreadDeg * Math.PI) / 180;
-            for (let i = 0; i < count; i++) {
-                const angle = radCenter + (Math.random() - 0.5) * radSpread;
-                const speed = 6 + Math.random() * 9.5;
-                confettiParticles.push({
-                    x: originX, y: originY,
-                    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-                    size: 6 + Math.random() * 7, rot: Math.random() * Math.PI * 2,
-                    vRot: (Math.random() - 0.5) * 0.24, color: palette[i % palette.length], fromCannon: true
-                });
+            if (confettiParticles.length > 420) {
+                confettiParticles = confettiParticles.slice(-420);
             }
-            if (confettiParticles.length > 500) confettiParticles = confettiParticles.slice(-500);
         }
 
         function runConfettiLoop() {
             confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
             confettiParticles.forEach(p => {
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy = p.fromCannon ? p.vy + 0.22 : Math.min(6.2, p.vy + 0.035);
-                p.vx *= p.fromCannon ? 0.985 : 0.994;
+                p.vy = Math.min(6.2, p.vy + 0.035);
+                p.vx *= 0.994;
                 p.rot += p.vRot;
+
                 if (p.y > window.innerHeight + 24 && confettiLoopActive) {
-                    p.fromCannon = false;
                     p.y = -14;
                     p.x = Math.random() * window.innerWidth;
                     p.vy = 1.8 + Math.random() * 3.2;
-                    p.vx = (Math.random() - 0.5) * 3.2;
                 }
+
                 confettiCtx.save();
                 confettiCtx.translate(p.x, p.y);
                 confettiCtx.rotate(p.rot);
@@ -1078,6 +1074,7 @@
                 confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
                 confettiCtx.restore();
             });
+
             if (confettiLoopActive || confettiParticles.length) {
                 confettiRaf = requestAnimationFrame(runConfettiLoop);
             } else {
@@ -1087,20 +1084,14 @@
         }
 
         function startContinuousConfetti() {
-            if (!confettiLoopActive) {
-                confettiLoopActive = true;
-                spawnConfettiBatch(120);
-                clearInterval(confettiSpawnTimer);
-                confettiSpawnTimer = setInterval(() => {
-                    if (!document.hidden && confettiLoopActive) spawnConfettiBatch(24);
-                }, 900);
-                if (!confettiRaf) runConfettiLoop();
-            }
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-            spawnCannonBurst(w * 0.12, h * 0.86, -62, 34, 55);
-            spawnCannonBurst(w * 0.88, h * 0.86, -118, 34, 55);
-            setTimeout(() => spawnCannonBurst(w * 0.5, h * 0.2, 90, 130, 70), 180);
+            if (confettiLoopActive) return;
+            confettiLoopActive = true;
+            spawnConfettiBatch(120);
+            clearInterval(confettiSpawnTimer);
+            confettiSpawnTimer = setInterval(() => {
+                if (!document.hidden && confettiLoopActive) spawnConfettiBatch(24);
+            }, 900);
+            if (!confettiRaf) runConfettiLoop();
         }
 
         function stopContinuousConfetti() {
@@ -1108,7 +1099,10 @@
             clearInterval(confettiSpawnTimer);
             confettiSpawnTimer = null;
             confettiParticles = [];
-            if (confettiRaf) { cancelAnimationFrame(confettiRaf); confettiRaf = null; }
+            if (confettiRaf) {
+                cancelAnimationFrame(confettiRaf);
+                confettiRaf = null;
+            }
             confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
         }
 
@@ -1118,62 +1112,33 @@
             document.getElementById('finishModal').classList.add('is-open');
             if (!isCalculating) {
                 startContinuousConfetti();
-                pendingAudioStart = true;
-                ensureAudio();
                 playFinishFanfare();
-                startChampionAmbience(false);
             }
         }
 
         function closeFinishModal(keepConfetti = false) {
             modalDismissedByUser = true;
-            stopChampionAmbience();
+            pendingFinishSfx = false;
             document.getElementById('finishModal').classList.remove('is-open');
             if (!keepConfetti) stopContinuousConfetti();
         }
 
-        function applyDemoSnapshot() {
-            const demoData = {
-                summary: [
-                    { team: 'macan', avg_time_sec: 142 },
-                    { team: 'harimau', avg_time_sec: 158 },
-                    { team: 'ular', avg_time_sec: 171 },
-                    { team: 'buaya', avg_time_sec: 185 }
-                ],
-                zoneLogs: []
-            };
-            isCalculating = false;
-            standings = computeStandings(demoData);
-            logs = buildLogs(demoData, standings);
-            detectOvertakes(standings);
-            renderPodium();
-            renderFinishList();
-            renderLogs();
-            document.getElementById('finishModal').classList.add('is-open');
-            finalCelebratedOnce = true;
-            startContinuousConfetti();
-            pendingAudioStart = true;
-            ensureAudio();
-            playFinishFanfare();
-            startChampionAmbience(false);
-        }
-
         async function syncFromBackend(manual = false) {
-            if (DEMO_MODE) {
-                applyDemoSnapshot();
-                return;
-            }
             if (isSyncing) return;
             isSyncing = true;
             const btn = document.getElementById('syncBtn');
             if (btn) { btn.classList.add('is-loading'); btn.disabled = true; }
+
             try {
                 const res = await fetch(`${API_URL}?_=${Date.now()}`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
                     body: JSON.stringify({ action: 'getSnapshot' })
                 });
                 const json = await res.json();
                 if (!res.ok || !json || !json.success || !json.data) throw new Error('Snapshot gagal');
+
                 isCalculating = isCompetitionCalculating(json.data);
                 standings = computeStandings(json.data);
                 logs = buildLogs(json.data, standings);
@@ -1181,23 +1146,27 @@
                 renderPodium();
                 renderFinishList();
                 renderLogs();
-                if (manual) playSyncSound();
+                if (manual) playSyncSfx();
+
                 if (!isCalculating && !modalDismissedByUser) {
+                    const wasOpen = document.getElementById('finishModal').classList.contains('is-open');
                     document.getElementById('finishModal').classList.add('is-open');
-                    if (!finalCelebratedOnce) {
-                        finalCelebratedOnce = true;
-                        startContinuousConfetti();
-                        pendingAudioStart = true;
-                        ensureAudio();
-                        playFinishFanfare();
-                        startChampionAmbience(false);
-                    }
+                    startContinuousConfetti();
+                    if (!wasOpen) playFinishFanfare();
                 }
             } catch (_) {
                 if (!standings.length) {
                     standings = TEAM_ORDER.map((team, idx) => ({
-                        team, totalPoints: FORCED_BASE_POINTS, zonePoints: FORCED_BASE_POINTS, bonusPoints: 0,
-                        rankBonus: 0, speedRank: 0, penaltyPoints: 0, avgTimeSec: 0, isFastest: false, rank: idx + 1
+                        team,
+                        totalPoints: FORCED_BASE_POINTS,
+                        zonePoints: FORCED_BASE_POINTS,
+                        bonusPoints: 0,
+                        rankBonus: 0,
+                        speedRank: 0,
+                        penaltyPoints: 0,
+                        avgTimeSec: 0,
+                        isFastest: false,
+                        rank: idx + 1
                     }));
                     renderPodium();
                     renderFinishList();
@@ -1209,69 +1178,71 @@
             }
         }
 
-        // Unlock audio on first user gesture anywhere (tidak pakai { once: true } agar tetap aman jika gesture pertama gagal)
-        const unlockAudio = () => {
-            if (!audioCtx) {
-                ensureAudio();
-                return;
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume().then(() => {
-                    if (pendingAudioStart && bgmEnabled && !isCalculating) {
-                        pendingAudioStart = false;
-                        playFinishFanfare();
-                        startChampionAmbience(false);
-                    }
-                }).catch(() => { });
-            } else if (pendingAudioStart && bgmEnabled && !isCalculating) {
-                pendingAudioStart = false;
-                playFinishFanfare();
-                startChampionAmbience(false);
-            }
-        };
-        window.addEventListener('pointerdown', unlockAudio);
-        window.addEventListener('keydown', unlockAudio);
+        document.getElementById('sfxBtn').addEventListener('click', () => applySfx(!sfxEnabled));
 
-        document.getElementById('bgmBtn').addEventListener('click', () => applyBgm(!bgmEnabled));
-        document.getElementById('replayBgmBtn').addEventListener('click', () => {
-            ensureAudio();
-            playFinishFanfare();
-            startChampionAmbience(true);
-        });
-        document.getElementById('soundBtn').addEventListener('click', () => applySound(!soundEnabled));
         document.getElementById('themeBtn').addEventListener('click', () => {
-            ensureAudio();
-            applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+            playClickSfx();
+            const cur = document.documentElement.getAttribute('data-theme');
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
         });
-        document.getElementById('finalPopupBtn').addEventListener('click', () => { ensureAudio(); openFinishModal(); });
-        document.getElementById('closeFinishBtn').addEventListener('click', () => closeFinishModal(false));
-        document.getElementById('viewPodiumBtn').addEventListener('click', () => closeFinishModal(true));
-        document.getElementById('finishModal').addEventListener('click', e => { if (e.target.id === 'finishModal') closeFinishModal(true); });
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFinishModal(true); });
+
+        document.getElementById('finalPopupBtn').addEventListener('click', () => {
+            ensureAudioCtx();
+            openFinishModal();
+        });
+        document.getElementById('closeFinishBtn').addEventListener('click', () => {
+            playClickSfx();
+            closeFinishModal(false);
+        });
+        document.getElementById('viewPodiumBtn').addEventListener('click', () => {
+            playClickSfx();
+            closeFinishModal(true);
+        });
+
+        document.getElementById('finishModal').addEventListener('click', e => {
+            if (e.target.id === 'finishModal') {
+                playClickSfx();
+                closeFinishModal(true);
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                playClickSfx();
+                closeFinishModal(true);
+            }
+        });
+
         window.addEventListener('resize', resizeConfetti);
 
         document.querySelectorAll('[data-team]').forEach(btn => {
             btn.addEventListener('click', () => {
-                ensureAudio();
+                playClickSfx();
                 activeTeam = btn.dataset.team;
                 document.querySelectorAll('[data-team]').forEach(b => b.classList.toggle('active', b === btn));
                 renderLogs();
             });
         });
-        document.getElementById('logSearch').addEventListener('input', e => { searchQuery = e.target.value.trim(); renderLogs(); });
-        document.getElementById('syncBtn').addEventListener('click', () => { ensureAudio(); syncFromBackend(true); });
 
-        let savedTheme = 'light', savedSound = 'on', savedBgm = 'on';
+        document.getElementById('logSearch').addEventListener('input', e => {
+            searchQuery = e.target.value.trim();
+            renderLogs();
+        });
+
+        document.getElementById('syncBtn').addEventListener('click', () => {
+            ensureAudioCtx();
+            syncFromBackend(true);
+        });
+
+        let savedTheme = 'light';
+        let savedSfx = 'on';
         try {
             savedTheme = localStorage.getItem(THEME_KEY) || 'light';
-            savedSound = localStorage.getItem(SOUND_KEY) || 'on';
-            savedBgm = localStorage.getItem(BGM_KEY) || 'on';
+            savedSfx = localStorage.getItem(SFX_KEY) || 'on';
         } catch (_) { }
         applyTheme(savedTheme);
-        soundEnabled = savedSound !== 'off';
-        bgmEnabled = savedBgm !== 'off';
-        document.getElementById('soundLabel').textContent = soundEnabled ? 'SOUND ON' : 'MUTED';
-        document.getElementById('bgmLabel').textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
+        sfxEnabled = savedSfx !== 'off';
+        document.getElementById('sfxLabel').textContent = sfxEnabled ? 'SFX ON' : 'MUTED';
 
         renderFinishList();
         syncFromBackend(false);
