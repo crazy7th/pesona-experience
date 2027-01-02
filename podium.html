@@ -585,6 +585,7 @@
         </div>
     </div>
 
+
     <script>
         const API_URL = window.GAS_API_URL || window.RFID_API_URL || '/.netlify/functions/api';
         const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
@@ -733,7 +734,8 @@
 
         function applyBgm(enabled) {
             bgmEnabled = Boolean(enabled);
-            document.getElementById('bgmLabel').textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
+            const label = document.getElementById('bgmLabel');
+            if (label) label.textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
             try { localStorage.setItem(BGM_KEY, bgmEnabled ? 'on' : 'off'); } catch (_) { }
             if (!bgmEnabled) {
                 stopBgmLoop();
@@ -957,23 +959,23 @@
                 const bonusTag = row.rankBonus > 0 ? ` (+${row.rankBonus})` : '';
 
                 return `
-                    <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
-                        <div class="display text-[11px] font-black tracking-widest" style="color:var(--muted)">
-                            ${isLeader ? '#1 LEADER' : `#${row.rank}`}
+                <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
+                    <div class="display text-[11px] font-black tracking-widest" style="color:var(--muted)">
+                        ${isLeader ? '#1 LEADER' : `#${row.rank}`}
+                    </div>
+                    <div class="podium-block" style="height:${heightPx}px">
+                        <div class="text-center min-w-0 w-full">
+                            <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
+                            <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
+                            <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
                         </div>
-                        <div class="podium-block" style="height:${heightPx}px">
-                            <div class="text-center min-w-0 w-full">
-                                <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
-                                <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
-                                <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
-                            </div>
-                            <div class="text-center">
-                                <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
-                                <div class="mono text-[9px] tracking-[.16em] mt-1" style="color:var(--muted)">PTS</div>
-                            </div>
+                        <div class="text-center">
+                            <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
+                            <div class="mono text-[9px] tracking-[.16em] mt-1" style="color:var(--muted)">PTS</div>
                         </div>
                     </div>
-                `;
+                </div>
+            `;
             }).join('');
         }
 
@@ -986,15 +988,15 @@
                 eyebrow.textContent = 'Calculating';
                 title.textContent = 'Menghitung Hasil Akhir';
                 listEl.innerHTML = [0, 1, 2, 3].map(() => `
-                    <div class="skeleton-slot" aria-hidden="true">
-                        <div class="skel-bar h-5 w-11"></div>
-                        <div class="flex flex-col gap-2">
-                            <div class="skel-bar h-4 w-32"></div>
-                            <div class="skel-bar h-3 w-20"></div>
-                        </div>
-                        <div class="skel-bar h-6 w-16"></div>
+                <div class="skeleton-slot" aria-hidden="true">
+                    <div class="skel-bar h-5 w-11"></div>
+                    <div class="flex flex-col gap-2">
+                        <div class="skel-bar h-4 w-32"></div>
+                        <div class="skel-bar h-3 w-20"></div>
                     </div>
-                `).join('');
+                    <div class="skel-bar h-6 w-16"></div>
+                </div>
+            `).join('');
                 return;
             }
 
@@ -1012,22 +1014,22 @@
                 const bonusText = row.rankBonus > 0 ? ` · +${row.rankBonus}` : '';
 
                 return `
-                    <div class="rank-slot ${isChamp ? 'is-champion' : ''}" style="--slot-accent:${meta.accent}">
-                        <div class="display text-sm font-black" style="color:${isChamp ? '#f59e0b' : 'var(--muted)'}">${medal}</div>
-                        <div class="min-w-0">
-                            <div class="display text-sm sm:text-base font-black truncate" style="color:${meta.accent}">
-                                ${meta.name}
-                            </div>
-                            <div class="mono text-[11px]" style="color:var(--muted)">
-                                AVG ${fmtAvgTime(row.avgTimeSec)}${bonusText}
-                            </div>
+                <div class="rank-slot ${isChamp ? 'is-champion' : ''}" style="--slot-accent:${meta.accent}">
+                    <div class="display text-sm font-black" style="color:${isChamp ? '#f59e0b' : 'var(--muted)'}">${medal}</div>
+                    <div class="min-w-0">
+                        <div class="display text-sm sm:text-base font-black truncate" style="color:${meta.accent}">
+                            ${meta.name}
                         </div>
-                        <div class="text-right">
-                            <div class="display text-base sm:text-xl font-black tabular-nums">${row.totalPoints}</div>
-                            <div class="mono text-[9px] tracking-[.16em]" style="color:var(--muted)">PTS</div>
+                        <div class="mono text-[11px]" style="color:var(--muted)">
+                            AVG ${fmtAvgTime(row.avgTimeSec)}${bonusText}
                         </div>
                     </div>
-                `;
+                    <div class="text-right">
+                        <div class="display text-base sm:text-xl font-black tabular-nums">${row.totalPoints}</div>
+                        <div class="mono text-[9px] tracking-[.16em]" style="color:var(--muted)">PTS</div>
+                    </div>
+                </div>
+            `;
             }).join('');
         }
 
@@ -1061,20 +1063,20 @@
                     : 'background:var(--pill-bg);color:var(--pill-ink);border:1px solid var(--pill-border)';
 
                 return `
-                    <div class="log-row">
-                        <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center" style="${badgeStyle}">
-                            ${l.type}
-                        </span>
-                        <span class="mono text-xs truncate" style="color:var(--muted)">${l.meta}</span>
-                        <div class="min-w-0">
-                            <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
-                            <span class="text-sm font-semibold truncate">${l.title}</span>
-                        </div>
-                        <span class="pts-badge ${ptsTone} display text-xs sm:text-sm font-black tabular-nums">
-                            ${sign}${pts} PTS
-                        </span>
+                <div class="log-row">
+                    <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center" style="${badgeStyle}">
+                        ${l.type}
+                    </span>
+                    <span class="mono text-xs truncate" style="color:var(--muted)">${l.meta}</span>
+                    <div class="min-w-0">
+                        <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
+                        <span class="text-sm font-semibold truncate">${l.title}</span>
                     </div>
-                `;
+                    <span class="pts-badge ${ptsTone} display text-xs sm:text-sm font-black tabular-nums">
+                        ${sign}${pts} PTS
+                    </span>
+                </div>
+            `;
             }).join('');
         }
 
@@ -1236,7 +1238,8 @@
             }
         }
 
-        document.getElementById('bgmBtn').addEventListener('click', () => applyBgm(!bgmEnabled));
+        const bgmBtn = document.getElementById('bgmBtn');
+        if (bgmBtn) bgmBtn.addEventListener('click', () => applyBgm(!bgmEnabled));
         document.getElementById('sfxBtn').addEventListener('click', () => applySfx(!sfxEnabled));
 
         document.getElementById('themeBtn').addEventListener('click', () => {
@@ -1312,7 +1315,8 @@
         sfxEnabled = savedSfx !== 'off';
         bgmEnabled = savedBgm !== 'off';
         document.getElementById('sfxLabel').textContent = sfxEnabled ? 'SFX ON' : 'MUTED';
-        document.getElementById('bgmLabel').textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
+        const bgmLabel = document.getElementById('bgmLabel');
+        if (bgmLabel) bgmLabel.textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
 
         renderFinishList();
         syncFromBackend(false);
