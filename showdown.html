@@ -374,6 +374,7 @@
     <script>
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 3000;
+        const MAX_RUN_SEC = 45 * 60;
         const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
         const CLEAR_STATUSES = ['CLEAR', 'CLEARED', 'FINISH', 'FINISHED', 'DONE', 'PASS', 'PASSED'];
 
@@ -423,9 +424,17 @@
         const firedAlerts = new Set();
         const firedTimeouts = new Set();
         const AUTO_CLOSE_STORAGE_KEY = 'niti_showdown_autoclose_v1';
+        const GAME_OVER_LOCK_KEY = 'niti_showdown_gameover_lock_v1';
+
         const firedAutoClose = new Set(
             (() => {
                 try { return JSON.parse(sessionStorage.getItem(AUTO_CLOSE_STORAGE_KEY) || '[]'); }
+                catch (_) { return []; }
+            })()
+        );
+        const gameOverLockedRuns = new Set(
+            (() => {
+                try { return JSON.parse(sessionStorage.getItem(GAME_OVER_LOCK_KEY) || '[]'); }
                 catch (_) { return []; }
             })()
         );
@@ -435,6 +444,25 @@
             try {
                 sessionStorage.setItem(AUTO_CLOSE_STORAGE_KEY, JSON.stringify([...firedAutoClose].slice(-200)));
             } catch (_) { }
+        }
+
+        function persistGameOverLocked_() {
+            try {
+                sessionStorage.setItem(GAME_OVER_LOCK_KEY, JSON.stringify([...gameOverLockedRuns].slice(-200)));
+            } catch (_) { }
+        }
+
+        function getRunSessionKey(run) {
+            const runId = String((run && run.run_id) || '').trim().toUpperCase();
+            return `${runId}|${(run && run.start_time) || ''}`;
+        }
+
+        function isRunGameOverLocked(run) {
+            if (!run || !run.start_time) return false;
+            const status = String(run.status || '').trim().toUpperCase();
+            if (status === 'IDLE') return false;
+            if (['FINISHED', 'STOPPED'].includes(status)) return true;
+            return gameOverLockedRuns.has(getRunSessionKey(run));
         }
 
         function fmtClock(sec) {
@@ -454,7 +482,7 @@
             const candidates = [rec.elapsed_sec, rec.duration_sec, rec.elapsedSec, rec.time_sec];
             for (let i = 0; i < candidates.length; i++) {
                 const v = Number(candidates[i]);
-                if (Number.isFinite(v) && v > 0) return v;
+                if (Number.isFinite(v) && v > 0) return Math.min(MAX_RUN_SEC, v);
             }
             return 0;
         }
@@ -555,9 +583,12 @@
             const startMs = new Date(run.start_time).getTime();
             if (isNaN(startMs)) return 0;
             const status = String(run.status || '').toUpperCase();
-            if (status === 'RUNNING') return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+            if (status === 'RUNNING') {
+                if (isRunGameOverLocked(run)) return MAX_RUN_SEC;
+                return Math.min(MAX_RUN_SEC, Math.max(0, Math.floor((Date.now() - startMs) / 1000)));
+            }
             const endMs = run.end_time ? new Date(run.end_time).getTime() : startMs;
-            return Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000));
+            return Math.min(MAX_RUN_SEC, Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000)));
         }
 
         function hasIncompleteSlotInZone(teamKey, squad, zone) {
@@ -697,12 +728,13 @@
                     String(r.zone || '').trim().toUpperCase() === 'Z3_TRUST' &&
                     normalizeStatus(r.status) === 'TIMEOUT'
                 );
-                const capSec = 45 * 60;
                 const elapsed = getRunElapsedSec(run);
                 const gameOverKey = `${runId}|${run.start_time || ''}|GAME_OVER`;
 
-                if ((hasZ3Timeout || elapsed >= capSec) && !firedTimeouts.has(gameOverKey)) {
+                if ((hasZ3Timeout || elapsed >= MAX_RUN_SEC) && !firedTimeouts.has(gameOverKey)) {
                     firedTimeouts.add(gameOverKey);
+                    gameOverLockedRuns.add(getRunSessionKey(run));
+                    persistGameOverLocked_();
                     speakAndToast('GAME OVER', "Time's up, game over", 'en-US');
                 }
             });
@@ -754,6 +786,9 @@
                 const squad = String(run.squad || '').toUpperCase();
                 if (!TEAM_META[teamKey] || !['A', 'B'].includes(squad)) return;
 
+                const sessionKey = getRunSessionKey(run);
+                if (gameOverLockedRuns.has(sessionKey)) return;
+
                 const elapsed = getRunElapsedSec(run);
                 const runId = String(run.run_id || `${teamKey.toUpperCase()}-${squad}`);
 
@@ -772,10 +807,18 @@
 
                     // TIMEOUT (15m Z1, 30m Z2) atau GAME_OVER (45m Z3)
                     const toKey = `${runId}|${run.start_time}|${item.zone}`;
-                    if (!firedTimeouts.has(toKey) && hasIncompleteSlotInZone(teamKey, squad, item.zone)) {
+                    if (!firedTimeouts.has(toKey)) {
                         firedTimeouts.add(toKey);
-                        speakAndToast(item.badge, item.msg, 'en-US');
+                        if (item.type === 'GAME_OVER' || hasIncompleteSlotInZone(teamKey, squad, item.zone)) {
+                            speakAndToast(item.badge, item.msg, 'en-US');
+                        }
                     }
+
+                    if (item.type === 'GAME_OVER') {
+                        gameOverLockedRuns.add(sessionKey);
+                        persistGameOverLocked_();
+                    }
+
                     triggerBackendZoneTimeout_(run, item);
                 });
             });
@@ -786,14 +829,15 @@
             const activeTeam = resolveActiveTeam(teamOrder);
             const run = getRun(activeTeam, viewSquad);
             const status = String((run && run.status) || 'IDLE').toUpperCase();
+            const locked = isRunGameOverLocked(run);
             const elapsed = status === 'IDLE' ? 0 : getRunElapsedSec(run);
 
             const box = document.getElementById('countdownBox');
             document.getElementById('teamCountdown').textContent = fmtClock(elapsed);
-            box.classList.toggle('is-warn', status === 'RUNNING' && elapsed >= 30 * 60 && elapsed < 40 * 60);
-            box.classList.toggle('is-crit', status === 'RUNNING' && elapsed >= 40 * 60);
+            box.classList.toggle('is-warn', status === 'RUNNING' && !locked && elapsed >= 30 * 60 && elapsed < 40 * 60);
+            box.classList.toggle('is-crit', status === 'RUNNING' && (locked || elapsed >= 40 * 60));
 
-            if (status === 'RUNNING') {
+            if (status === 'RUNNING' && !locked) {
                 document.querySelectorAll('.zone-cell[data-live-zone="1"]').forEach(el => {
                     const zoneStart = Number(el.dataset.zoneStartSec || 0);
                     const zoneElapsed = Math.max(0, elapsed - zoneStart);
@@ -816,6 +860,7 @@
 
             const run = getRun(activeTeam, viewSquad);
             const runStatus = String((run && run.status) || 'IDLE').toUpperCase();
+            const locked = isRunGameOverLocked(run);
             const runElapsed = getRunElapsedSec(run);
             const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
                 r => String(r.team || '').toLowerCase() === activeTeam && String(r.squad || '').toUpperCase() === viewSquad
@@ -831,7 +876,7 @@
             const offset = viewSquad === 'A' ? 0 : playerCount;
 
             const key = JSON.stringify({
-                activeTeam, viewSquad, runStatus, playerCount,
+                activeTeam, viewSquad, runStatus, locked, playerCount,
                 startTime: run && run.start_time ? run.start_time : '',
                 endTime: run && run.end_time ? run.end_time : '',
                 totalPts, penaltyPts, avgSec,
@@ -843,11 +888,12 @@
             }
             lastKey = key;
 
+            const displayStatus = (runStatus === 'RUNNING' && locked) ? 'GAME OVER' : runStatus;
             document.getElementById('teamTitle').textContent = `${meta.name}-${viewSquad}`;
             const badge = document.getElementById('runStatusBadge');
-            badge.textContent = runStatus;
-            badge.className = `mono text-[10px] font-bold px-2 py-0.5 rounded-full ${runStatus === 'RUNNING' ? 'bg-emerald-100 text-emerald-800' :
-                runStatus === 'STOPPED' || runStatus === 'FINISHED' ? 'bg-amber-100 text-amber-800' :
+            badge.textContent = displayStatus;
+            badge.className = `mono text-[10px] font-bold px-2 py-0.5 rounded-full ${runStatus === 'RUNNING' && !locked ? 'bg-emerald-100 text-emerald-800' :
+                runStatus === 'STOPPED' || runStatus === 'FINISHED' || locked ? 'bg-amber-100 text-amber-800' :
                     'bg-slate-200 text-slate-700'
                 }`;
             document.getElementById('teamStats').textContent =
@@ -904,7 +950,7 @@
                         const toLabel = elapsedVal > 0 ? `TO ${fmtClock(elapsedVal)}` : 'TIMEOUT';
                         return `<div class="zone-cell timeout">${toLabel}</div>`;
                     }
-                    if (runStatus === 'RUNNING' && zIdx === activeZoneIdx) {
+                    if (runStatus === 'RUNNING' && !locked && zIdx === activeZoneIdx) {
                         const zoneElapsed = Math.max(0, runElapsed - prevFinishedElapsed);
                         return `<div class="zone-cell live" data-live-zone="1" data-zone-start-sec="${prevFinishedElapsed}">${fmtClock(zoneElapsed)}</div>`;
                     }
@@ -914,7 +960,7 @@
                 const hasPlayerBonus = bonusCount > 0;
                 const rowCls = anyTimeout
                     ? 'is-timeout'
-                    : (allClear ? `is-done ${hasPlayerBonus ? 'has-bonus' : ''}` : (runStatus === 'RUNNING' ? 'is-live' : ''));
+                    : (allClear ? `is-done ${hasPlayerBonus ? 'has-bonus' : ''}` : (runStatus === 'RUNNING' && !locked ? 'is-live' : ''));
                 const bonusStars = hasPlayerBonus
                     ? `<span class="bonus-stars" title="Bonus di ${bonusCount} zona (+${playerBonus} pts)">${BONUS_STAR_SVG.repeat(bonusCount)}</span>`
                     : '';
@@ -936,7 +982,7 @@
 
             const runningList = teamOrder
                 .map(t => getRun(t, viewSquad))
-                .filter(r => String((r && r.status) || '').toUpperCase() === 'RUNNING')
+                .filter(r => String((r && r.status) || '').toUpperCase() === 'RUNNING' && !isRunGameOverLocked(r))
                 .map(r => {
                     const tKey = String((r && r.team) || '').toLowerCase();
                     return `${(TEAM_META[tKey] && TEAM_META[tKey].name) || r.team}-${viewSquad}`;
