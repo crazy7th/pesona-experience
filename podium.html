@@ -207,17 +207,9 @@
         }
 
         @keyframes overtakeLift {
-            0% {
-                transform: translateY(0) scale(1);
-            }
-
-            45% {
-                transform: translateY(-10px) scale(1.025);
-            }
-
-            100% {
-                transform: translateY(0) scale(1);
-            }
+            0% { transform: translateY(0) scale(1); }
+            45% { transform: translateY(-10px) scale(1.025); }
+            100% { transform: translateY(0) scale(1); }
         }
 
         .overtake-banner {
@@ -231,9 +223,7 @@
             color: var(--banner-ink);
         }
 
-        .overtake-banner.show {
-            display: inline-flex;
-        }
+        .overtake-banner.show { display: inline-flex; }
 
         .filter-pill {
             font-family: "Orbitron", sans-serif;
@@ -346,15 +336,9 @@
             color: #0f172a;
         }
 
-        .btn-action.is-loading svg {
-            animation: spinSync .7s linear infinite;
-        }
+        .btn-action.is-loading svg { animation: spinSync .7s linear infinite; }
 
-        @keyframes spinSync {
-            to {
-                transform: rotate(360deg);
-            }
-        }
+        @keyframes spinSync { to { transform: rotate(360deg); } }
 
         #confettiCanvas {
             position: fixed;
@@ -377,9 +361,7 @@
             backdrop-filter: blur(6px);
         }
 
-        .finish-backdrop.is-open {
-            display: flex;
-        }
+        .finish-backdrop.is-open { display: flex; }
 
         .finish-card {
             position: relative;
@@ -398,15 +380,8 @@
         }
 
         @keyframes popIn {
-            from {
-                opacity: 0;
-                transform: translateY(14px) scale(.96);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(14px) scale(.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .rank-slot {
@@ -443,41 +418,16 @@
         }
 
         @keyframes skelShimmer {
-            0% {
-                background-position: 200% 0;
-            }
-
-            100% {
-                background-position: -200% 0;
-            }
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
         }
 
         @media (max-width: 640px) {
-            .podium-arena {
-                padding: 24px 10px 22px;
-            }
-
-            .podium-stage {
-                gap: 8px;
-                min-height: 260px;
-            }
-
-            .podium-block {
-                padding: 12px 6px 10px;
-                border-right-width: 5px;
-            }
-
-            .log-row {
-                grid-template-columns: 1fr auto;
-                gap: 6px 10px;
-            }
-
-            .rank-slot,
-            .skeleton-slot {
-                grid-template-columns: 60px minmax(0, 1fr) auto;
-                gap: 8px;
-                padding: 10px 12px;
-            }
+            .podium-arena { padding: 24px 10px 22px; }
+            .podium-stage { gap: 8px; min-height: 260px; }
+            .podium-block { padding: 12px 6px 10px; border-right-width: 5px; }
+            .log-row { grid-template-columns: 1fr auto; gap: 6px 10px; }
+            .rank-slot, .skeleton-slot { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px; }
         }
     </style>
 </head>
@@ -500,6 +450,9 @@
                         <span id="overtakeText" class="mono text-xs font-medium"></span>
                     </div>
                     <button id="finalPopupBtn" type="button" class="btn-action accent">FINAL RESULT</button>
+                    <button id="soundBtn" type="button" class="btn-action" aria-label="Toggle Sound Effects">
+                        <span id="soundLabel">SOUND ON</span>
+                    </button>
                     <button id="themeBtn" type="button" class="btn-action" aria-label="Toggle Light or Dark Mode">
                         <span id="themeLabel">DARK</span>
                     </button>
@@ -516,8 +469,7 @@
             <div class="flex flex-col gap-3">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                        <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:var(--muted)">Audit Trail
-                        </div>
+                        <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:var(--muted)">Audit Trail</div>
                         <h2 class="display text-base sm:text-lg font-extrabold mt-0.5">Point Logs</h2>
                     </div>
 
@@ -540,14 +492,10 @@
 
                 <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Team filter">
                     <button type="button" class="filter-pill team-pill active" data-team="ALL">All Teams</button>
-                    <button type="button" class="filter-pill team-pill" data-team="macan"
-                        style="--team-accent:#ef4444">Macan</button>
-                    <button type="button" class="filter-pill team-pill" data-team="harimau"
-                        style="--team-accent:#d97706">Harimau</button>
-                    <button type="button" class="filter-pill team-pill" data-team="ular"
-                        style="--team-accent:#2563eb">Ular</button>
-                    <button type="button" class="filter-pill team-pill" data-team="buaya"
-                        style="--team-accent:#059669">Buaya</button>
+                    <button type="button" class="filter-pill team-pill" data-team="macan" style="--team-accent:#ef4444">Macan</button>
+                    <button type="button" class="filter-pill team-pill" data-team="harimau" style="--team-accent:#d97706">Harimau</button>
+                    <button type="button" class="filter-pill team-pill" data-team="ular" style="--team-accent:#2563eb">Ular</button>
+                    <button type="button" class="filter-pill team-pill" data-team="buaya" style="--team-accent:#059669">Buaya</button>
                 </div>
             </div>
 
@@ -557,7 +505,7 @@
         </section>
     </main>
 
-    <!-- POPUP KOMPETISI BERAKHIR (DEFAULT TERTUTUP SAAT CALCULATING) -->
+    <!-- POPUP KOMPETISI BERAKHIR -->
     <div id="finishModal" class="finish-backdrop" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
         <div class="finish-card">
             <div class="flex items-start justify-between gap-3">
@@ -581,6 +529,7 @@
     <script>
         const API_URL = window.GAS_API_URL || window.RFID_API_URL || '/.netlify/functions/api';
         const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
+        const SOUND_KEY = 'NITI_LEADERBOARD_SOUND_V1';
         const POLL_MS = 10000;
 
         const FORCED_BASE_POINTS = 3360;
@@ -603,20 +552,82 @@
         let isSyncing = false;
         let isCalculating = true;
         let modalDismissedByUser = false;
+        let finishFanfarePlayed = false;
 
-        const confettiCanvas = document.getElementById('confettiCanvas');
-        const confettiCtx = confettiCanvas.getContext('2d');
-        let confettiParticles = [];
-        let confettiRaf = null;
-        let confettiLoopActive = false;
-        let confettiSpawnTimer = null;
+        // Web Audio SFX
+        let audioCtx = null;
+        let audioBus = null;
+        let soundEnabled = true;
+
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return null;
+                audioCtx = new Ctx();
+                const comp = audioCtx.createDynamicsCompressor();
+                comp.threshold.value = -14;
+                comp.ratio.value = 4;
+                const master = audioCtx.createGain();
+                master.gain.value = 0.65;
+                comp.connect(master);
+                master.connect(audioCtx.destination);
+                audioBus = comp;
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, startOffset, duration, type = 'triangle', peak = 0.25) {
+            const ctx = ensureAudio();
+            if (!ctx || !audioBus) return;
+            const t0 = ctx.currentTime + startOffset;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+            osc.connect(gain);
+            gain.connect(audioBus);
+            osc.start(t0);
+            osc.stop(t0 + duration + 0.03);
+        }
+
+        function playSyncSound() {
+            playTone(620, 0, 0.09, 'sine', 0.14);
+            playTone(880, 0.06, 0.11, 'sine', 0.12);
+        }
+
+        function playOvertakeSound() {
+            playTone(523.25, 0, 0.14, 'triangle', 0.22);
+            playTone(659.25, 0.09, 0.14, 'triangle', 0.22);
+            playTone(783.99, 0.18, 0.24, 'triangle', 0.24);
+        }
+
+        function playFinishFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((f, i) => playTone(f, i * 0.11, 0.55, 'triangle', 0.25));
+            playTone(523.25, 0.44, 0.85, 'sine', 0.16);
+            playTone(783.99, 0.44, 0.85, 'sine', 0.14);
+        }
+
+        function applySound(enabled) {
+            soundEnabled = Boolean(enabled);
+            document.getElementById('soundLabel').textContent = soundEnabled ? 'SOUND ON' : 'MUTED';
+            try { localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off'); } catch (_) {}
+            if (soundEnabled) playSyncSound();
+        }
 
         function applyTheme(mode) {
             const next = mode === 'dark' ? 'dark' : 'light';
             document.documentElement.setAttribute('data-theme', next);
             document.querySelector('meta[name="theme-color"]').setAttribute('content', next === 'dark' ? '#070b14' : '#f4f6fb');
             document.getElementById('themeLabel').textContent = next === 'dark' ? 'LIGHT' : 'DARK';
-            try { localStorage.setItem(THEME_KEY, next); } catch (_) { }
+            try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
         }
 
         function fmtAvgTime(sec) {
@@ -786,6 +797,7 @@
             });
             previousRanks = nextRanks;
             overtakes = detected;
+            if (overtakes.length) playOvertakeSound();
         }
 
         function renderPodium() {
@@ -962,9 +974,7 @@
                     color: palette[i % palette.length]
                 });
             }
-            if (confettiParticles.length > 420) {
-                confettiParticles = confettiParticles.slice(-420);
-            }
+            if (confettiParticles.length > 420) confettiParticles = confettiParticles.slice(-420);
         }
 
         function runConfettiLoop() {
@@ -1026,7 +1036,10 @@
             modalDismissedByUser = false;
             renderFinishList();
             document.getElementById('finishModal').classList.add('is-open');
-            if (!isCalculating) startContinuousConfetti();
+            if (!isCalculating) {
+                startContinuousConfetti();
+                playFinishFanfare();
+            }
         }
 
         function closeFinishModal(keepConfetti = false) {
@@ -1058,10 +1071,15 @@
                 renderPodium();
                 renderFinishList();
                 renderLogs();
+                if (manual) playSyncSound();
 
                 if (!isCalculating && !modalDismissedByUser) {
                     document.getElementById('finishModal').classList.add('is-open');
                     startContinuousConfetti();
+                    if (!finishFanfarePlayed) {
+                        finishFanfarePlayed = true;
+                        playFinishFanfare();
+                    }
                 }
             } catch (_) {
                 if (!standings.length) {
@@ -1087,12 +1105,17 @@
             }
         }
 
+        document.getElementById('soundBtn').addEventListener('click', () => applySound(!soundEnabled));
         document.getElementById('themeBtn').addEventListener('click', () => {
+            ensureAudio();
             const cur = document.documentElement.getAttribute('data-theme');
             applyTheme(cur === 'dark' ? 'light' : 'dark');
         });
 
-        document.getElementById('finalPopupBtn').addEventListener('click', openFinishModal);
+        document.getElementById('finalPopupBtn').addEventListener('click', () => {
+            ensureAudio();
+            openFinishModal();
+        });
         document.getElementById('closeFinishBtn').addEventListener('click', () => closeFinishModal(false));
         document.getElementById('viewPodiumBtn').addEventListener('click', () => closeFinishModal(true));
 
@@ -1108,6 +1131,7 @@
 
         document.querySelectorAll('[data-team]').forEach(btn => {
             btn.addEventListener('click', () => {
+                ensureAudio();
                 activeTeam = btn.dataset.team;
                 document.querySelectorAll('[data-team]').forEach(b => b.classList.toggle('active', b === btn));
                 renderLogs();
@@ -1119,11 +1143,20 @@
             renderLogs();
         });
 
-        document.getElementById('syncBtn').addEventListener('click', () => syncFromBackend(true));
+        document.getElementById('syncBtn').addEventListener('click', () => {
+            ensureAudio();
+            syncFromBackend(true);
+        });
 
         let savedTheme = 'light';
-        try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (_) { }
+        let savedSound = 'on';
+        try {
+            savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+            savedSound = localStorage.getItem(SOUND_KEY) || 'on';
+        } catch (_) {}
         applyTheme(savedTheme);
+        soundEnabled = savedSound !== 'off';
+        document.getElementById('soundLabel').textContent = soundEnabled ? 'SOUND ON' : 'MUTED';
 
         renderFinishList();
         syncFromBackend(false);
