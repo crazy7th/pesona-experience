@@ -347,8 +347,8 @@
                 </div>
 
                 <div class="countdown-timer" id="countdownBox">
-                    <div class="text-right mono text-[9px] tracking-[.2em] text-slate-400 uppercase">SISA WAKTU</div>
-                    <div id="teamCountdown" class="countdown-num text-3xl sm:text-4xl font-black mt-0.5">45:00</div>
+                    <div class="text-right mono text-[9px] tracking-[.2em] text-slate-400 uppercase">WAKTU BERJALAN</div>
+                    <div id="teamCountdown" class="countdown-num text-3xl sm:text-4xl font-black mt-0.5">00:00</div>
                 </div>
             </div>
 
@@ -374,14 +374,6 @@
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 3000;
         const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
-        const VOICE_REMINDERS = [
-            { elapsedSec: 10 * 60, minutesLeft: 5, zone: 'Z1_POWER' },
-            { elapsedSec: 14 * 60, minutesLeft: 1, zone: 'Z1_POWER' },
-            { elapsedSec: 25 * 60, minutesLeft: 5, zone: 'Z2_RESPECT' },
-            { elapsedSec: 29 * 60, minutesLeft: 1, zone: 'Z2_RESPECT' },
-            { elapsedSec: 40 * 60, minutesLeft: 5, zone: 'Z3_TRUST' },
-            { elapsedSec: 44 * 60, minutesLeft: 1, zone: 'Z3_TRUST' }
-        ];
         const CLEAR_STATUSES = ['CLEAR', 'CLEARED', 'FINISH', 'FINISHED', 'DONE', 'PASS', 'PASSED'];
 
         const TEAM_META = {
@@ -487,6 +479,17 @@
                 return squad === 'B' && maxSlot > 10 ? maxSlot - 10 : maxSlot;
             }
             return 10;
+        }
+
+        function getZoneGatesSec() {
+            const cfg = (snapshot && snapshot.config) || {};
+            const zoneMin = Number(cfg.TIMEOUT_ZONE_MIN) || 15;
+            const globalMin = Number(cfg.TIMEOUT_GLOBAL_MIN) || 45;
+            return [
+                { zone: 'Z1_POWER', gateSec: zoneMin * 60, isFinal: false },
+                { zone: 'Z2_RESPECT', gateSec: zoneMin * 2 * 60, isFinal: false },
+                { zone: 'Z3_TRUST', gateSec: globalMin * 60, isFinal: true }
+            ];
         }
 
         function getTeamOrder() {
@@ -689,6 +692,8 @@
 
         function checkZoneVoiceAlerts() {
             const runs = (snapshot && snapshot.gameRuns) || [];
+            const gates = getZoneGatesSec();
+
             runs.forEach(run => {
                 if (String(run.status || '').toUpperCase() !== 'RUNNING' || !run.start_time) return;
                 const teamKey = String(run.team || '').toLowerCase();
@@ -698,16 +703,26 @@
                 const elapsed = getRunElapsedSec(run);
                 const runId = String(run.run_id || `${teamKey.toUpperCase()}-${squad}`);
 
-                VOICE_REMINDERS.forEach(item => {
-                    const alertKey = `${runId}|${run.start_time}|${item.elapsedSec}`;
-                    if (elapsed < item.elapsedSec || firedAlerts.has(alertKey)) return;
+                gates.forEach(g => {
+                    [5, 1].forEach(minLeft => {
+                        const targetSec = g.gateSec - minLeft * 60;
+                        if (targetSec <= 0) return;
+                        const warnKey = `${runId}|${run.start_time}|${g.zone}|W${minLeft}`;
+                        if (elapsed >= targetSec && elapsed < targetSec + 15 && !firedAlerts.has(warnKey)) {
+                            firedAlerts.add(warnKey);
+                            if (hasIncompleteSlotInZone(teamKey, squad, g.zone)) {
+                                const unitWord = minLeft === 1 ? 'minute' : 'minutes';
+                                speakAndToast(`${minLeft} MIN LEFT`, `${minLeft} ${unitWord} left to finish your zone, keep going!`, 'en-US');
+                            }
+                        }
+                    });
 
-                    firedAlerts.add(alertKey);
-                    if (!hasIncompleteSlotInZone(teamKey, squad, item.zone)) return;
-
-                    const unitWord = item.minutesLeft === 1 ? 'minute' : 'minutes';
-                    const msg = `${item.minutesLeft} ${unitWord} left to finish your zone, keep going!`;
-                    speakAndToast(`${item.minutesLeft} MIN LEFT`, msg, 'en-US');
+                    const toKey = `${runId}|${run.start_time}|${g.zone}`;
+                    if (elapsed >= g.gateSec && !firedTimeouts.has(toKey)) {
+                        firedTimeouts.add(toKey);
+                        const { badge, msg } = getZoneTimeoutMessage(g.zone);
+                        speakAndToast(badge, msg, 'en-US');
+                    }
                 });
             });
         }
@@ -719,11 +734,11 @@
             const cfg = (snapshot && snapshot.config) || {};
             const capSec = (Number(cfg.TIMEOUT_GLOBAL_MIN) || 45) * 60;
             const status = String((run && run.status) || 'IDLE').toUpperCase();
-            const elapsed = getRunElapsedSec(run);
+            const elapsed = status === 'IDLE' ? 0 : getRunElapsedSec(run);
             const remaining = status === 'IDLE' ? capSec : Math.max(0, capSec - elapsed);
 
             const box = document.getElementById('countdownBox');
-            document.getElementById('teamCountdown').textContent = fmtClock(remaining);
+            document.getElementById('teamCountdown').textContent = fmtClock(elapsed);
             box.classList.toggle('is-warn', status === 'RUNNING' && remaining <= 10 * 60 && remaining > 3 * 60);
             box.classList.toggle('is-crit', status === 'RUNNING' && remaining <= 3 * 60);
 
