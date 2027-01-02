@@ -500,6 +500,9 @@
                         <span id="overtakeText" class="mono text-xs font-medium"></span>
                     </div>
                     <button id="finalPopupBtn" type="button" class="btn-action accent">FINAL RESULT</button>
+                    <button id="bgmBtn" type="button" class="btn-action" aria-label="Toggle Backsound Loop">
+                        <span id="bgmLabel">BGM ON</span>
+                    </button>
                     <button id="sfxBtn" type="button" class="btn-action" aria-label="Toggle Sound Effects">
                         <span id="sfxLabel">SFX ON</span>
                     </button>
@@ -586,6 +589,7 @@
         const API_URL = window.GAS_API_URL || window.RFID_API_URL || '/.netlify/functions/api';
         const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
         const SFX_KEY = 'NITI_LEADERBOARD_SFX_V1';
+        const BGM_KEY = 'NITI_LEADERBOARD_BGM_V1';
         const POLL_MS = 10000;
 
         const FORCED_BASE_POINTS = 3360;
@@ -609,13 +613,16 @@
         let isCalculating = true;
         let modalDismissedByUser = false;
 
-        // Web Audio SFX (short envelopes only, no continuous drone)
+        // Web Audio SFX + Backsound Loop (short envelopes only, no continuous drone)
         let audioCtx = null;
         let sfxEnabled = true;
+        let bgmEnabled = true;
         let pendingFinishSfx = false;
+        let bgmTimer = null;
+        let bgmStep = 0;
 
         function ensureAudioCtx() {
-            if (!sfxEnabled) return null;
+            if (!sfxEnabled && !bgmEnabled) return null;
             if (!audioCtx) {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
                 if (!Ctx) return null;
@@ -627,13 +634,16 @@
                         pendingFinishSfx = false;
                         playFinishFanfare();
                     }
+                    if (bgmEnabled && !isCalculating && document.getElementById('finishModal').classList.contains('is-open')) {
+                        startBgmLoop();
+                    }
                 }).catch(() => { });
             }
             return audioCtx;
         }
 
-        function tone(freq, delay, duration, type = 'triangle', peak = 0.14) {
-            if (!sfxEnabled) return;
+        function tone(freq, delay, duration, type = 'triangle', peak = 0.14, bypassSfxMute = false) {
+            if (!bypassSfxMute && !sfxEnabled) return;
             const ctx = ensureAudioCtx();
             if (!ctx || ctx.state !== 'running') return;
             const t0 = ctx.currentTime + delay;
@@ -679,12 +689,57 @@
             tone(783.99, 0.42, 0.55, 'sine', 0.1);
         }
 
+        const BGM_PATTERN = [
+            { bass: 130.81, notes: [523.25, 659.25, 783.99] },
+            { bass: 196.00, notes: [587.33, 783.99, 987.77] },
+            { bass: 220.00, notes: [523.25, 659.25, 880.00] },
+            { bass: 174.61, notes: [523.25, 698.46, 880.00] }
+        ];
+
+        function startBgmLoop() {
+            if (!bgmEnabled || bgmTimer) return;
+            const ctx = ensureAudioCtx();
+            if (!ctx || ctx.state !== 'running') return;
+
+            const tick = () => {
+                if (!bgmEnabled || document.hidden || !document.getElementById('finishModal').classList.contains('is-open')) {
+                    stopBgmLoop();
+                    return;
+                }
+                const bar = BGM_PATTERN[bgmStep % BGM_PATTERN.length];
+                tone(bar.bass, 0, 0.36, 'sine', 0.05, true);
+                bar.notes.forEach((n, idx) => {
+                    tone(n, idx * 0.13, 0.24, 'triangle', 0.035, true);
+                });
+                bgmStep += 1;
+            };
+
+            tick();
+            bgmTimer = setInterval(tick, 640);
+        }
+
+        function stopBgmLoop() {
+            clearInterval(bgmTimer);
+            bgmTimer = null;
+        }
+
         function applySfx(enabled) {
             sfxEnabled = Boolean(enabled);
             document.getElementById('sfxLabel').textContent = sfxEnabled ? 'SFX ON' : 'MUTED';
             try { localStorage.setItem(SFX_KEY, sfxEnabled ? 'on' : 'off'); } catch (_) { }
             if (sfxEnabled) playSyncSfx();
             else pendingFinishSfx = false;
+        }
+
+        function applyBgm(enabled) {
+            bgmEnabled = Boolean(enabled);
+            document.getElementById('bgmLabel').textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
+            try { localStorage.setItem(BGM_KEY, bgmEnabled ? 'on' : 'off'); } catch (_) { }
+            if (!bgmEnabled) {
+                stopBgmLoop();
+            } else if (!isCalculating && document.getElementById('finishModal').classList.contains('is-open')) {
+                startBgmLoop();
+            }
         }
 
         const confettiCanvas = document.getElementById('confettiCanvas');
@@ -1113,12 +1168,14 @@
             if (!isCalculating) {
                 startContinuousConfetti();
                 playFinishFanfare();
+                startBgmLoop();
             }
         }
 
         function closeFinishModal(keepConfetti = false) {
             modalDismissedByUser = true;
             pendingFinishSfx = false;
+            stopBgmLoop();
             document.getElementById('finishModal').classList.remove('is-open');
             if (!keepConfetti) stopContinuousConfetti();
         }
@@ -1153,6 +1210,7 @@
                     document.getElementById('finishModal').classList.add('is-open');
                     startContinuousConfetti();
                     if (!wasOpen) playFinishFanfare();
+                    startBgmLoop();
                 }
             } catch (_) {
                 if (!standings.length) {
@@ -1178,6 +1236,7 @@
             }
         }
 
+        document.getElementById('bgmBtn').addEventListener('click', () => applyBgm(!bgmEnabled));
         document.getElementById('sfxBtn').addEventListener('click', () => applySfx(!sfxEnabled));
 
         document.getElementById('themeBtn').addEventListener('click', () => {
@@ -1214,6 +1273,13 @@
         });
 
         window.addEventListener('resize', resizeConfetti);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stopBgmLoop();
+            } else if (!isCalculating && bgmEnabled && document.getElementById('finishModal').classList.contains('is-open')) {
+                startBgmLoop();
+            }
+        });
 
         document.querySelectorAll('[data-team]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1236,13 +1302,17 @@
 
         let savedTheme = 'light';
         let savedSfx = 'on';
+        let savedBgm = 'on';
         try {
             savedTheme = localStorage.getItem(THEME_KEY) || 'light';
             savedSfx = localStorage.getItem(SFX_KEY) || 'on';
+            savedBgm = localStorage.getItem(BGM_KEY) || 'on';
         } catch (_) { }
         applyTheme(savedTheme);
         sfxEnabled = savedSfx !== 'off';
+        bgmEnabled = savedBgm !== 'off';
         document.getElementById('sfxLabel').textContent = sfxEnabled ? 'SFX ON' : 'MUTED';
+        document.getElementById('bgmLabel').textContent = bgmEnabled ? 'BGM ON' : 'BGM OFF';
 
         renderFinishList();
         syncFromBackend(false);
