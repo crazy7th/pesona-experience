@@ -585,7 +585,6 @@
         </div>
     </div>
 
-
     <script>
         const API_URL = window.GAS_API_URL || window.RFID_API_URL || '/.netlify/functions/api';
         const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
@@ -593,7 +592,7 @@
         const BGM_KEY = 'NITI_LEADERBOARD_BGM_V1';
         const POLL_MS = 10000;
 
-        const FORCED_BASE_POINTS = 3360;
+        // Bonus peringkat waktu tercepat (tetap berlaku)
         const SPEED_RANK_BONUSES = [600, 550, 520, 500];
 
         const TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
@@ -849,29 +848,56 @@
 
         function computeStandings(snap) {
             const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
+            const zoneLogs = Array.isArray(snap && snap.zoneLogs) ? snap.zoneLogs : [];
+
             const map = {};
             TEAM_ORDER.forEach((t, idx) => {
                 map[t] = {
                     team: t,
                     orderIdx: idx,
-                    totalPoints: FORCED_BASE_POINTS,
-                    zonePoints: FORCED_BASE_POINTS,
+                    totalPoints: 0,
+                    zonePoints: 0,
+                    cutoffBonus: 0,
                     bonusPoints: 0,
                     rankBonus: 0,
                     speedRank: 0,
                     penaltyPoints: 0,
                     avgTimeSec: 0,
-                    isFastest: false
+                    isFastest: false,
+                    hasZoneLogs: false
                 };
             });
 
+            // Akumulasi poin asli dari zoneLogs (tanpa angka paksaan)
+            zoneLogs.forEach(row => {
+                const t = normalizeTeam(row.team);
+                if (!map[t]) return;
+                const uid = String(row.rfid_uid || '').trim();
+                const status = String(row.status || '').trim().toUpperCase();
+                if (!uid && status === 'PENDING') return;
+
+                const basePts = Number(row.base_pts) || 0;
+                const bonusPts = Number(row.bonus_pts) || 0;
+                map[t].hasZoneLogs = true;
+                if (basePts < 0) map[t].penaltyPoints += Math.abs(basePts);
+                else map[t].zonePoints += basePts;
+                map[t].cutoffBonus += bonusPts;
+            });
+
+            // Ambil avg_time_sec & fallback skor dari summary jika zoneLogs kosong
             summary.forEach(row => {
                 const t = normalizeTeam(row.team);
                 if (!map[t]) return;
                 const avgSec = Number(row.avg_time_sec);
                 map[t].avgTimeSec = Number.isFinite(avgSec) && avgSec > 0 ? avgSec : 0;
+
+                if (!map[t].hasZoneLogs) {
+                    const rawTotal = Number(row.total_points ?? row.points ?? row.score ?? 0);
+                    if (Number.isFinite(rawTotal)) map[t].zonePoints = rawTotal;
+                }
             });
 
+            // Bonus waktu tercepat tetap berlaku
             const timedTeams = Object.values(map)
                 .filter(r => r.avgTimeSec > 0)
                 .sort((a, b) => a.avgTimeSec - b.avgTimeSec || a.orderIdx - b.orderIdx);
@@ -884,10 +910,13 @@
                     r.speedRank = rank;
                     r.isFastest = rank === 1;
                     r.rankBonus = bonus;
-                    r.bonusPoints = bonus;
-                    r.totalPoints = FORCED_BASE_POINTS + bonus;
                 });
             }
+
+            Object.values(map).forEach(r => {
+                r.bonusPoints = r.cutoffBonus + r.rankBonus;
+                r.totalPoints = r.zonePoints - r.penaltyPoints + r.bonusPoints;
+            });
 
             return Object.values(map)
                 .sort((a, b) => (
@@ -959,23 +988,23 @@
                 const bonusTag = row.rankBonus > 0 ? ` (+${row.rankBonus})` : '';
 
                 return `
-                <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
-                    <div class="display text-[11px] font-black tracking-widest" style="color:var(--muted)">
-                        ${isLeader ? '#1 LEADER' : `#${row.rank}`}
-                    </div>
-                    <div class="podium-block" style="height:${heightPx}px">
-                        <div class="text-center min-w-0 w-full">
-                            <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
-                            <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
-                            <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
+                    <div class="podium-col ${isLeader ? 'is-leader' : ''} ${isOvertake ? 'is-overtake' : ''}" style="--accent:${meta.accent}">
+                        <div class="display text-[11px] font-black tracking-widest" style="color:var(--muted)">
+                            ${isLeader ? '#1 LEADER' : `#${row.rank}`}
                         </div>
-                        <div class="text-center">
-                            <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
-                            <div class="mono text-[9px] tracking-[.16em] mt-1" style="color:var(--muted)">PTS</div>
+                        <div class="podium-block" style="height:${heightPx}px">
+                            <div class="text-center min-w-0 w-full">
+                                <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
+                                <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
+                                <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
+                                <div class="mono text-[9px] tracking-[.16em] mt-1" style="color:var(--muted)">PTS</div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            `;
+                `;
             }).join('');
         }
 
@@ -988,15 +1017,15 @@
                 eyebrow.textContent = 'Calculating';
                 title.textContent = 'Menghitung Hasil Akhir';
                 listEl.innerHTML = [0, 1, 2, 3].map(() => `
-                <div class="skeleton-slot" aria-hidden="true">
-                    <div class="skel-bar h-5 w-11"></div>
-                    <div class="flex flex-col gap-2">
-                        <div class="skel-bar h-4 w-32"></div>
-                        <div class="skel-bar h-3 w-20"></div>
+                    <div class="skeleton-slot" aria-hidden="true">
+                        <div class="skel-bar h-5 w-11"></div>
+                        <div class="flex flex-col gap-2">
+                            <div class="skel-bar h-4 w-32"></div>
+                            <div class="skel-bar h-3 w-20"></div>
+                        </div>
+                        <div class="skel-bar h-6 w-16"></div>
                     </div>
-                    <div class="skel-bar h-6 w-16"></div>
-                </div>
-            `).join('');
+                `).join('');
                 return;
             }
 
@@ -1005,7 +1034,7 @@
 
             const ordered = standings.length
                 ? standings.slice().sort((a, b) => a.rank - b.rank)
-                : TEAM_ORDER.map((t, i) => ({ team: t, rank: i + 1, totalPoints: FORCED_BASE_POINTS, rankBonus: 0, avgTimeSec: 0 }));
+                : TEAM_ORDER.map((t, i) => ({ team: t, rank: i + 1, totalPoints: 0, rankBonus: 0, avgTimeSec: 0 }));
 
             listEl.innerHTML = ordered.map(row => {
                 const meta = TEAM_META[row.team];
@@ -1014,22 +1043,22 @@
                 const bonusText = row.rankBonus > 0 ? ` · +${row.rankBonus}` : '';
 
                 return `
-                <div class="rank-slot ${isChamp ? 'is-champion' : ''}" style="--slot-accent:${meta.accent}">
-                    <div class="display text-sm font-black" style="color:${isChamp ? '#f59e0b' : 'var(--muted)'}">${medal}</div>
-                    <div class="min-w-0">
-                        <div class="display text-sm sm:text-base font-black truncate" style="color:${meta.accent}">
-                            ${meta.name}
+                    <div class="rank-slot ${isChamp ? 'is-champion' : ''}" style="--slot-accent:${meta.accent}">
+                        <div class="display text-sm font-black" style="color:${isChamp ? '#f59e0b' : 'var(--muted)'}">${medal}</div>
+                        <div class="min-w-0">
+                            <div class="display text-sm sm:text-base font-black truncate" style="color:${meta.accent}">
+                                ${meta.name}
+                            </div>
+                            <div class="mono text-[11px]" style="color:var(--muted)">
+                                AVG ${fmtAvgTime(row.avgTimeSec)}${bonusText}
+                            </div>
                         </div>
-                        <div class="mono text-[11px]" style="color:var(--muted)">
-                            AVG ${fmtAvgTime(row.avgTimeSec)}${bonusText}
+                        <div class="text-right">
+                            <div class="display text-base sm:text-xl font-black tabular-nums">${row.totalPoints}</div>
+                            <div class="mono text-[9px] tracking-[.16em]" style="color:var(--muted)">PTS</div>
                         </div>
                     </div>
-                    <div class="text-right">
-                        <div class="display text-base sm:text-xl font-black tabular-nums">${row.totalPoints}</div>
-                        <div class="mono text-[9px] tracking-[.16em]" style="color:var(--muted)">PTS</div>
-                    </div>
-                </div>
-            `;
+                `;
             }).join('');
         }
 
@@ -1063,20 +1092,20 @@
                     : 'background:var(--pill-bg);color:var(--pill-ink);border:1px solid var(--pill-border)';
 
                 return `
-                <div class="log-row">
-                    <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center" style="${badgeStyle}">
-                        ${l.type}
-                    </span>
-                    <span class="mono text-xs truncate" style="color:var(--muted)">${l.meta}</span>
-                    <div class="min-w-0">
-                        <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
-                        <span class="text-sm font-semibold truncate">${l.title}</span>
+                    <div class="log-row">
+                        <span class="mono text-[10px] font-semibold tracking-[.12em] px-2 py-1 rounded-lg text-center" style="${badgeStyle}">
+                            ${l.type}
+                        </span>
+                        <span class="mono text-xs truncate" style="color:var(--muted)">${l.meta}</span>
+                        <div class="min-w-0">
+                            <span class="display text-xs font-extrabold mr-2" style="color:${meta.accent}">${meta.name}</span>
+                            <span class="text-sm font-semibold truncate">${l.title}</span>
+                        </div>
+                        <span class="pts-badge ${ptsTone} display text-xs sm:text-sm font-black tabular-nums">
+                            ${sign}${pts} PTS
+                        </span>
                     </div>
-                    <span class="pts-badge ${ptsTone} display text-xs sm:text-sm font-black tabular-nums">
-                        ${sign}${pts} PTS
-                    </span>
-                </div>
-            `;
+                `;
             }).join('');
         }
 
@@ -1218,8 +1247,8 @@
                 if (!standings.length) {
                     standings = TEAM_ORDER.map((team, idx) => ({
                         team,
-                        totalPoints: FORCED_BASE_POINTS,
-                        zonePoints: FORCED_BASE_POINTS,
+                        totalPoints: 0,
+                        zonePoints: 0,
                         bonusPoints: 0,
                         rankBonus: 0,
                         speedRank: 0,
