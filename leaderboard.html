@@ -45,6 +45,8 @@
             --banner-bg: #fffbeb;
             --banner-border: #fde68a;
             --banner-ink: #92400e;
+            --skel-a: rgba(148, 163, 184, 0.18);
+            --skel-b: rgba(148, 163, 184, 0.36);
         }
 
         html[data-theme="dark"] {
@@ -77,6 +79,8 @@
             --banner-bg: rgba(245, 158, 11, 0.14);
             --banner-border: rgba(251, 191, 36, 0.35);
             --banner-ink: #fcd34d;
+            --skel-a: rgba(148, 163, 184, 0.12);
+            --skel-b: rgba(148, 163, 184, 0.26);
         }
 
         *,
@@ -336,6 +340,12 @@
             color: var(--pill-active-ink);
         }
 
+        .btn-action.accent {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border-color: #f59e0b;
+            color: #0f172a;
+        }
+
         .btn-action.is-loading svg {
             animation: spinSync .7s linear infinite;
         }
@@ -343,6 +353,102 @@
         @keyframes spinSync {
             to {
                 transform: rotate(360deg);
+            }
+        }
+
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 85;
+            pointer-events: none;
+        }
+
+        .finish-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(2, 6, 23, 0.62);
+            backdrop-filter: blur(6px);
+        }
+
+        .finish-backdrop.is-open {
+            display: flex;
+        }
+
+        .finish-card {
+            position: relative;
+            z-index: 90;
+            width: 100%;
+            max-width: 640px;
+            border-radius: 26px;
+            padding: 24px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.72);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            animation: popIn .3s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(.96);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .rank-slot {
+            display: grid;
+            grid-template-columns: 76px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 1px solid color-mix(in srgb, var(--slot-accent) 45%, var(--row-border));
+            background: linear-gradient(90deg, color-mix(in srgb, var(--slot-accent) 13%, var(--row-bg)), var(--row-bg) 72%);
+        }
+
+        .rank-slot.is-champion {
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 18px 36px -16px rgba(245, 158, 11, 0.42);
+        }
+
+        .skeleton-slot {
+            display: grid;
+            grid-template-columns: 76px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 1px solid var(--row-border);
+            background: var(--row-bg);
+        }
+
+        .skel-bar {
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--skel-a) 0%, var(--skel-b) 50%, var(--skel-a) 100%);
+            background-size: 200% 100%;
+            animation: skelShimmer 1.35s ease-in-out infinite;
+        }
+
+        @keyframes skelShimmer {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
             }
         }
 
@@ -365,11 +471,20 @@
                 grid-template-columns: 1fr auto;
                 gap: 6px 10px;
             }
+
+            .rank-slot,
+            .skeleton-slot {
+                grid-template-columns: 60px minmax(0, 1fr) auto;
+                gap: 8px;
+                padding: 10px 12px;
+            }
         }
     </style>
 </head>
 
 <body>
+    <canvas id="confettiCanvas"></canvas>
+
     <main class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 flex flex-col gap-5">
 
         <!-- TOP: 3D PODIUM STANDINGS -->
@@ -384,6 +499,7 @@
                         <span class="display text-[10px] font-black tracking-[.12em]">OVERTAKE</span>
                         <span id="overtakeText" class="mono text-xs font-medium"></span>
                     </div>
+                    <button id="finalPopupBtn" type="button" class="btn-action accent">FINAL RESULT</button>
                     <button id="themeBtn" type="button" class="btn-action" aria-label="Toggle Light or Dark Mode">
                         <span id="themeLabel">DARK</span>
                     </button>
@@ -441,13 +557,34 @@
         </section>
     </main>
 
+    <!-- POPUP KOMPETISI BERAKHIR (DEFAULT TERTUTUP SAAT CALCULATING) -->
+    <div id="finishModal" class="finish-backdrop" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
+        <div class="finish-card">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <div id="finishEyebrow" class="mono text-[10px] tracking-[.22em] uppercase" style="color:#d97706">
+                        Calculating
+                    </div>
+                    <h3 id="finishTitle" class="display text-xl sm:text-2xl font-black mt-0.5">Menghitung Hasil Akhir</h3>
+                </div>
+                <button id="closeFinishBtn" type="button" class="btn-action">TUTUP</button>
+            </div>
+
+            <div id="finishList" class="flex flex-col gap-2.5"></div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button id="viewPodiumBtn" type="button" class="btn-action primary">LIHAT PODIUM</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const API_URL = window.GAS_API_URL || window.RFID_API_URL || '/.netlify/functions/api';
         const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
         const POLL_MS = 10000;
 
-        const FASTEST_TEAM_BONUS = 600;
-        const OTHER_TEAM_BONUS = 500;
+        const FORCED_BASE_POINTS = 3360;
+        const SPEED_RANK_BONUSES = [600, 550, 520, 500];
 
         const TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
         const TEAM_META = {
@@ -464,6 +601,15 @@
         let activeTeam = 'ALL';
         let searchQuery = '';
         let isSyncing = false;
+        let isCalculating = true;
+        let modalDismissedByUser = false;
+
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiRaf = null;
+        let confettiLoopActive = false;
+        let confettiSpawnTimer = null;
 
         function applyTheme(mode) {
             const next = mode === 'dark' ? 'dark' : 'light';
@@ -543,16 +689,36 @@
             return out.reverse();
         }
 
-        function computeStandings(snap, derivedZoneLogs) {
+        function isCompetitionCalculating(snap) {
+            const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
+            if (summary.length < TEAM_ORDER.length) return true;
+
+            const seenTeams = new Set();
+            let validAvgCount = 0;
+
+            summary.forEach(row => {
+                const t = normalizeTeam(row.team);
+                if (!t) return;
+                seenTeams.add(t);
+                const avg = Number(row.avg_time_sec);
+                if (Number.isFinite(avg) && avg > 0) validAvgCount += 1;
+            });
+
+            return seenTeams.size < TEAM_ORDER.length || validAvgCount < TEAM_ORDER.length;
+        }
+
+        function computeStandings(snap) {
             const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
             const map = {};
-            TEAM_ORDER.forEach(t => {
+            TEAM_ORDER.forEach((t, idx) => {
                 map[t] = {
                     team: t,
-                    totalPoints: 0,
-                    zonePoints: 0,
+                    orderIdx: idx,
+                    totalPoints: FORCED_BASE_POINTS,
+                    zonePoints: FORCED_BASE_POINTS,
                     bonusPoints: 0,
                     rankBonus: 0,
+                    speedRank: 0,
                     penaltyPoints: 0,
                     avgTimeSec: 0,
                     isFastest: false
@@ -562,40 +728,33 @@
             summary.forEach(row => {
                 const t = normalizeTeam(row.team);
                 if (!map[t]) return;
-                const aPts = Number(row.squad_a_pts) || 0;
-                const bPts = Number(row.squad_b_pts) || 0;
-                const winBonus = Number(row.avg_winner_bonus) || 0;
                 const avgSec = Number(row.avg_time_sec);
-                map[t].penaltyPoints = Number(row.penalty_pts) || 0;
-                map[t].bonusPoints += winBonus;
-                const rawTotal = Number(row.final_total) || (aPts + bPts + map[t].penaltyPoints);
-                map[t].totalPoints = rawTotal - winBonus;
-                map[t].zonePoints = Math.max(0, aPts + bPts);
                 map[t].avgTimeSec = Number.isFinite(avgSec) && avgSec > 0 ? avgSec : 0;
             });
 
-            derivedZoneLogs.forEach(l => {
-                if (!map[l.team]) return;
-                if (l.type === 'BONUS') {
-                    map[l.team].bonusPoints += l.points;
-                }
-            });
+            const timedTeams = Object.values(map)
+                .filter(r => r.avgTimeSec > 0)
+                .sort((a, b) => a.avgTimeSec - b.avgTimeSec || a.orderIdx - b.orderIdx);
 
-            const timedTeams = Object.values(map).filter(r => r.avgTimeSec > 0);
-            let fastestTeam = '';
             if (timedTeams.length) {
-                fastestTeam = timedTeams.slice().sort((a, b) => a.avgTimeSec - b.avgTimeSec)[0].team;
-                Object.values(map).forEach(r => {
-                    const bonus = r.team === fastestTeam ? FASTEST_TEAM_BONUS : OTHER_TEAM_BONUS;
-                    r.isFastest = r.team === fastestTeam;
+                const fallbackBonus = SPEED_RANK_BONUSES[SPEED_RANK_BONUSES.length - 1];
+                timedTeams.forEach((r, idx) => {
+                    const rank = idx + 1;
+                    const bonus = SPEED_RANK_BONUSES[idx] !== undefined ? SPEED_RANK_BONUSES[idx] : fallbackBonus;
+                    r.speedRank = rank;
+                    r.isFastest = rank === 1;
                     r.rankBonus = bonus;
-                    r.bonusPoints += bonus;
-                    r.totalPoints += bonus;
+                    r.bonusPoints = bonus;
+                    r.totalPoints = FORCED_BASE_POINTS + bonus;
                 });
             }
 
             return Object.values(map)
-                .sort((a, b) => b.totalPoints - a.totalPoints)
+                .sort((a, b) => (
+                    b.totalPoints - a.totalPoints ||
+                    ((a.avgTimeSec || Infinity) - (b.avgTimeSec || Infinity)) ||
+                    a.orderIdx - b.orderIdx
+                ))
                 .map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
         }
 
@@ -606,10 +765,10 @@
                 .map(r => ({
                     id: `rank-bonus-${r.team}`,
                     type: 'BONUS',
-                    meta: r.isFastest ? 'AVG #1' : 'AVG #2-4',
+                    meta: `AVG #${r.speedRank || r.rank}`,
                     team: r.team,
-                    title: r.isFastest ? 'Tercepat Team Bonus' : 'Team Completion Bonus',
-                    note: r.isFastest ? 'Fastest AVG' : 'Other Teams',
+                    title: r.speedRank === 1 ? 'Tercepat Speed Bonus' : `Rank #${r.speedRank} Speed Bonus`,
+                    note: `AVG ${fmtAvgTime(r.avgTimeSec)}`,
                     points: r.rankBonus
                 }));
             return [...bonusLogs, ...zoneLogs];
@@ -666,13 +825,67 @@
                         <div class="podium-block" style="height:${heightPx}px">
                             <div class="text-center min-w-0 w-full">
                                 <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
-                                <div class="hidden mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
+                                <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
                                 <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
                             </div>
                             <div class="text-center">
                                 <div class="display text-xl sm:text-3xl font-black tabular-nums leading-none">${row.totalPoints}</div>
                                 <div class="mono text-[9px] tracking-[.16em] mt-1" style="color:var(--muted)">PTS</div>
                             </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderFinishList() {
+            const eyebrow = document.getElementById('finishEyebrow');
+            const title = document.getElementById('finishTitle');
+            const listEl = document.getElementById('finishList');
+
+            if (isCalculating) {
+                eyebrow.textContent = 'Calculating';
+                title.textContent = 'Menghitung Hasil Akhir';
+                listEl.innerHTML = [0, 1, 2, 3].map(() => `
+                    <div class="skeleton-slot" aria-hidden="true">
+                        <div class="skel-bar h-5 w-11"></div>
+                        <div class="flex flex-col gap-2">
+                            <div class="skel-bar h-4 w-32"></div>
+                            <div class="skel-bar h-3 w-20"></div>
+                        </div>
+                        <div class="skel-bar h-6 w-16"></div>
+                    </div>
+                `).join('');
+                return;
+            }
+
+            eyebrow.textContent = 'Competition Ended';
+            title.textContent = 'Kompetisi Telah Berakhir';
+
+            const ordered = standings.length
+                ? standings.slice().sort((a, b) => a.rank - b.rank)
+                : TEAM_ORDER.map((t, i) => ({ team: t, rank: i + 1, totalPoints: FORCED_BASE_POINTS, rankBonus: 0, avgTimeSec: 0 }));
+
+            listEl.innerHTML = ordered.map(row => {
+                const meta = TEAM_META[row.team];
+                const isChamp = row.rank === 1;
+                const medal = row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : '#4';
+                const bonusText = row.rankBonus > 0 ? ` · +${row.rankBonus}` : '';
+
+                return `
+                    <div class="rank-slot ${isChamp ? 'is-champion' : ''}" style="--slot-accent:${meta.accent}">
+                        <div class="display text-sm font-black" style="color:${isChamp ? '#f59e0b' : 'var(--muted)'}">${medal}</div>
+                        <div class="min-w-0">
+                            <div class="display text-sm sm:text-base font-black truncate" style="color:${meta.accent}">
+                                ${meta.name}
+                            </div>
+                            <div class="mono text-[11px]" style="color:var(--muted)">
+                                AVG ${fmtAvgTime(row.avgTimeSec)}${bonusText}
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="display text-base sm:text-xl font-black tabular-nums">${row.totalPoints}</div>
+                            <div class="mono text-[9px] tracking-[.16em]" style="color:var(--muted)">PTS</div>
                         </div>
                     </div>
                 `;
@@ -726,6 +939,102 @@
             }).join('');
         }
 
+        function resizeConfetti() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+            confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+            confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function spawnConfettiBatch(count = 28) {
+            resizeConfetti();
+            const palette = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#eab308'];
+            const w = window.innerWidth;
+            for (let i = 0; i < count; i++) {
+                confettiParticles.push({
+                    x: Math.random() * w,
+                    y: -14 - Math.random() * 90,
+                    vx: (Math.random() - 0.5) * 4.2,
+                    vy: 1.8 + Math.random() * 3.4,
+                    size: 6 + Math.random() * 7,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.18,
+                    color: palette[i % palette.length]
+                });
+            }
+            if (confettiParticles.length > 420) {
+                confettiParticles = confettiParticles.slice(-420);
+            }
+        }
+
+        function runConfettiLoop() {
+            confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy = Math.min(6.2, p.vy + 0.035);
+                p.vx *= 0.994;
+                p.rot += p.vRot;
+
+                if (p.y > window.innerHeight + 24 && confettiLoopActive) {
+                    p.y = -14;
+                    p.x = Math.random() * window.innerWidth;
+                    p.vy = 1.8 + Math.random() * 3.2;
+                }
+
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate(p.rot);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                confettiCtx.restore();
+            });
+
+            if (confettiLoopActive || confettiParticles.length) {
+                confettiRaf = requestAnimationFrame(runConfettiLoop);
+            } else {
+                confettiRaf = null;
+                confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            }
+        }
+
+        function startContinuousConfetti() {
+            if (confettiLoopActive) return;
+            confettiLoopActive = true;
+            spawnConfettiBatch(120);
+            clearInterval(confettiSpawnTimer);
+            confettiSpawnTimer = setInterval(() => {
+                if (!document.hidden && confettiLoopActive) spawnConfettiBatch(24);
+            }, 900);
+            if (!confettiRaf) runConfettiLoop();
+        }
+
+        function stopContinuousConfetti() {
+            confettiLoopActive = false;
+            clearInterval(confettiSpawnTimer);
+            confettiSpawnTimer = null;
+            confettiParticles = [];
+            if (confettiRaf) {
+                cancelAnimationFrame(confettiRaf);
+                confettiRaf = null;
+            }
+            confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+
+        function openFinishModal() {
+            modalDismissedByUser = false;
+            renderFinishList();
+            document.getElementById('finishModal').classList.add('is-open');
+            if (!isCalculating) startContinuousConfetti();
+        }
+
+        function closeFinishModal(keepConfetti = false) {
+            modalDismissedByUser = true;
+            document.getElementById('finishModal').classList.remove('is-open');
+            if (!keepConfetti) stopContinuousConfetti();
+        }
+
         async function syncFromBackend(manual = false) {
             if (isSyncing) return;
             isSyncing = true;
@@ -742,18 +1051,34 @@
                 const json = await res.json();
                 if (!res.ok || !json || !json.success || !json.data) throw new Error('Snapshot gagal');
 
-                const zoneLogs = buildZoneLogsFromSnapshot(json.data);
-                standings = computeStandings(json.data, zoneLogs);
+                isCalculating = isCompetitionCalculating(json.data);
+                standings = computeStandings(json.data);
                 logs = buildLogs(json.data, standings);
                 detectOvertakes(standings);
                 renderPodium();
+                renderFinishList();
                 renderLogs();
+
+                if (!isCalculating && !modalDismissedByUser) {
+                    document.getElementById('finishModal').classList.add('is-open');
+                    startContinuousConfetti();
+                }
             } catch (_) {
                 if (!standings.length) {
                     standings = TEAM_ORDER.map((team, idx) => ({
-                        team, totalPoints: 0, zonePoints: 0, bonusPoints: 0, rankBonus: 0, penaltyPoints: 0, avgTimeSec: 0, isFastest: false, rank: idx + 1
+                        team,
+                        totalPoints: FORCED_BASE_POINTS,
+                        zonePoints: FORCED_BASE_POINTS,
+                        bonusPoints: 0,
+                        rankBonus: 0,
+                        speedRank: 0,
+                        penaltyPoints: 0,
+                        avgTimeSec: 0,
+                        isFastest: false,
+                        rank: idx + 1
                     }));
                     renderPodium();
+                    renderFinishList();
                 }
                 if (manual) renderLogs();
             } finally {
@@ -766,6 +1091,20 @@
             const cur = document.documentElement.getAttribute('data-theme');
             applyTheme(cur === 'dark' ? 'light' : 'dark');
         });
+
+        document.getElementById('finalPopupBtn').addEventListener('click', openFinishModal);
+        document.getElementById('closeFinishBtn').addEventListener('click', () => closeFinishModal(false));
+        document.getElementById('viewPodiumBtn').addEventListener('click', () => closeFinishModal(true));
+
+        document.getElementById('finishModal').addEventListener('click', e => {
+            if (e.target.id === 'finishModal') closeFinishModal(true);
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeFinishModal(true);
+        });
+
+        window.addEventListener('resize', resizeConfetti);
 
         document.querySelectorAll('[data-team]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -786,6 +1125,7 @@
         try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (_) { }
         applyTheme(savedTheme);
 
+        renderFinishList();
         syncFromBackend(false);
         setInterval(() => { if (!document.hidden) syncFromBackend(false); }, POLL_MS);
     </script>
