@@ -320,6 +320,16 @@
                 4</span>
         </section>
 
+        <!-- Shortcut Navigasi (Setelah Card Utama & Ticker) -->
+        <nav class="flex flex-wrap items-center justify-between gap-2 pt-0.5" aria-label="Shortcut Operator">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="wristband.html" class="nav-link">Wristband</a>
+                <a href="scanner.html" class="nav-link">Scanner Zona</a>
+                <a href="control.html" class="nav-link">Control Kelompok</a>
+                <a href="../showdown.html?view=showdown" class="nav-link">Showdown TV</a>
+            </div>
+        </nav>
+
         <!-- Toast Notifikasi -->
         <div id="toast" class="toast-pop" style="display:none;" role="status" aria-live="polite"></div>
     </div>
@@ -329,16 +339,13 @@
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 2000;
         const PENDING_TTL_MS = 10000;
-        const SHOW_SQUAD_B_START = false;
 
-        const TEAM_CATALOG = {
-            buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669', rangeA: '61–70', rangeB: '71–80' },
-            macan: { id: 'macan', name: 'MACAN', accent: '#ef4444', rangeA: '1–10', rangeB: '11–20' },
-            ular: { id: 'ular', name: 'ULAR', accent: '#2563eb', rangeA: '41–50', rangeB: '51–60' },
-            harimau: { id: 'harimau', name: 'HARIMAU', accent: '#d97706', rangeA: '21–30', rangeB: '31–40' }
-        };
-        const TEAM_ORDER = ['buaya', 'macan', 'ular', 'harimau'];
-        const TEAMS = TEAM_ORDER.map(id => TEAM_CATALOG[id]);
+        const TEAMS = [
+            { id: 'macan', name: 'MACAN', accent: '#ef4444', rangeA: '1–10', rangeB: '11–20' },
+            { id: 'harimau', name: 'HARIMAU', accent: '#d97706', rangeA: '21–30', rangeB: '31–40' },
+            { id: 'ular', name: 'ULAR', accent: '#2563eb', rangeA: '41–50', rangeB: '51–60' },
+            { id: 'buaya', name: 'BUAYA', accent: '#059669', rangeA: '61–70', rangeB: '71–80' }
+        ];
 
         const params = new URLSearchParams(window.location.search);
         const focusTeam = String(params.get('team') || '').trim().toLowerCase();
@@ -485,9 +492,7 @@
 
             dom.grid.innerHTML = TEAMS.map(t => {
                 const runA = getRun(t.id, 'A');
-                const runB = getRun(t.id, 'B');
                 const stateA = normalizeRunState(runA.status);
-                const stateB = normalizeRunState(runB.status);
                 const hasRunning = stateA === 'RUNNING';
                 const isFocus = focusTeam && t.id === focusTeam;
 
@@ -525,10 +530,6 @@
                     `;
                 }
 
-                const squadBHtml = SHOW_SQUAD_B_START
-                    ? `<div class="hidden">${renderBtn('B', t.rangeB, stateB)}</div>`
-                    : '';
-
                 return `
                     <article id="team-${t.id}" class="team-card ${hasRunning ? 'has-running' : ''} ${isFocus ? 'is-focus' : ''}" style="--accent:${t.accent}">
                         <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
@@ -540,7 +541,6 @@
                         </div>
                         <div class="flex flex-col gap-2.5">
                             ${renderBtn('A', t.rangeA, stateA)}
-                            ${squadBHtml}
                         </div>
                     </article>
                 `;
