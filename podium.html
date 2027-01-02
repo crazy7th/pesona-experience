@@ -45,6 +45,8 @@
             --banner-bg: #fffbeb;
             --banner-border: #fde68a;
             --banner-ink: #92400e;
+            --skel-a: rgba(148, 163, 184, 0.18);
+            --skel-b: rgba(148, 163, 184, 0.36);
         }
 
         html[data-theme="dark"] {
@@ -77,6 +79,8 @@
             --banner-bg: rgba(245, 158, 11, 0.14);
             --banner-border: rgba(251, 191, 36, 0.35);
             --banner-ink: #fcd34d;
+            --skel-a: rgba(148, 163, 184, 0.12);
+            --skel-b: rgba(148, 163, 184, 0.26);
         }
 
         *,
@@ -422,6 +426,35 @@
             box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 18px 36px -16px rgba(245, 158, 11, 0.42);
         }
 
+        /* SKELETON WAITING BAR */
+        .skeleton-slot {
+            display: grid;
+            grid-template-columns: 76px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 1px solid var(--row-border);
+            background: var(--row-bg);
+        }
+
+        .skel-bar {
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--skel-a) 0%, var(--skel-b) 50%, var(--skel-a) 100%);
+            background-size: 200% 100%;
+            animation: skelShimmer 1.35s ease-in-out infinite;
+        }
+
+        @keyframes skelShimmer {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
         @media (max-width: 640px) {
             .podium-arena {
                 padding: 24px 10px 22px;
@@ -442,7 +475,8 @@
                 gap: 6px 10px;
             }
 
-            .rank-slot {
+            .rank-slot,
+            .skeleton-slot {
                 grid-template-columns: 60px minmax(0, 1fr) auto;
                 gap: 8px;
                 padding: 10px 12px;
@@ -531,18 +565,18 @@
         <div class="finish-card">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:#d97706">Competition Ended</div>
-                    <h3 id="finishTitle" class="display text-xl sm:text-2xl font-black mt-0.5">Kompetisi Telah Berakhir
+                    <div id="finishEyebrow" class="mono text-[10px] tracking-[.22em] uppercase" style="color:#d97706">
+                        Calculating
+                    </div>
+                    <h3 id="finishTitle" class="display text-xl sm:text-2xl font-black mt-0.5">Menghitung Hasil Akhir
                     </h3>
-                    <div class="mono text-xs mt-1" style="color:var(--muted)">Klasemen Akhir Juara 1 – 4</div>
                 </div>
                 <button id="closeFinishBtn" type="button" class="btn-action">TUTUP</button>
             </div>
 
             <div id="finishList" class="flex flex-col gap-2.5"></div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span class="mono text-[11px]" style="color:var(--muted)">Confetti auto-loop aktif</span>
+            <div class="flex items-center justify-end gap-2 pt-1">
                 <button id="viewPodiumBtn" type="button" class="btn-action primary">LIHAT PODIUM</button>
             </div>
         </div>
@@ -571,13 +605,15 @@
         let activeTeam = 'ALL';
         let searchQuery = '';
         let isSyncing = false;
+        let isCalculating = true;
+        let modalDismissedByUser = false;
 
         // Confetti auto-loop non-stop
         const confettiCanvas = document.getElementById('confettiCanvas');
         const confettiCtx = confettiCanvas.getContext('2d');
         let confettiParticles = [];
         let confettiRaf = null;
-        let confettiLoopActive = true;
+        let confettiLoopActive = false;
         let confettiSpawnTimer = null;
 
         function applyTheme(mode) {
@@ -656,6 +692,24 @@
             });
 
             return out.reverse();
+        }
+
+        function isCompetitionCalculating(snap) {
+            const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
+            if (summary.length < TEAM_ORDER.length) return true;
+
+            const seenTeams = new Set();
+            let validAvgCount = 0;
+
+            summary.forEach(row => {
+                const t = normalizeTeam(row.team);
+                if (!t) return;
+                seenTeams.add(t);
+                const avg = Number(row.avg_time_sec);
+                if (Number.isFinite(avg) && avg > 0) validAvgCount += 1;
+            });
+
+            return seenTeams.size < TEAM_ORDER.length || validAvgCount < TEAM_ORDER.length;
         }
 
         function computeStandings(snap) {
@@ -790,7 +844,29 @@
         }
 
         function renderFinishList() {
+            const eyebrow = document.getElementById('finishEyebrow');
+            const title = document.getElementById('finishTitle');
             const listEl = document.getElementById('finishList');
+
+            if (isCalculating) {
+                eyebrow.textContent = 'Calculating';
+                title.textContent = 'Menghitung Hasil Akhir';
+                listEl.innerHTML = [0, 1, 2, 3].map(() => `
+                    <div class="skeleton-slot" aria-hidden="true">
+                        <div class="skel-bar h-5 w-11"></div>
+                        <div class="flex flex-col gap-2">
+                            <div class="skel-bar h-4 w-32"></div>
+                            <div class="skel-bar h-3 w-20"></div>
+                        </div>
+                        <div class="skel-bar h-6 w-16"></div>
+                    </div>
+                `).join('');
+                return;
+            }
+
+            eyebrow.textContent = 'Competition Ended';
+            title.textContent = 'Kompetisi Telah Berakhir';
+
             const ordered = standings.length
                 ? standings.slice().sort((a, b) => a.rank - b.rank)
                 : TEAM_ORDER.map((t, i) => ({ team: t, rank: i + 1, totalPoints: FORCED_BASE_POINTS, rankBonus: 0, avgTimeSec: 0 }));
@@ -930,6 +1006,7 @@
         }
 
         function startContinuousConfetti() {
+            if (confettiLoopActive) return;
             confettiLoopActive = true;
             spawnConfettiBatch(120);
             clearInterval(confettiSpawnTimer);
@@ -952,12 +1029,14 @@
         }
 
         function openFinishModal() {
+            modalDismissedByUser = false;
             renderFinishList();
             document.getElementById('finishModal').classList.add('is-open');
-            startContinuousConfetti();
+            if (!isCalculating) startContinuousConfetti();
         }
 
         function closeFinishModal(keepConfetti = false) {
+            modalDismissedByUser = true;
             document.getElementById('finishModal').classList.remove('is-open');
             if (!keepConfetti) stopContinuousConfetti();
         }
@@ -978,12 +1057,18 @@
                 const json = await res.json();
                 if (!res.ok || !json || !json.success || !json.data) throw new Error('Snapshot gagal');
 
+                isCalculating = isCompetitionCalculating(json.data);
                 standings = computeStandings(json.data);
                 logs = buildLogs(json.data, standings);
                 detectOvertakes(standings);
                 renderPodium();
                 renderFinishList();
                 renderLogs();
+
+                if (!isCalculating && !modalDismissedByUser) {
+                    document.getElementById('finishModal').classList.add('is-open');
+                    startContinuousConfetti();
+                }
             } catch (_) {
                 if (!standings.length) {
                     standings = TEAM_ORDER.map((team, idx) => ({
@@ -1047,7 +1132,6 @@
         applyTheme(savedTheme);
 
         renderFinishList();
-        startContinuousConfetti();
         syncFromBackend(false);
         setInterval(() => { if (!document.hidden) syncFromBackend(false); }, POLL_MS);
     </script>
