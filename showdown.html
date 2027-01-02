@@ -300,7 +300,6 @@
     <div class="relative z-10 min-h-screen w-full px-3 sm:px-5 pt-3 pb-14 flex flex-col gap-3 max-w-6xl mx-auto">
         <header class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5 dock rounded-2xl p-1" id="teamDock">
-                <button type="button" class="pill" data-team="AUTO">AUTO</button>
                 <span id="teamTabs"></span>
             </div>
 
@@ -397,7 +396,7 @@
             ular: { id: 'ular', name: 'ULAR', accent: '#2563eb' },
             buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669' }
         };
-        const STATIC_TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
+        const STATIC_TEAM_ORDER = ['buaya', 'macan', 'ular', 'harimau'];
 
         const TEAM_SLOT_BASE = {
             macan: 0,
@@ -409,8 +408,8 @@
         const BONUS_STAR_SVG = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.67L12 17.46l-5.95 3.15 1.14-6.67-4.84-4.72 6.7-.97L12 2.2z"/></svg>`;
 
         const q = new URLSearchParams(location.search);
-        let selectedMode = (q.get('team') || 'AUTO').toLowerCase();
-        if (selectedMode !== 'auto' && !TEAM_META[selectedMode]) selectedMode = 'auto';
+        const qTeam = (q.get('team') || '').toLowerCase();
+        let selectedMode = TEAM_META[qTeam] ? qTeam : 'buaya';
         let viewSquad = ['A', 'B'].includes((q.get('squad') || '').toUpperCase()) ? q.get('squad').toUpperCase() : 'A';
 
         let snapshot = { config: {}, gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
@@ -587,18 +586,8 @@
 
         function resolveActiveTeam(teamOrder) {
             const order = teamOrder || getTeamOrder();
-            if (selectedMode !== 'auto' && TEAM_META[selectedMode]) return selectedMode;
-            const running = order
-                .map(t => getRun(t, viewSquad))
-                .filter(r => String(r.status || '').toUpperCase() === 'RUNNING' && r.start_time)
-                .sort((a, b) => new Date(b.start_time).getTime() - new Date(a.start_time).getTime());
-            if (running.length) return String(running[0].team || order[0]).toLowerCase();
-
-            const recent = order
-                .map(t => getRun(t, viewSquad))
-                .filter(r => r.start_time || r.end_time)
-                .sort((a, b) => new Date(b.end_time || b.start_time).getTime() - new Date(a.end_time || a.start_time).getTime());
-            return recent.length ? String(recent[0].team || order[0]).toLowerCase() : order[0];
+            if (TEAM_META[selectedMode]) return selectedMode;
+            return order[0];
         }
 
         function getRunElapsedSec(run) {
@@ -654,7 +643,6 @@
             } catch (_) { }
         }
 
-        // Antrean suara agar alert >1 tim tidak saling memotong
         const voiceQueue = [];
         let isSpeakingQueue = false;
 
@@ -795,7 +783,6 @@
             });
         }
 
-        // Antrean auto-close per task agar satu tim lambat tidak mengunci tim lain
         const autoCloseQueue = [];
         let isDrainingAutoClose = false;
 
@@ -1055,8 +1042,8 @@
                     return `${(TEAM_META[tKey] && TEAM_META[tKey].name) || r.team}-${viewSquad}`;
                 });
             document.getElementById('footerInfo').textContent = runningList.length
-                ? `TIM AKTIF DI ${viewSquad}: ${runningList.join(', ')} · MODE: ${selectedMode.toUpperCase()}`
-                : `TIDAK ADA TIM RUNNING DI ${viewSquad} · MODE: ${selectedMode.toUpperCase()}`;
+                ? `TIM AKTIF DI ${viewSquad}: ${runningList.join(', ')} · TIM: ${selectedMode.toUpperCase()}`
+                : `TIDAK ADA TIM RUNNING DI ${viewSquad} · TIM: ${selectedMode.toUpperCase()}`;
 
             tickTimers();
         }
@@ -1071,8 +1058,7 @@
         function syncUrl() {
             const u = new URL(location.href);
             u.searchParams.set('squad', viewSquad);
-            if (selectedMode === 'auto') u.searchParams.delete('team');
-            else u.searchParams.set('team', selectedMode);
+            u.searchParams.set('team', selectedMode);
             history.replaceState(null, '', u.toString());
         }
 
