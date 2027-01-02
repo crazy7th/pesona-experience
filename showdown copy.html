@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
+    <title>NITI Warrior · Live Showdown</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: light;
+            --accent: #ef4444;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: #f4f6fb;
+            color: #0f172a;
+            font-family: "Plus Jakarta Sans", sans-serif;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 42%),
+                radial-gradient(circle at 88% 90%, rgba(15, 23, 42, 0.08), transparent 48%),
+                linear-gradient(160deg, #ffffff 0%, #f1f5f9 60%, #e8eef7 100%);
+            z-index: 0;
+            pointer-events: none;
+            transition: background .3s ease;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dock {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(15, 23, 42, 0.09);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+            backdrop-filter: blur(12px);
+        }
+
+        .pill {
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+            padding: 5px 10px;
+            border-radius: 9px;
+            color: #475569;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .pill.active {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .team-pill.active {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .arena-panel {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1.5px solid color-mix(in srgb, var(--accent) 36%, rgba(15, 23, 42, 0.1));
+            box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+        }
+
+        .countdown-timer {
+            text-align: right;
+            min-width: 124px;
+        }
+
+        .countdown-num {
+            font-family: "Orbitron", sans-serif;
+            font-variant-numeric: tabular-nums;
+            color: #0f172a;
+            line-height: 1;
+        }
+
+        .countdown-timer.is-warn .countdown-num {
+            color: #b45309;
+        }
+
+        .countdown-timer.is-crit .countdown-num {
+            color: #dc2626;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: 64px 1.2fr repeat(3, minmax(92px, 128px)) 74px;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .matrix-grid {
+                grid-template-columns: 50px 1fr repeat(3, minmax(64px, 1fr)) 54px;
+                gap: 5px;
+            }
+        }
+
+        .player-row {
+            border-radius: 12px;
+            padding: 4px 12px;
+            background: #f8fafc;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .player-row.is-live {
+            background: #f0f9ff;
+            border-color: #38bdf8;
+        }
+
+        .player-row.is-done {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+        }
+
+        .player-row.is-done.has-bonus {
+            background: linear-gradient(110deg, #fffbeb 0%, #fef3c7 55%, #ecfdf5 100%);
+            border-color: #f59e0b;
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.16);
+        }
+
+        .player-row.is-timeout {
+            background: #fff5f5;
+            color: #0f172a;
+            border-color: #fecaca;
+            border-left: 4px solid #dc2626;
+        }
+
+        .bonus-stars {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            color: #f59e0b;
+            flex-shrink: 0;
+        }
+
+        .zone-cell {
+            border-radius: 8px;
+            padding: 4px 6px;
+            text-align: center;
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.05);
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .zone-cell.live {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #7dd3fc;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+        }
+
+        .sync-btn {
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: rgba(255, 255, 255, 0.92);
+            color: #0f172a;
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        }
+
+        .sync-btn.is-muted {
+            background: #f1f5f9;
+            color: #64748b;
+            border-style: dashed;
+        }
+
+        .sync-btn.is-loading svg {
+            animation: spinSync .7s linear infinite;
+        }
+
+        @keyframes spinSync {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .zone-cell.clear {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .zone-cell.clear.has-bonus {
+            background: linear-gradient(135deg, #fef08a 0%, #fde68a 55%, #fcd34d 100%);
+            color: #78350f;
+            border: 1px solid #f59e0b;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+        }
+
+        .zone-cell.timeout {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .alert-toast {
+            position: fixed;
+            top: 66px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            z-index: 60;
+            max-width: min(92vw, 640px);
+            padding: 12px 18px;
+            border-radius: 16px;
+            background: #0f172a;
+            color: #ffffff;
+            border: 1.5px solid #f59e0b;
+            box-shadow: 0 20px 44px rgba(15, 23, 42, 0.32);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .22s ease, transform .22s ease;
+        }
+
+        .alert-toast.is-show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .alert-badge {
+            font-family: "Orbitron", sans-serif;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: .12em;
+            padding: 4px 8px;
+            border-radius: 8px;
+            background: #f59e0b;
+            color: #0f172a;
+            flex-shrink: 0;
+        }
+
+        .footer-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 30;
+            background: rgba(2, 6, 23, 0.96);
+            color: #ffffff;
+            border-top: 1px solid rgba(255, 255, 255, 0.09);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="zoneAlertToast" class="alert-toast" role="alert" aria-live="assertive">
+        <span id="zoneAlertBadge" class="alert-badge">1 MIN LEFT</span>
+        <span id="zoneAlertText" class="text-xs sm:text-sm font-bold leading-snug"></span>
+    </div>
+
+    <div class="relative z-10 min-h-screen w-full px-3 sm:px-5 pt-3 pb-14 flex flex-col gap-3 max-w-6xl mx-auto">
+        <header class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 dock rounded-2xl p-1" id="teamDock">
+                <button type="button" class="pill" data-team="AUTO">AUTO</button>
+                <span id="teamTabs"></span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1 dock rounded-2xl p-1">
+                    <button type="button" class="pill active" data-squad="A">TIM A</button>
+                    <button type="button" class="pill" data-squad="B">TIM B</button>
+                </div>
+                <button type="button" class="sync-btn" id="soundBtn" title="Aktifkan/matikan suara alert">
+                    <span id="soundLabel">SOUND ON</span>
+                </button>
+                <button type="button" class="sync-btn" id="refreshBtn" title="Refresh data (tanpa hard reload)">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                        <path d="M16 16h5v5" />
+                    </svg>
+                    <span>SYNC</span>
+                </button>
+                <div class="flex items-center gap-2 dock rounded-2xl px-3 py-1.5">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="syncText" class="mono text-[10px] font-bold text-slate-600">SYNC</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="arena-panel rounded-3xl flex-1 flex flex-col overflow-hidden">
+            <div
+                class="px-2 sm:px-3 py-2 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-2 h-10 rounded-full" style="background: var(--accent)"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 id="teamTitle" class="display text-xl sm:text-2xl font-black text-slate-900">MACAN-A
+                            </h1>
+                            <span id="runStatusBadge"
+                                class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">IDLE</span>
+                        </div>
+                        <div id="teamStats" class="mono text-[11px] text-slate-500 mt-0.5">TOTAL 0 PTS · PENALTI 0 · AVG
+                            --:--</div>
+                    </div>
+                </div>
+
+                <div class="countdown-timer" id="countdownBox">
+                    <div class="text-right mono text-[9px] tracking-[.2em] text-slate-400 uppercase">WAKTU BERJALAN
+                    </div>
+                    <div id="teamCountdown" class="countdown-num text-3xl sm:text-4xl font-black mt-0.5">00:00</div>
+                </div>
+            </div>
+
+            <div
+                class="px-2 sm:px-3 py-2 bg-slate-50/90 border-b border-slate-200/70 matrix-grid mono text-[10px] font-bold text-slate-500 uppercase">
+                <span>SLOT</span>
+                <span>LABEL</span>
+                <span class="text-center">Z1 POWER</span>
+                <span class="text-center">Z2 RESPECT</span>
+                <span class="text-center">Z3 TRUST</span>
+                <span class="text-right">PTS</span>
+            </div>
+
+            <div id="playerMatrix" class="p-3 sm:p-4 flex flex-col gap-1.5 flex-1 overflow-y-auto"></div>
+        </section>
+    </div>
+
+    <footer class="footer-bar text-center">
+        <span id="footerInfo" class="mono text-[10px] tracking-[.10em]">MENUNGGU SNAPSHOT GAS v2</span>
+    </footer>
+
+    <script>
+        const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
+        const POLL_MS = 3000;
+        const MAX_RUN_SEC = 45 * 60;
+        const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
+        const CLEAR_STATUSES = ['CLEAR', 'CLEARED', 'FINISH', 'FINISHED', 'DONE', 'PASS', 'PASSED'];
+
+        // Jadwal tetap sesuai aturan zona (elapsed -> voice/toast)
+        const VOICE_SCHEDULE = [
+            { elapsedSec: 10 * 60, minutesLeft: 5, zone: 'Z1_POWER', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
+            { elapsedSec: 14 * 60, minutesLeft: 1, zone: 'Z1_POWER', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
+            { elapsedSec: 15 * 60, minutesLeft: 0, zone: 'Z1_POWER', type: 'TIMEOUT', badge: 'TIME UP', msg: "Time's up, move to next zone" },
+            { elapsedSec: 25 * 60, minutesLeft: 5, zone: 'Z2_RESPECT', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
+            { elapsedSec: 29 * 60, minutesLeft: 1, zone: 'Z2_RESPECT', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
+            { elapsedSec: 30 * 60, minutesLeft: 0, zone: 'Z2_RESPECT', type: 'TIMEOUT', badge: 'TIME UP', msg: "Time's up, move to next zone" },
+            { elapsedSec: 40 * 60, minutesLeft: 5, zone: 'Z3_TRUST', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
+            { elapsedSec: 44 * 60, minutesLeft: 1, zone: 'Z3_TRUST', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
+            { elapsedSec: 45 * 60, minutesLeft: 0, zone: 'Z3_TRUST', type: 'GAME_OVER', badge: 'GAME OVER', msg: "Time's up, game over" }
+        ];
+
+        const TEAM_META = {
+            macan: { id: 'macan', name: 'MACAN', accent: '#ef4444' },
+            harimau: { id: 'harimau', name: 'HARIMAU', accent: '#d97706' },
+            ular: { id: 'ular', name: 'ULAR', accent: '#2563eb' },
+            buaya: { id: 'buaya', name: 'BUAYA', accent: '#059669' }
+        };
+        const STATIC_TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
+
+        const TEAM_SLOT_BASE = {
+            macan: 0,
+            buaya: 0,
+            ular: 0,
+            harimau: 0
+        };
+
+        const BONUS_STAR_SVG = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.67L12 17.46l-5.95 3.15 1.14-6.67-4.84-4.72 6.7-.97L12 2.2z"/></svg>`;
+
+        const q = new URLSearchParams(location.search);
+        let selectedMode = (q.get('team') || 'AUTO').toLowerCase();
+        if (selectedMode !== 'auto' && !TEAM_META[selectedMode]) selectedMode = 'auto';
+        let viewSquad = ['A', 'B'].includes((q.get('squad') || '').toUpperCase()) ? q.get('squad').toUpperCase() : 'A';
+
+        let snapshot = { config: {}, gameRuns: [], zoneLogs: [], penalties: [], summary: [] };
+        let lastKey = '';
+        let failCount = 0;
+        let isFetching = false;
+        let isAutoClosing = false;
+        let soundEnabled = true;
+        let toastTimer = null;
+
+        const firedAlerts = new Set();
+        const firedTimeouts = new Set();
+        const AUTO_CLOSE_STORAGE_KEY = 'niti_showdown_autoclose_v1';
+        const GAME_OVER_LOCK_KEY = 'niti_showdown_gameover_lock_v1';
+
+        const firedAutoClose = new Set(
+            (() => {
+                try { return JSON.parse(sessionStorage.getItem(AUTO_CLOSE_STORAGE_KEY) || '[]'); }
+                catch (_) { return []; }
+            })()
+        );
+        const gameOverLockedRuns = new Set(
+            (() => {
+                try { return JSON.parse(sessionStorage.getItem(GAME_OVER_LOCK_KEY) || '[]'); }
+                catch (_) { return []; }
+            })()
+        );
+        let hasInitializedTimeoutBaseline = false;
+
+        function persistFiredAutoClose_() {
+            try {
+                sessionStorage.setItem(AUTO_CLOSE_STORAGE_KEY, JSON.stringify([...firedAutoClose].slice(-200)));
+            } catch (_) { }
+        }
+
+        function persistGameOverLocked_() {
+            try {
+                sessionStorage.setItem(GAME_OVER_LOCK_KEY, JSON.stringify([...gameOverLockedRuns].slice(-200)));
+            } catch (_) { }
+        }
+
+        function getRunSessionKey(run) {
+            const runId = String((run && run.run_id) || '').trim().toUpperCase();
+            return `${runId}|${(run && run.start_time) || ''}`;
+        }
+
+        function isRunGameOverLocked(run) {
+            if (!run || !run.start_time) return false;
+            const status = String(run.status || '').trim().toUpperCase();
+            if (status === 'IDLE') return false;
+            if (['FINISHED', 'STOPPED'].includes(status)) return true;
+            return gameOverLockedRuns.has(getRunSessionKey(run));
+        }
+
+        function fmtClock(sec) {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        }
+
+        function normalizeStatus(raw) {
+            const s = String(raw || 'PENDING').trim().toUpperCase();
+            if (CLEAR_STATUSES.includes(s)) return 'CLEAR';
+            if (s === 'TIMEOUT' || s === 'TIME_OUT' || s === 'EXPIRED') return 'TIMEOUT';
+            return s || 'PENDING';
+        }
+
+        function getElapsedFromRec(rec) {
+            if (!rec) return 0;
+            const candidates = [rec.elapsed_sec, rec.duration_sec, rec.elapsedSec, rec.time_sec];
+            for (let i = 0; i < candidates.length; i++) {
+                const v = Number(candidates[i]);
+                if (Number.isFinite(v) && v > 0) return Math.min(MAX_RUN_SEC, v);
+            }
+            return 0;
+        }
+
+        function formatSlotLabel(teamKey, squad, slotNum, rawLabel) {
+            const label = String(rawLabel || '').trim();
+            if (label && !/^player-\d+$/i.test(label)) return label;
+            const meta = TEAM_META[teamKey] || { name: String(teamKey || '').toUpperCase() };
+            const base = Number(TEAM_SLOT_BASE[teamKey] || 0);
+            return `${meta.name} ${squad}-${base + Number(slotNum)}`;
+        }
+
+        function getConfiguredPlayerCount(squad) {
+            const cfg = (snapshot && snapshot.config) || {};
+            const squadKey = String(squad || 'A').toUpperCase();
+            const candidates = [
+                cfg[`PLAYERS_${squadKey}`],
+                cfg[`SQUAD_${squadKey}_COUNT`],
+                cfg.PLAYERS_PER_SQUAD,
+                cfg.SQUAD_SIZE,
+                cfg.MAX_PLAYERS_PER_SQUAD,
+                cfg.PLAYER_COUNT
+            ];
+            for (let i = 0; i < candidates.length; i++) {
+                const n = Number(candidates[i]);
+                if (Number.isFinite(n) && n > 0) return Math.floor(n);
+            }
+            return null;
+        }
+
+        function extractSlotNumber(slotKey) {
+            const m = String(slotKey || '').trim().toUpperCase().match(/_?P0*(\d+)$/);
+            return m ? Number(m[1]) : null;
+        }
+
+        function getSquadPlayerCount(teamKey, squad) {
+            const configured = getConfiguredPlayerCount(squad);
+            if (configured) return configured;
+
+            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
+                r => String(r.team || '').toLowerCase() === teamKey &&
+                    String(r.squad || '').toUpperCase() === squad
+            );
+            let maxSlot = 0;
+            logs.forEach(r => {
+                const n = extractSlotNumber(r.slot_key);
+                if (n && n > maxSlot) maxSlot = n;
+            });
+
+            if (maxSlot > 0) {
+                return squad === 'B' && maxSlot > 10 ? maxSlot - 10 : maxSlot;
+            }
+            return 10;
+        }
+
+        function getTeamOrder() {
+            return STATIC_TEAM_ORDER.slice();
+        }
+
+        function renderTeamTabs(teamOrder) {
+            const container = document.getElementById('teamTabs');
+            container.innerHTML = teamOrder.map(id => {
+                const meta = TEAM_META[id];
+                const isActive = selectedMode === id;
+                return `<button type="button" class="pill team-pill ${isActive ? 'active' : ''}" data-team="${id}"><span>${meta.name}</span></button>`;
+            }).join('');
+
+            document.querySelectorAll('[data-team]').forEach(b => {
+                b.classList.toggle('active', b.dataset.team.toLowerCase() === selectedMode);
+            });
+        }
+
+        function getRun(teamKey, squad) {
+            const runId = `${teamKey.toUpperCase()}-${squad}`;
+            return (snapshot.gameRuns || []).find(r => String(r.run_id || '').trim().toUpperCase() === runId) || {
+                run_id: runId, team: teamKey, squad, status: 'IDLE', start_time: '', end_time: ''
+            };
+        }
+
+        function resolveActiveTeam(teamOrder) {
+            const order = teamOrder || getTeamOrder();
+            if (selectedMode !== 'auto' && TEAM_META[selectedMode]) return selectedMode;
+            const running = order
+                .map(t => getRun(t, viewSquad))
+                .filter(r => String(r.status || '').toUpperCase() === 'RUNNING' && r.start_time)
+                .sort((a, b) => new Date(b.start_time).getTime() - new Date(a.start_time).getTime());
+            if (running.length) return String(running[0].team || order[0]).toLowerCase();
+
+            const recent = order
+                .map(t => getRun(t, viewSquad))
+                .filter(r => r.start_time || r.end_time)
+                .sort((a, b) => new Date(b.end_time || b.start_time).getTime() - new Date(a.end_time || a.start_time).getTime());
+            return recent.length ? String(recent[0].team || order[0]).toLowerCase() : order[0];
+        }
+
+        function getRunElapsedSec(run) {
+            if (!run || !run.start_time) return 0;
+            const startMs = new Date(run.start_time).getTime();
+            if (isNaN(startMs)) return 0;
+            const status = String(run.status || '').toUpperCase();
+            if (status === 'RUNNING') {
+                if (isRunGameOverLocked(run)) return MAX_RUN_SEC;
+                return Math.min(MAX_RUN_SEC, Math.max(0, Math.floor((Date.now() - startMs) / 1000)));
+            }
+            const endMs = run.end_time ? new Date(run.end_time).getTime() : startMs;
+            return Math.min(MAX_RUN_SEC, Math.max(0, Math.floor(((isNaN(endMs) ? Date.now() : endMs) - startMs) / 1000)));
+        }
+
+        function hasIncompleteSlotInZone(teamKey, squad, zone) {
+            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
+                r => String(r.team || '').toLowerCase() === teamKey &&
+                    String(r.squad || '').toUpperCase() === squad &&
+                    String(r.zone || '').toUpperCase() === zone
+            );
+            const count = getSquadPlayerCount(teamKey, squad);
+            const offset = squad === 'A' ? 0 : count;
+            for (let idx = 0; idx < count; idx++) {
+                const slotNum = offset + idx + 1;
+                const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
+                const rec = logs.find(r => {
+                    const key = String(r.slot_key || '').trim().toUpperCase();
+                    return key.endsWith(slotSuffix) || extractSlotNumber(key) === slotNum;
+                });
+                const st = normalizeStatus(rec && rec.status);
+                if (st !== 'CLEAR' && st !== 'TIMEOUT' && st !== 'EXCLUDED') return true;
+            }
+            return false;
+        }
+
+        function playToneFallback() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(587, ctx.currentTime + 0.35);
+                gain.gain.setValueAtTime(0.14, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.46);
+            } catch (_) { }
+        }
+
+        function speakAndToast(badgeText, message, lang = 'en-US') {
+            const toast = document.getElementById('zoneAlertToast');
+            document.getElementById('zoneAlertBadge').textContent = badgeText;
+            document.getElementById('zoneAlertText').textContent = message;
+            toast.classList.add('is-show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('is-show'), 6500);
+
+            if (!soundEnabled) return;
+            playToneFallback();
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(message);
+                    utter.lang = lang;
+                    utter.rate = 1.02;
+                    window.speechSynthesis.speak(utter);
+                }
+            } catch (_) { }
+        }
+
+        function getZoneTimeoutMessage(zone) {
+            if (String(zone || '').toUpperCase() === 'Z3_TRUST') {
+                return { badge: 'GAME OVER', msg: "Time's up, game over" };
+            }
+            return { badge: 'TIME UP', msg: "Time's up, move to next zone" };
+        }
+
+        function checkZoneTimeoutAlerts(prevSnap, nextSnap) {
+            const nextLogs = (nextSnap && nextSnap.zoneLogs) || [];
+            const nextRuns = (nextSnap && nextSnap.gameRuns) || [];
+            const prevRuns = (prevSnap && prevSnap.gameRuns) || [];
+
+            const runMap = new Map(
+                nextRuns.map(r => [String(r.run_id || '').trim().toUpperCase(), r])
+            );
+            const prevRunMap = new Map(
+                prevRuns.map(r => [String(r.run_id || '').trim().toUpperCase(), r])
+            );
+
+            const prevTimeoutKeys = new Set(
+                ((prevSnap && prevSnap.zoneLogs) || [])
+                    .filter(r => normalizeStatus(r.status) === 'TIMEOUT')
+                    .map(r => `${String(r.run_id || '').trim().toUpperCase()}|${String(r.zone || '').trim().toUpperCase()}|${String(r.slot_key || '').trim().toUpperCase()}`)
+            );
+
+            if (!hasInitializedTimeoutBaseline) {
+                hasInitializedTimeoutBaseline = true;
+                nextLogs.forEach(r => {
+                    if (normalizeStatus(r.status) === 'TIMEOUT') {
+                        const runId = String(r.run_id || '').trim().toUpperCase();
+                        const run = runMap.get(runId);
+                        const zone = String(r.zone || '').trim().toUpperCase();
+                        firedTimeouts.add(`${runId}|${(run && run.start_time) || ''}|${zone}`);
+                    }
+                });
+                return;
+            }
+
+            const triggeredInPoll = new Set();
+
+            nextLogs.forEach(r => {
+                const rawStatus = String(r.status || '').trim().toUpperCase();
+                if (rawStatus === 'EXCLUDED') return;
+                if (normalizeStatus(rawStatus) !== 'TIMEOUT') return;
+
+                const runId = String(r.run_id || '').trim().toUpperCase();
+                const zone = String(r.zone || '').trim().toUpperCase();
+                const slotKey = String(r.slot_key || '').trim().toUpperCase();
+                const recKey = `${runId}|${zone}|${slotKey}`;
+                if (prevTimeoutKeys.has(recKey)) return;
+
+                const run = runMap.get(runId);
+                const alertKey = `${runId}|${(run && run.start_time) || ''}|${zone}`;
+                if (firedTimeouts.has(alertKey) || triggeredInPoll.has(alertKey)) return;
+
+                triggeredInPoll.add(alertKey);
+                firedTimeouts.add(alertKey);
+
+                const { badge, msg } = getZoneTimeoutMessage(zone);
+                speakAndToast(badge, msg, 'en-US');
+            });
+
+            nextRuns.forEach(run => {
+                const runId = String(run.run_id || '').trim().toUpperCase();
+                const prevRun = prevRunMap.get(runId);
+                if (!prevRun) return;
+
+                const prevStatus = String(prevRun.status || '').trim().toUpperCase();
+                const nextStatus = String(run.status || '').trim().toUpperCase();
+                if (prevStatus !== 'RUNNING' || !['FINISHED', 'STOPPED'].includes(nextStatus)) return;
+
+                const hasZ3Timeout = nextLogs.some(r =>
+                    String(r.run_id || '').trim().toUpperCase() === runId &&
+                    String(r.zone || '').trim().toUpperCase() === 'Z3_TRUST' &&
+                    normalizeStatus(r.status) === 'TIMEOUT'
+                );
+                const elapsed = getRunElapsedSec(run);
+                const gameOverKey = `${runId}|${run.start_time || ''}|GAME_OVER`;
+
+                if ((hasZ3Timeout || elapsed >= MAX_RUN_SEC) && !firedTimeouts.has(gameOverKey)) {
+                    firedTimeouts.add(gameOverKey);
+                    gameOverLockedRuns.add(getRunSessionKey(run));
+                    persistGameOverLocked_();
+                    speakAndToast('GAME OVER', "Time's up, game over", 'en-US');
+                }
+            });
+        }
+
+        async function triggerBackendZoneTimeout_(run, item) {
+            const runId = String(run.run_id || '').trim().toUpperCase();
+            const key = `${runId}|${run.start_time || ''}|${item.zone}`;
+            if (!runId || firedAutoClose.has(key) || isAutoClosing) return;
+
+            firedAutoClose.add(key);
+            persistFiredAutoClose_();
+            isAutoClosing = true;
+
+            try {
+                const body = item.type === 'GAME_OVER'
+                    ? { action: 'forceStopRun', team: run.team, squad: run.squad }
+                    : {
+                        action: 'closePendingZone',
+                        runId,
+                        team: run.team,
+                        squad: run.squad,
+                        zone: item.zone,
+                        defaultStatus: 'TIMEOUT'
+                    };
+
+                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify(body)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                await fetchSnapshot(false);
+            } catch (_) {
+                firedAutoClose.delete(key);
+                persistFiredAutoClose_();
+            } finally {
+                isAutoClosing = false;
+            }
+        }
+
+        function checkZoneScheduleAndAutoClose() {
+            const runs = (snapshot && snapshot.gameRuns) || [];
+
+            runs.forEach(run => {
+                if (String(run.status || '').toUpperCase() !== 'RUNNING' || !run.start_time) return;
+                const teamKey = String(run.team || '').toLowerCase();
+                const squad = String(run.squad || '').toUpperCase();
+                if (!TEAM_META[teamKey] || !['A', 'B'].includes(squad)) return;
+
+                const sessionKey = getRunSessionKey(run);
+                if (gameOverLockedRuns.has(sessionKey)) return;
+
+                const elapsed = getRunElapsedSec(run);
+                const runId = String(run.run_id || `${teamKey.toUpperCase()}-${squad}`);
+
+                VOICE_SCHEDULE.forEach(item => {
+                    if (elapsed < item.elapsedSec) return;
+
+                    if (item.type === 'REMINDER') {
+                        const alertKey = `${runId}|${run.start_time}|${item.elapsedSec}`;
+                        if (firedAlerts.has(alertKey)) return;
+                        firedAlerts.add(alertKey);
+                        if (hasIncompleteSlotInZone(teamKey, squad, item.zone)) {
+                            speakAndToast(item.badge, item.msg, 'en-US');
+                        }
+                        return;
+                    }
+
+                    // TIMEOUT (15m Z1, 30m Z2) atau GAME_OVER (45m Z3)
+                    const toKey = `${runId}|${run.start_time}|${item.zone}`;
+                    if (!firedTimeouts.has(toKey)) {
+                        firedTimeouts.add(toKey);
+                        if (item.type === 'GAME_OVER' || hasIncompleteSlotInZone(teamKey, squad, item.zone)) {
+                            speakAndToast(item.badge, item.msg, 'en-US');
+                        }
+                    }
+
+                    if (item.type === 'GAME_OVER') {
+                        gameOverLockedRuns.add(sessionKey);
+                        persistGameOverLocked_();
+                    }
+
+                    triggerBackendZoneTimeout_(run, item);
+                });
+            });
+        }
+
+        function tickTimers() {
+            const teamOrder = getTeamOrder();
+            const activeTeam = resolveActiveTeam(teamOrder);
+            const run = getRun(activeTeam, viewSquad);
+            const status = String((run && run.status) || 'IDLE').toUpperCase();
+            const locked = isRunGameOverLocked(run);
+            const elapsed = status === 'IDLE' ? 0 : getRunElapsedSec(run);
+
+            const box = document.getElementById('countdownBox');
+            document.getElementById('teamCountdown').textContent = fmtClock(elapsed);
+            box.classList.toggle('is-warn', status === 'RUNNING' && !locked && elapsed >= 30 * 60 && elapsed < 40 * 60);
+            box.classList.toggle('is-crit', status === 'RUNNING' && (locked || elapsed >= 40 * 60));
+
+            if (status === 'RUNNING' && !locked) {
+                document.querySelectorAll('.zone-cell[data-live-zone="1"]').forEach(el => {
+                    const zoneStart = Number(el.dataset.zoneStartSec || 0);
+                    const zoneElapsed = Math.max(0, elapsed - zoneStart);
+                    el.textContent = fmtClock(zoneElapsed);
+                });
+            }
+
+            checkZoneScheduleAndAutoClose();
+        }
+
+        function renderMatrix(force = false) {
+            const teamOrder = getTeamOrder();
+            renderTeamTabs(teamOrder);
+
+            const activeTeam = resolveActiveTeam(teamOrder);
+            const meta = TEAM_META[activeTeam] || TEAM_META.macan;
+            document.documentElement.style.setProperty('--accent', meta.accent);
+
+            document.querySelectorAll('[data-squad]').forEach(b => b.classList.toggle('active', b.dataset.squad === viewSquad));
+
+            const run = getRun(activeTeam, viewSquad);
+            const runStatus = String((run && run.status) || 'IDLE').toUpperCase();
+            const locked = isRunGameOverLocked(run);
+            const runElapsed = getRunElapsedSec(run);
+            const logs = ((snapshot && snapshot.zoneLogs) || []).filter(
+                r => String(r.team || '').toLowerCase() === activeTeam && String(r.squad || '').toUpperCase() === viewSquad
+            );
+
+            const summaryList = (snapshot && snapshot.summary) || [];
+            const summaryRow = summaryList.find(s => String(s.team || '').toLowerCase() === activeTeam) || {};
+            const totalPts = Number(summaryRow.final_total || 0);
+            const penaltyPts = Number(summaryRow.penalty_pts || 0);
+            const avgSec = Number(summaryRow.avg_time_sec || 0);
+
+            const playerCount = getSquadPlayerCount(activeTeam, viewSquad);
+            const offset = viewSquad === 'A' ? 0 : playerCount;
+
+            const key = JSON.stringify({
+                activeTeam, viewSquad, runStatus, locked, playerCount,
+                startTime: run && run.start_time ? run.start_time : '',
+                endTime: run && run.end_time ? run.end_time : '',
+                totalPts, penaltyPts, avgSec,
+                logs: logs.map(r => [r.slot_key, r.zone, r.slot_label, r.status, getElapsedFromRec(r), r.base_pts, r.bonus_pts])
+            });
+            if (!force && key === lastKey) {
+                tickTimers();
+                return;
+            }
+            lastKey = key;
+
+            const displayStatus = (runStatus === 'RUNNING' && locked) ? 'GAME OVER' : runStatus;
+            document.getElementById('teamTitle').textContent = `${meta.name}-${viewSquad}`;
+            const badge = document.getElementById('runStatusBadge');
+            badge.textContent = displayStatus;
+            badge.className = `mono text-[10px] font-bold px-2 py-0.5 rounded-full ${runStatus === 'RUNNING' && !locked ? 'bg-emerald-100 text-emerald-800' :
+                runStatus === 'STOPPED' || runStatus === 'FINISHED' || locked ? 'bg-amber-100 text-amber-800' :
+                    'bg-slate-200 text-slate-700'
+                }`;
+            document.getElementById('teamStats').textContent =
+                `TOTAL ${totalPts} PTS · PENALTI ${penaltyPts} · AVG ${avgSec ? fmtClock(avgSec) : '--:--'}`;
+
+            const rowsHtml = Array.from({ length: playerCount }, (_, idx) => {
+                const slotNum = offset + idx + 1;
+                const slotSuffix = `_P${String(slotNum).padStart(2, '0')}`;
+                let playerPts = 0;
+                let playerBonus = 0;
+                let bonusCount = 0;
+                let anyTimeout = false;
+                let allClear = true;
+                let rawLabel = '';
+
+                const zoneRecords = ZONES.map(zone => {
+                    const rec = logs.find(r => {
+                        if (String(r.zone || '').toUpperCase() !== zone) return false;
+                        const keyVal = String(r.slot_key || '').trim().toUpperCase();
+                        return keyVal.endsWith(slotSuffix) || extractSlotNumber(keyVal) === slotNum;
+                    });
+                    if (rec && rec.slot_label && !rawLabel) rawLabel = rec.slot_label;
+                    const st = normalizeStatus(rec && rec.status);
+                    return { zone, rec, st };
+                });
+
+                const activeZoneIdx = zoneRecords.findIndex(({ st }) => st !== 'CLEAR' && st !== 'TIMEOUT');
+                const prevFinishedElapsed = activeZoneIdx > 0
+                    ? getElapsedFromRec(zoneRecords[activeZoneIdx - 1].rec)
+                    : 0;
+
+                const slotLabel = formatSlotLabel(activeTeam, viewSquad, slotNum, rawLabel);
+
+                const cells = zoneRecords.map(({ rec, st }, zIdx) => {
+                    const elapsedVal = getElapsedFromRec(rec);
+                    if (st === 'CLEAR') {
+                        const basePts = Number(rec && rec.base_pts) || 0;
+                        const bonusPts = Number(rec && rec.bonus_pts) || 0;
+                        const pts = basePts + bonusPts;
+                        const hasBonus = bonusPts > 0;
+                        playerPts += pts;
+                        playerBonus += bonusPts;
+                        if (hasBonus) bonusCount++;
+                        const timeLabel = elapsedVal > 0 ? fmtClock(elapsedVal) : 'DONE';
+                        const bonusMark = hasBonus ? `<span class="opacity-90">${BONUS_STAR_SVG}</span>` : '';
+                        const tip = hasBonus
+                            ? `CLEAR · ${timeLabel} · Total ${pts} pts (Bonus +${bonusPts})`
+                            : `CLEAR · ${timeLabel} · Total ${pts} pts`;
+                        return `<div class="zone-cell clear ${hasBonus ? 'has-bonus' : ''}" title="${tip}">${timeLabel}${bonusMark}</div>`;
+                    }
+                    allClear = false;
+                    if (st === 'TIMEOUT') {
+                        anyTimeout = true;
+                        const toLabel = elapsedVal > 0 ? `TO ${fmtClock(elapsedVal)}` : 'TIMEOUT';
+                        return `<div class="zone-cell timeout">${toLabel}</div>`;
+                    }
+                    if (runStatus === 'RUNNING' && !locked && zIdx === activeZoneIdx) {
+                        const zoneElapsed = Math.max(0, runElapsed - prevFinishedElapsed);
+                        return `<div class="zone-cell live" data-live-zone="1" data-zone-start-sec="${prevFinishedElapsed}">${fmtClock(zoneElapsed)}</div>`;
+                    }
+                    return `<div class="zone-cell">--:--</div>`;
+                });
+
+                const hasPlayerBonus = bonusCount > 0;
+                const rowCls = anyTimeout
+                    ? 'is-timeout'
+                    : (allClear ? `is-done ${hasPlayerBonus ? 'has-bonus' : ''}` : (runStatus === 'RUNNING' && !locked ? 'is-live' : ''));
+                const bonusStars = hasPlayerBonus
+                    ? `<span class="bonus-stars" title="Bonus di ${bonusCount} zona (+${playerBonus} pts)">${BONUS_STAR_SVG.repeat(bonusCount)}</span>`
+                    : '';
+
+                return `
+                    <div class="player-row ${rowCls} matrix-grid">
+                        <span class="mono text-xs font-bold opacity-70">#${slotNum}</span>
+                        <span class="text-xs font-medium truncate flex items-center gap-1.5 min-w-0">
+                            <span class="truncate">${slotLabel}</span>
+                            ${bonusStars}
+                        </span>
+                        ${cells.join('')}
+                        <span class="mono text-xs font-extrabold text-right" title="${hasPlayerBonus ? `Total ${playerPts} pts (Bonus +${playerBonus})` : `Total ${playerPts} pts`}">${playerPts}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('playerMatrix').innerHTML = rowsHtml;
+
+            const runningList = teamOrder
+                .map(t => getRun(t, viewSquad))
+                .filter(r => String((r && r.status) || '').toUpperCase() === 'RUNNING' && !isRunGameOverLocked(r))
+                .map(r => {
+                    const tKey = String((r && r.team) || '').toLowerCase();
+                    return `${(TEAM_META[tKey] && TEAM_META[tKey].name) || r.team}-${viewSquad}`;
+                });
+            document.getElementById('footerInfo').textContent = runningList.length
+                ? `TIM AKTIF DI ${viewSquad}: ${runningList.join(', ')} · MODE: ${selectedMode.toUpperCase()}`
+                : `TIDAK ADA TIM RUNNING DI ${viewSquad} · MODE: ${selectedMode.toUpperCase()}`;
+
+            tickTimers();
+        }
+
+        function setSync(ok, text) {
+            document.getElementById('syncDot').className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500 animate-pulse'}`;
+            const el = document.getElementById('syncText');
+            el.textContent = text;
+            el.className = `mono text-[10px] font-bold ${ok ? 'text-emerald-700' : 'text-red-600'}`;
+        }
+
+        function syncUrl() {
+            const u = new URL(location.href);
+            u.searchParams.set('squad', viewSquad);
+            if (selectedMode === 'auto') u.searchParams.delete('team');
+            else u.searchParams.set('team', selectedMode);
+            history.replaceState(null, '', u.toString());
+        }
+
+        async function fetchSnapshot(manual = false) {
+            if (isFetching) return;
+            isFetching = true;
+            const btn = document.getElementById('refreshBtn');
+            if (btn) {
+                btn.classList.add('is-loading');
+                btn.disabled = true;
+            }
+            try {
+                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({ action: 'getSnapshot' })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                if (!json || !json.success || !json.data) throw new Error('Bad JSON');
+                const prevSnapshot = snapshot;
+                snapshot = json.data;
+                checkZoneTimeoutAlerts(prevSnapshot, snapshot);
+                failCount = 0;
+                setSync(true, 'LIVE');
+                renderMatrix(manual);
+            } catch (_) {
+                failCount++;
+                if (failCount >= 2) setSync(false, 'SYNC ERR');
+            } finally {
+                isFetching = false;
+                if (btn) {
+                    btn.classList.remove('is-loading');
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        document.getElementById('soundBtn').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundBtn');
+            document.getElementById('soundLabel').textContent = soundEnabled ? 'SOUND ON' : 'MUTED';
+            btn.classList.toggle('is-muted', !soundEnabled);
+            if (soundEnabled) playToneFallback();
+        });
+
+        document.getElementById('refreshBtn').addEventListener('click', () => fetchSnapshot(true));
+
+        document.addEventListener('click', e => {
+            const tBtn = e.target.closest('[data-team]');
+            if (tBtn) {
+                selectedMode = tBtn.dataset.team.toLowerCase();
+                syncUrl();
+                renderMatrix(true);
+                return;
+            }
+            const sBtn = e.target.closest('[data-squad]');
+            if (sBtn) {
+                viewSquad = sBtn.dataset.squad;
+                syncUrl();
+                renderMatrix(true);
+            }
+        });
+
+        renderMatrix(true);
+        fetchSnapshot(false);
+        setInterval(tickTimers, 1000);
+        setInterval(() => { if (!document.hidden) fetchSnapshot(false); }, POLL_MS);
+    </script>
+</body>
+
+</html>

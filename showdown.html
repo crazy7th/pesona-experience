@@ -375,10 +375,10 @@
         const API_URL = window.GAS_API_URL || '/.netlify/functions/api';
         const POLL_MS = 3000;
         const MAX_RUN_SEC = 45 * 60;
+        const MAX_DEDUP_SIZE = 300;
         const ZONES = ['Z1_POWER', 'Z2_RESPECT', 'Z3_TRUST'];
         const CLEAR_STATUSES = ['CLEAR', 'CLEARED', 'FINISH', 'FINISHED', 'DONE', 'PASS', 'PASSED'];
 
-        // Jadwal tetap sesuai aturan zona (elapsed -> voice/toast)
         const VOICE_SCHEDULE = [
             { elapsedSec: 10 * 60, minutesLeft: 5, zone: 'Z1_POWER', type: 'REMINDER', badge: '5 MIN LEFT', msg: '5 minutes left to finish your zone, keep going!' },
             { elapsedSec: 14 * 60, minutesLeft: 1, zone: 'Z1_POWER', type: 'REMINDER', badge: '1 MIN LEFT', msg: '1 minute left to finish your zone, keep going!' },
@@ -417,44 +417,67 @@
         let lastKey = '';
         let failCount = 0;
         let isFetching = false;
-        let isAutoClosing = false;
         let soundEnabled = true;
         let toastTimer = null;
 
-        const firedAlerts = new Set();
-        const firedTimeouts = new Set();
-        const AUTO_CLOSE_STORAGE_KEY = 'niti_showdown_autoclose_v1';
-        const GAME_OVER_LOCK_KEY = 'niti_showdown_gameover_lock_v1';
+        const STORAGE_KEYS = {
+            alerts: 'niti_showdown_alerts_v1',
+            timeouts: 'niti_showdown_timeouts_v1',
+            autoclose: 'niti_showdown_autoclose_v1',
+            gameover: 'niti_showdown_gameover_lock_v1'
+        };
 
-        const firedAutoClose = new Set(
-            (() => {
-                try { return JSON.parse(sessionStorage.getItem(AUTO_CLOSE_STORAGE_KEY) || '[]'); }
-                catch (_) { return []; }
-            })()
-        );
-        const gameOverLockedRuns = new Set(
-            (() => {
-                try { return JSON.parse(sessionStorage.getItem(GAME_OVER_LOCK_KEY) || '[]'); }
-                catch (_) { return []; }
-            })()
-        );
-        let hasInitializedTimeoutBaseline = false;
-
-        function persistFiredAutoClose_() {
+        function loadSessionSet(key) {
             try {
-                sessionStorage.setItem(AUTO_CLOSE_STORAGE_KEY, JSON.stringify([...firedAutoClose].slice(-200)));
+                const raw = sessionStorage.getItem(key);
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr.slice(-MAX_DEDUP_SIZE) : []);
+            } catch (_) {
+                return new Set();
+            }
+        }
+
+        function saveSessionSet(key, set) {
+            try {
+                sessionStorage.setItem(key, JSON.stringify([...set].slice(-MAX_DEDUP_SIZE)));
             } catch (_) { }
         }
 
-        function persistGameOverLocked_() {
-            try {
-                sessionStorage.setItem(GAME_OVER_LOCK_KEY, JSON.stringify([...gameOverLockedRuns].slice(-200)));
-            } catch (_) { }
+        function addBoundedKey(set, storageKey, value) {
+            if (!value) return;
+            if (set.has(value)) {
+                set.delete(value);
+            }
+            set.add(value);
+            while (set.size > MAX_DEDUP_SIZE) {
+                const oldest = set.values().next().value;
+                set.delete(oldest);
+            }
+            saveSessionSet(storageKey, set);
+        }
+
+        function deleteSessionKey(set, storageKey, value) {
+            if (!set.delete(value)) return;
+            saveSessionSet(storageKey, set);
+        }
+
+        const firedAlerts = loadSessionSet(STORAGE_KEYS.alerts);
+        const firedTimeouts = loadSessionSet(STORAGE_KEYS.timeouts);
+        const firedAutoClose = loadSessionSet(STORAGE_KEYS.autoclose);
+        const gameOverLockedRuns = loadSessionSet(STORAGE_KEYS.gameover);
+
+        let hasInitializedTimeoutBaseline = false;
+
+        function normStartKey(run) {
+            const raw = String((run && run.start_time) || '').trim();
+            if (!raw) return '';
+            const ms = Date.parse(raw);
+            return Number.isFinite(ms) ? String(ms) : raw;
         }
 
         function getRunSessionKey(run) {
             const runId = String((run && run.run_id) || '').trim().toUpperCase();
-            return `${runId}|${(run && run.start_time) || ''}`;
+            return `${runId}|${normStartKey(run)}`;
         }
 
         function isRunGameOverLocked(run) {
@@ -631,25 +654,58 @@
             } catch (_) { }
         }
 
-        function speakAndToast(badgeText, message, lang = 'en-US') {
+        // Antrean suara agar alert >1 tim tidak saling memotong
+        const voiceQueue = [];
+        let isSpeakingQueue = false;
+
+        function showAlertToast(badgeText, message) {
             const toast = document.getElementById('zoneAlertToast');
             document.getElementById('zoneAlertBadge').textContent = badgeText;
             document.getElementById('zoneAlertText').textContent = message;
             toast.classList.add('is-show');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => toast.classList.remove('is-show'), 6500);
+        }
 
-            if (!soundEnabled) return;
+        function drainVoiceQueue() {
+            if (isSpeakingQueue || voiceQueue.length === 0) return;
+            const next = voiceQueue.shift();
+            showAlertToast(next.badgeText, next.message);
+
+            if (!soundEnabled || !('speechSynthesis' in window)) {
+                isSpeakingQueue = false;
+                return;
+            }
+
+            isSpeakingQueue = true;
             playToneFallback();
+
             try {
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                    const utter = new SpeechSynthesisUtterance(message);
-                    utter.lang = lang;
-                    utter.rate = 1.02;
-                    window.speechSynthesis.speak(utter);
-                }
-            } catch (_) { }
+                const utter = new SpeechSynthesisUtterance(next.message);
+                utter.lang = next.lang || 'en-US';
+                utter.rate = 1.02;
+                let finished = false;
+                const done = () => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(fallbackTimer);
+                    isSpeakingQueue = false;
+                    drainVoiceQueue();
+                };
+                const fallbackTimer = setTimeout(done, 7000);
+                utter.onend = done;
+                utter.onerror = done;
+                window.speechSynthesis.speak(utter);
+            } catch (_) {
+                isSpeakingQueue = false;
+                drainVoiceQueue();
+            }
+        }
+
+        function speakAndToast(badgeText, message, lang = 'en-US') {
+            if (voiceQueue.length >= 12) voiceQueue.shift();
+            voiceQueue.push({ badgeText, message, lang });
+            drainVoiceQueue();
         }
 
         function getZoneTimeoutMessage(zone) {
@@ -684,7 +740,7 @@
                         const runId = String(r.run_id || '').trim().toUpperCase();
                         const run = runMap.get(runId);
                         const zone = String(r.zone || '').trim().toUpperCase();
-                        firedTimeouts.add(`${runId}|${(run && run.start_time) || ''}|${zone}`);
+                        addBoundedKey(firedTimeouts, STORAGE_KEYS.timeouts, `${runId}|${normStartKey(run)}|${zone}`);
                     }
                 });
                 return;
@@ -704,11 +760,11 @@
                 if (prevTimeoutKeys.has(recKey)) return;
 
                 const run = runMap.get(runId);
-                const alertKey = `${runId}|${(run && run.start_time) || ''}|${zone}`;
+                const alertKey = `${runId}|${normStartKey(run)}|${zone}`;
                 if (firedTimeouts.has(alertKey) || triggeredInPoll.has(alertKey)) return;
 
                 triggeredInPoll.add(alertKey);
-                firedTimeouts.add(alertKey);
+                addBoundedKey(firedTimeouts, STORAGE_KEYS.timeouts, alertKey);
 
                 const { badge, msg } = getZoneTimeoutMessage(zone);
                 speakAndToast(badge, msg, 'en-US');
@@ -729,52 +785,64 @@
                     normalizeStatus(r.status) === 'TIMEOUT'
                 );
                 const elapsed = getRunElapsedSec(run);
-                const gameOverKey = `${runId}|${run.start_time || ''}|GAME_OVER`;
+                const gameOverKey = `${runId}|${normStartKey(run)}|GAME_OVER`;
 
                 if ((hasZ3Timeout || elapsed >= MAX_RUN_SEC) && !firedTimeouts.has(gameOverKey)) {
-                    firedTimeouts.add(gameOverKey);
-                    gameOverLockedRuns.add(getRunSessionKey(run));
-                    persistGameOverLocked_();
+                    addBoundedKey(firedTimeouts, STORAGE_KEYS.timeouts, gameOverKey);
+                    addBoundedKey(gameOverLockedRuns, STORAGE_KEYS.gameover, getRunSessionKey(run));
                     speakAndToast('GAME OVER', "Time's up, game over", 'en-US');
                 }
             });
         }
 
-        async function triggerBackendZoneTimeout_(run, item) {
-            const runId = String(run.run_id || '').trim().toUpperCase();
-            const key = `${runId}|${run.start_time || ''}|${item.zone}`;
-            if (!runId || firedAutoClose.has(key) || isAutoClosing) return;
+        // Antrean auto-close per task agar satu tim lambat tidak mengunci tim lain
+        const autoCloseQueue = [];
+        let isDrainingAutoClose = false;
 
-            firedAutoClose.add(key);
-            persistFiredAutoClose_();
-            isAutoClosing = true;
-
+        async function drainAutoCloseQueue() {
+            if (isDrainingAutoClose || autoCloseQueue.length === 0) return;
+            isDrainingAutoClose = true;
             try {
-                const body = item.type === 'GAME_OVER'
-                    ? { action: 'forceStopRun', team: run.team, squad: run.squad }
-                    : {
-                        action: 'closePendingZone',
-                        runId,
-                        team: run.team,
-                        squad: run.squad,
-                        zone: item.zone,
-                        defaultStatus: 'TIMEOUT'
-                    };
-
-                const res = await fetch(`${API_URL}?_=${Date.now()}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify(body)
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                await fetchSnapshot(false);
-            } catch (_) {
-                firedAutoClose.delete(key);
-                persistFiredAutoClose_();
+                while (autoCloseQueue.length > 0) {
+                    const task = autoCloseQueue.shift();
+                    try {
+                        const res = await fetch(`${API_URL}?_=${Date.now()}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            cache: 'no-store',
+                            body: JSON.stringify(task.body)
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        await fetchSnapshot(false);
+                    } catch (_) {
+                        deleteSessionKey(firedAutoClose, STORAGE_KEYS.autoclose, task.key);
+                    }
+                }
             } finally {
-                isAutoClosing = false;
+                isDrainingAutoClose = false;
             }
+        }
+
+        function triggerBackendZoneTimeout_(run, item) {
+            const runId = String(run.run_id || '').trim().toUpperCase();
+            const key = `${runId}|${normStartKey(run)}|${item.zone}`;
+            if (!runId || firedAutoClose.has(key)) return;
+
+            addBoundedKey(firedAutoClose, STORAGE_KEYS.autoclose, key);
+
+            const body = item.type === 'GAME_OVER'
+                ? { action: 'forceStopRun', team: run.team, squad: run.squad }
+                : {
+                    action: 'closePendingZone',
+                    runId,
+                    team: run.team,
+                    squad: run.squad,
+                    zone: item.zone,
+                    defaultStatus: 'TIMEOUT'
+                };
+
+            autoCloseQueue.push({ key, body });
+            drainAutoCloseQueue();
         }
 
         function checkZoneScheduleAndAutoClose() {
@@ -790,33 +858,32 @@
                 if (gameOverLockedRuns.has(sessionKey)) return;
 
                 const elapsed = getRunElapsedSec(run);
-                const runId = String(run.run_id || `${teamKey.toUpperCase()}-${squad}`);
+                const runId = String(run.run_id || `${teamKey.toUpperCase()}-${squad}`).trim().toUpperCase();
+                const startKey = normStartKey(run);
 
                 VOICE_SCHEDULE.forEach(item => {
                     if (elapsed < item.elapsedSec) return;
 
                     if (item.type === 'REMINDER') {
-                        const alertKey = `${runId}|${run.start_time}|${item.elapsedSec}`;
+                        const alertKey = `${runId}|${startKey}|${item.elapsedSec}`;
                         if (firedAlerts.has(alertKey)) return;
-                        firedAlerts.add(alertKey);
+                        addBoundedKey(firedAlerts, STORAGE_KEYS.alerts, alertKey);
                         if (hasIncompleteSlotInZone(teamKey, squad, item.zone)) {
                             speakAndToast(item.badge, item.msg, 'en-US');
                         }
                         return;
                     }
 
-                    // TIMEOUT (15m Z1, 30m Z2) atau GAME_OVER (45m Z3)
-                    const toKey = `${runId}|${run.start_time}|${item.zone}`;
+                    const toKey = `${runId}|${startKey}|${item.zone}`;
                     if (!firedTimeouts.has(toKey)) {
-                        firedTimeouts.add(toKey);
+                        addBoundedKey(firedTimeouts, STORAGE_KEYS.timeouts, toKey);
                         if (item.type === 'GAME_OVER' || hasIncompleteSlotInZone(teamKey, squad, item.zone)) {
                             speakAndToast(item.badge, item.msg, 'en-US');
                         }
                     }
 
                     if (item.type === 'GAME_OVER') {
-                        gameOverLockedRuns.add(sessionKey);
-                        persistGameOverLocked_();
+                        addBoundedKey(gameOverLockedRuns, STORAGE_KEYS.gameover, sessionKey);
                     }
 
                     triggerBackendZoneTimeout_(run, item);
@@ -1050,7 +1117,10 @@
             const btn = document.getElementById('soundBtn');
             document.getElementById('soundLabel').textContent = soundEnabled ? 'SOUND ON' : 'MUTED';
             btn.classList.toggle('is-muted', !soundEnabled);
-            if (soundEnabled) playToneFallback();
+            if (soundEnabled) {
+                playToneFallback();
+                drainVoiceQueue();
+            }
         });
 
         document.getElementById('refreshBtn').addEventListener('click', () => fetchSnapshot(true));
