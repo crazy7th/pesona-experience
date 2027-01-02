@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#140603">
+    <title>Zone Scan · NITI Warrior</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Orbitron:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --cp-glow: rgba(217, 83, 30, .30);
+            --cp-accent: #ffbe76;
+            --cp-ring: rgba(255, 190, 118, .88);
+            --cp-sweep-a: rgba(255, 170, 82, .36);
+            --cp-sweep-b: rgba(255, 120, 48, .08);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #140603;
+            color: #fff3e4;
+            overflow: hidden;
+            user-select: none;
+            font-family: "Plus Jakarta Sans", sans-serif;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 50% 48%, var(--cp-glow), rgba(16, 4, 2, .95) 70%),
+                repeating-radial-gradient(circle at 50% 50%, rgba(255, 190, 118, .03) 0 2px, transparent 2px 44px);
+            z-index: 0;
+            pointer-events: none;
+            transition: background .35s ease;
+        }
+
+        .display {
+            font-family: "Orbitron", sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+        }
+
+        .mono {
+            font-family: "DM Mono", monospace;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .auth-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .auth-panel {
+            width: min(92vw, 380px);
+            border-radius: 24px;
+            padding: 28px;
+            background: rgba(28, 9, 5, .96);
+            border: 1px solid rgba(255, 190, 118, .35);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, .72);
+            display: grid;
+            gap: 12px;
+        }
+
+        .auth-eyebrow {
+            font-size: 10px;
+            letter-spacing: .24em;
+            text-transform: uppercase;
+            color: rgba(255, 190, 118, .75);
+        }
+
+        .auth-title {
+            margin: 2px 0 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff3e4;
+        }
+
+        .auth-desc {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: rgba(255, 243, 228, .72);
+        }
+
+        .auth-label {
+            font-size: 10px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: rgba(255, 190, 118, .85);
+        }
+
+        .auth-input {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 190, 118, .35);
+            background: #140603;
+            padding: 12px 14px;
+            font-size: 18px;
+            letter-spacing: .45em;
+            text-align: center;
+            color: #fff3e4;
+            outline: none;
+        }
+
+        .auth-input:focus {
+            border-color: #ffbe76;
+        }
+
+        .auth-error {
+            font-size: 12px;
+            font-weight: 600;
+            color: #fda4af;
+        }
+
+        .auth-btn {
+            width: 100%;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 14px;
+            background: #ffbe76;
+            color: #160602;
+            font-family: "Orbitron", sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            cursor: pointer;
+        }
+
+        .auth-btn:hover {
+            background: #ffd09b;
+        }
+
+        .topbar {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            width: min(96vw, 820px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px 6px;
+            background: transparent;
+            border: none;
+        }
+
+        .nav-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .nav-sep {
+            width: 1px;
+            height: 16px;
+            background: rgba(255, 190, 118, .22);
+            flex-shrink: 0;
+        }
+
+        .pill {
+            border: 1px solid rgba(255, 190, 118, .24);
+            background: transparent;
+            color: #fff3e4;
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-family: "DM Mono", monospace;
+            font-size: 11px;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background .15s ease, color .15s ease, border-color .15s ease;
+        }
+
+        .pill.active {
+            background: var(--cp-accent);
+            color: #160602;
+            border-color: var(--cp-accent);
+            font-weight: 700;
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                left: 12px;
+                right: 12px;
+                width: auto;
+                transform: none;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 2px 0;
+            }
+
+            .nav-sep {
+                display: none;
+            }
+
+            .nav-group {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            .pill {
+                padding: 6px 9px;
+                font-size: 10px;
+            }
+        }
+
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 68px clamp(16px, 4vw, 40px) 24px;
+            z-index: 2;
+        }
+
+        @media (max-width: 600px) {
+            .screen {
+                padding-top: 112px;
+            }
+        }
+
+        .portal-wrap {
+            position: relative;
+            width: min(68vmin, 430px);
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+        }
+
+        .portal-ring-outer {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 255, 255, .24);
+            animation: spinSlow 22s linear infinite;
+        }
+
+        .portal-ring-mid {
+            position: absolute;
+            inset: 7%;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--cp-ring);
+            border-right-color: var(--cp-sweep-a);
+            animation: spinFast 5.5s linear infinite;
+        }
+
+        .portal-sweep {
+            position: absolute;
+            inset: 10%;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, var(--cp-sweep-a) 0deg, var(--cp-sweep-b) 65deg, transparent 130deg 360deg);
+            -webkit-mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+            mask: radial-gradient(circle, transparent 0 34%, #000 35% 100%);
+            animation: spinFast 3.4s linear infinite;
+        }
+
+        .portal-pulse {
+            position: absolute;
+            inset: 13%;
+            border-radius: 50%;
+            border: 1.5px solid var(--cp-sweep-a);
+            animation: pulseRing 2.2s ease-out infinite;
+        }
+
+        .portal {
+            position: relative;
+            width: 74%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            border: 1.5px solid color-mix(in srgb, var(--cp-accent) 68%, transparent);
+            background: radial-gradient(circle, var(--cp-glow), rgba(20, 5, 3, .92) 74%);
+            box-shadow: 0 0 65px var(--cp-glow), inset 0 0 34px rgba(255, 255, 255, .08);
+            transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+        }
+
+        .portal-wrap.is-busy .portal-sweep,
+        .portal-wrap.is-busy .portal-ring-mid {
+            animation-duration: .8s;
+        }
+
+        .portal-wrap.is-flash .portal {
+            transform: scale(1.04);
+            border-color: #6ee7b7;
+            box-shadow: 0 0 75px rgba(16, 185, 129, .45);
+        }
+
+        .portal-wrap.is-error .portal {
+            border-color: #f87171;
+            box-shadow: 0 0 75px rgba(239, 68, 68, .55);
+        }
+
+        @keyframes spinSlow {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spinFast {
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
+        @keyframes pulseRing {
+            0% {
+                transform: scale(.86);
+                opacity: .75;
+            }
+
+            100% {
+                transform: scale(1.16);
+                opacity: 0;
+            }
+        }
+
+        #rfidInput {
+            position: fixed;
+            left: -9999px;
+            opacity: 0;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            padding: 12px 22px;
+            border-radius: 999px;
+            background: rgba(60, 14, 10, .95);
+            border: 1px solid rgba(255, 190, 118, .5);
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: .02em;
+            max-width: 94vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0;
+            transition: opacity .15s ease;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            opacity: 1;
+        }
+
+        #toast.is-ok {
+            background: rgba(6, 78, 59, .95);
+            border-color: rgba(110, 231, 183, .65);
+        }
+
+        #toast.is-err {
+            background: rgba(127, 29, 29, .95);
+            border-color: rgba(252, 165, 165, .65);
+        }
+    </style>
+</head>
+
+<body>
+    <section id="authGate" class="auth-gate">
+        <form id="authForm" class="auth-panel">
+            <div>
+                <div class="auth-eyebrow mono">Operator Gate</div>
+                <h1 class="auth-title display">Scanner Auth</h1>
+            </div>
+            <p class="auth-desc">
+                Masukkan kode admin yang sama dengan Dashboard. Sesi disimpan lintas tab agar tidak perlu input ulang.
+            </p>
+            <label for="accessKeyInput" class="auth-label mono">Access Key</label>
+            <input id="accessKeyInput" type="password" inputmode="numeric" autocomplete="current-password"
+                placeholder="••••" maxlength="16" required class="auth-input mono">
+            <div id="authError" class="auth-error hidden">Kode admin tidak valid.</div>
+            <button type="submit" class="auth-btn">Unlock</button>
+        </form>
+    </section>
+
+    <div id="scannerApp" class="hidden">
+        <nav class="topbar" aria-label="Switch Zona & Batch">
+            <div class="nav-group" role="group" aria-label="Zona">
+                <button type="button" class="pill min-w-[60px]" data-cp="CP1">POWER</button>
+                <button type="button" class="pill min-w-[60px]" data-cp="CP2">RESPECT</button>
+                <button type="button" class="pill min-w-[60px]" data-cp="CP3">TRUST</button>
+            </div>
+            <span class="nav-sep" aria-hidden="true"></span>
+            <div class="nav-group" role="group" aria-label="Batch">
+                <button type="button" class="pill min-w-[60px]" data-batch="A">TEAM A</button>
+                <button type="button" class="pill min-w-[60px]" data-batch="B">TEAM B</button>
+            </div>
+            <span class="nav-sep" aria-hidden="true"></span>
+            <div class="nav-group" role="group" aria-label="Reader">
+                <button type="button" class="pill min-w-[60px]" data-reader="A">Reader 1</button>
+                <button type="button" class="pill min-w-[60px]" data-reader="B">Reader 2</button>
+            </div>
+            <span class="nav-sep" aria-hidden="true"></span>
+            <button id="lockBtn" type="button" class="pill">Lock</button>
+        </nav>
+
+        <input id="rfidInput" type="text" inputmode="none" autocomplete="off" aria-label="RFID input">
+
+        <section id="portalScreen" class="screen">
+            <div id="portalWrap" class="portal-wrap">
+                <div class="portal-ring-outer"></div>
+                <div class="portal-ring-mid"></div>
+                <div class="portal-sweep"></div>
+                <div class="portal-pulse"></div>
+                <div class="portal">
+                    <div class="text-center px-4">
+                        <div id="portalValue"
+                            class="mono text-[11px] tracking-[.28em] uppercase text-[#fff3e4]/65 mb-1">
+                            POWER</div>
+                        <div id="portalText" class="display text-3xl sm:text-4xl font-bold"
+                            style="color: var(--cp-accent)">
+                            TAP</div>
+                        <div id="portalSub" class="mono text-[11px] tracking-[.22em] text-[#fff3e4]/75 mt-1.5">CP1_A ·
+                            BATCH A</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="../shared/arena-store.js"></script>
+    <script src="/operator/operator-auth.js"></script>
+    <script>
+        const CHECKPOINT_META = {
+            CP1: { zone: 'power', apiZone: 'Z1_POWER', value: 'POWER', glow: 'rgba(217,83,30,.30)', accent: '#ffbe76', ring: 'rgba(255,190,118,.88)', sweepA: 'rgba(255,170,82,.36)', sweepB: 'rgba(255,120,48,.08)' },
+            CP2: { zone: 'respect', apiZone: 'Z2_RESPECT', value: 'RESPECT', glow: 'rgba(14,165,233,.28)', accent: '#7dd3fc', ring: 'rgba(125,211,252,.88)', sweepA: 'rgba(56,189,248,.35)', sweepB: 'rgba(14,165,233,.08)' },
+            CP3: { zone: 'trust', apiZone: 'Z3_TRUST', value: 'TRUST', glow: 'rgba(16,185,129,.26)', accent: '#6ee7b7', ring: 'rgba(110,231,183,.88)', sweepA: 'rgba(52,211,153,.34)', sweepB: 'rgba(16,185,129,.08)' }
+        };
+        const ZONE_TO_CP = {
+            Z1_POWER: 'CP1', POWER: 'CP1', CP1: 'CP1',
+            Z2_RESPECT: 'CP2', RESPECT: 'CP2', CP2: 'CP2',
+            Z3_TRUST: 'CP3', TRUST: 'CP3', CP3: 'CP3'
+        };
+        const API_URL = window.RFID_API_URL || '/.netlify/functions/api';
+        const DEDUP_WINDOW_MS = 1200;
+        const SCAN_DEBOUNCE_MS = 80;
+        const RETRY_INTERVAL_MS = 5000;
+        const TOAST_DURATION_MS = 3200;
+
+        const params = new URLSearchParams(location.search);
+        const rawZoneOrCp = String(params.get('zone') || params.get('cp') || 'CP1').trim().toUpperCase();
+        const rawBatchOrSquad = String(params.get('squad') || params.get('batch') || 'A').trim().toUpperCase();
+        const rawReader = String(params.get('reader') || 'A').trim().toUpperCase();
+
+        let cp = ZONE_TO_CP[rawZoneOrCp] || 'CP1';
+        let batch = (window.ArenaStore && typeof ArenaStore.normalizeBatch === 'function')
+            ? ArenaStore.normalizeBatch(rawBatchOrSquad === 'B' ? 'B' : 'A')
+            : (rawBatchOrSquad === 'B' ? 'B' : 'A');
+        let readerSlot = rawReader === 'R2' || rawReader === 'B' ? 'B' : 'A';
+        const session = () => (batch === 'B' ? 'S2' : 'S1');
+
+        const rfidInput = document.getElementById('rfidInput');
+        const portalWrap = document.getElementById('portalWrap');
+        let inflightCount = 0;
+        let cacheSyncInFlight = false;
+        let scanTimer = null;
+        let flashTimer = null;
+        let cachePollTimer = null;
+        let retryTimer = null;
+        let lastScanKey = '';
+        let lastScanAt = 0;
+        const tagCache = new Map();
+        const runStartLocalMap = new Map();
+        const retryQueue = [];
+
+        function normalizeUid(val) {
+            if (val === null || val === undefined) return '';
+            return String(val).replace(/[\s\u0000-\u001F]+/g, '').trim().toUpperCase();
+        }
+
+        function isAuthenticated() {
+            return Boolean(window.OperatorAuth && window.OperatorAuth.isAuthenticated());
+        }
+
+        function stopCachePolling() {
+            clearInterval(cachePollTimer);
+            cachePollTimer = null;
+            clearTimeout(retryTimer);
+            retryTimer = null;
+        }
+
+        function setAuthenticated(authed) {
+            const gate = document.getElementById('authGate');
+            const app = document.getElementById('scannerApp');
+            if (authed) {
+                gate.classList.add('hidden');
+                app.classList.remove('hidden');
+                applyThemeAndPills();
+                startCachePolling();
+                focusInput();
+            } else {
+                stopCachePolling();
+                clearTimeout(scanTimer);
+                clearTimeout(flashTimer);
+                inflightCount = 0;
+                cacheSyncInFlight = false;
+                app.classList.add('hidden');
+                gate.classList.remove('hidden');
+                const input = document.getElementById('accessKeyInput');
+                input.value = '';
+                document.getElementById('authError').classList.add('hidden');
+                setTimeout(() => input.focus(), 40);
+            }
+        }
+
+        function applyThemeAndPills() {
+            const meta = CHECKPOINT_META[cp];
+            const s = document.documentElement.style;
+            s.setProperty('--cp-glow', meta.glow);
+            s.setProperty('--cp-accent', meta.accent);
+            s.setProperty('--cp-ring', meta.ring);
+            s.setProperty('--cp-sweep-a', meta.sweepA);
+            s.setProperty('--cp-sweep-b', meta.sweepB);
+
+            document.getElementById('portalValue').textContent = meta.value;
+            document.getElementById('portalSub').textContent = `${cp}_${readerSlot} · BATCH ${batch}`;
+            document.querySelectorAll('[data-cp]').forEach(b => b.classList.toggle('active', b.dataset.cp === cp));
+            document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', b.dataset.batch === batch));
+            document.querySelectorAll('[data-reader]').forEach(b => b.classList.toggle('active', b.dataset.reader === readerSlot));
+        }
+
+        function toast(msg, kind = '') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = kind ? `show is-${kind}` : 'show';
+            clearTimeout(toast.t);
+            toast.t = setTimeout(() => el.classList.remove('show'), TOAST_DURATION_MS);
+        }
+
+        function focusInput() {
+            if (!isAuthenticated()) return;
+            try { rfidInput.focus({ preventScroll: true }); } catch (_) { rfidInput.focus(); }
+        }
+
+        function flashPortal(kind) {
+            portalWrap.classList.remove('is-flash', 'is-error');
+            clearTimeout(flashTimer);
+            if (kind) {
+                portalWrap.classList.add(kind === 'err' ? 'is-error' : 'is-flash');
+                flashTimer = setTimeout(() => portalWrap.classList.remove('is-flash', 'is-error'), 420);
+            }
+        }
+
+        function syncBusyVisual() {
+            portalWrap.classList.remove('is-locked');
+            portalWrap.classList.toggle('is-busy', inflightCount > 0);
+            document.getElementById('portalText').textContent = inflightCount > 0 ? 'SCAN' : 'TAP';
+        }
+
+        function indexSnapshotParticipantsAndSlots(data) {
+            if (!data || typeof data !== 'object') return;
+
+            const slotByUid = new Map();
+            if (Array.isArray(data.zoneLogs)) {
+                data.zoneLogs.forEach(row => {
+                    if (!row || typeof row !== 'object') return;
+                    const uid = normalizeUid(row.rfid_uid);
+                    const slotLabel = String(row.slot_label || '').trim();
+                    if (uid && slotLabel && !slotByUid.has(uid)) {
+                        slotByUid.set(uid, slotLabel);
+                    }
+                });
+            }
+
+            if (Array.isArray(data.participants)) {
+                data.participants.forEach(p => {
+                    if (!p || typeof p !== 'object') return;
+                    const uid = normalizeUid(p.rfid_uid || p.rfidUid);
+                    if (!uid) return;
+                    const team = String(p.team || '').trim().toUpperCase();
+                    const playerNo = String(p.player_no || p.playerNo || '').trim().toUpperCase();
+                    const slotLabel = slotByUid.get(uid) || (team && playerNo ? `${team} ${playerNo}` : playerNo);
+                    const prev = tagCache.get(uid) || {};
+                    tagCache.set(uid, Object.assign({}, prev, {
+                        playerNo: playerNo || prev.playerNo || '',
+                        slotLabel: slotLabel || prev.slotLabel || '',
+                        team: team.toLowerCase() || prev.team || '',
+                        squad: String(p.squad || prev.squad || '').toUpperCase()
+                    }));
+                });
+            }
+
+            slotByUid.forEach((slotLabel, uid) => {
+                const prev = tagCache.get(uid) || {};
+                if (!prev.slotLabel) {
+                    tagCache.set(uid, Object.assign({}, prev, { slotLabel }));
+                }
+            });
+
+            if (Array.isArray(data.gameRuns)) {
+                data.gameRuns.forEach(entry => {
+                    if (!entry || typeof entry !== 'object') return;
+                    const runId = String(entry.run_id || '').trim().toUpperCase();
+                    const startMs = entry.start_time ? Date.parse(entry.start_time) : NaN;
+                    if (runId && Number.isFinite(startMs)) runStartLocalMap.set(runId, startMs);
+                });
+            }
+        }
+
+        async function api(action, payload, timeoutMs = 12000) {
+            const ctrl = new AbortController();
+            let timedOut = false;
+            const timer = setTimeout(() => {
+                timedOut = true;
+                ctrl.abort('timeout');
+            }, timeoutMs);
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: ctrl.signal,
+                    body: JSON.stringify(Object.assign({ action }, payload || {}))
+                });
+                const json = await res.json();
+                if (!res.ok || !json || json.success !== true) {
+                    throw new Error((json && (json.error || json.message)) || `HTTP ${res.status}`);
+                }
+                return json.data;
+            } catch (err) {
+                if (timedOut || (err && err.name === 'AbortError')) {
+                    throw new Error('Request timeout');
+                }
+                throw err;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function syncSnapshotCache() {
+            if (!isAuthenticated() || cacheSyncInFlight) return;
+            cacheSyncInFlight = true;
+            portalWrap.classList.remove('is-locked');
+            syncBusyVisual();
+
+            try {
+                const data = await api('getSnapshot', {}, 12000);
+                indexSnapshotParticipantsAndSlots(data);
+                portalWrap.dataset.gateSource = 'open:getSnapshot';
+            } catch (_) {
+                portalWrap.dataset.gateSource = 'open:offline';
+            } finally {
+                cacheSyncInFlight = false;
+                focusInput();
+            }
+        }
+
+        function startCachePolling() {
+            stopCachePolling();
+            syncSnapshotCache();
+            cachePollTimer = setInterval(() => {
+                if (!document.hidden && !cacheSyncInFlight) {
+                    syncSnapshotCache();
+                }
+            }, 6000);
+        }
+
+        function formatPlayerLabel(data, fallbackTeam, fallbackSquad, fallbackRfid) {
+            const uid = normalizeUid(fallbackRfid);
+            const cached = tagCache.get(uid);
+
+            const directPlayerNo = String((data && (data.playerNo || data.player_no)) || (cached && cached.playerNo) || '').trim();
+            const team = String((data && data.team) || fallbackTeam || (cached && cached.team) || '').trim().toUpperCase();
+            const squad = String((data && data.squad) || fallbackSquad || (cached && cached.squad) || batch || '').trim().toUpperCase();
+
+            if (directPlayerNo) {
+                return team ? `${team} ${directPlayerNo}` : directPlayerNo;
+            }
+
+            const directSlot = String((data && data.slotLabel) || (cached && cached.slotLabel) || '').trim();
+            if (directSlot && !/^player-\d+$/i.test(directSlot)) return directSlot;
+
+            const match = directSlot.match(/(\d+)$/) || String((data && data.slotKey) || '').match(/_P0?(\d+)$/i);
+            if (team && match) return `${team} ${squad}-${Number(match[1])}`;
+            if (team && squad) return `${team} ${squad}`;
+            return 'NO-PLAYER';
+        }
+
+        function formatLocalClock(ms) {
+            const d = new Date(ms);
+            return d.toLocaleTimeString('id-ID', { hour12: false });
+        }
+
+        function sendTapBackground(reqPayload, isRetry = false) {
+            inflightCount += 1;
+            syncBusyVisual();
+
+            api('processRfidTap', reqPayload, 15000)
+                .then(data => {
+                    const rfidId = normalizeUid(reqPayload.rfidId);
+                    const prev = tagCache.get(rfidId) || {};
+                    const playerNo = String((data && (data.playerNo || data.player_no)) || prev.playerNo || '').trim();
+                    const slotLabel = formatPlayerLabel(data, data && data.team, (data && data.squad) || reqPayload.squad, rfidId);
+
+                    if (data && (data.team || playerNo || data.slotLabel)) {
+                        tagCache.set(rfidId, {
+                            playerNo: playerNo || prev.playerNo || '',
+                            slotLabel,
+                            team: (data && data.team) || prev.team || '',
+                            squad: (data && data.squad) || reqPayload.squad || prev.squad || '',
+                            elapsedMs: (data && data.elapsedMs) || 0
+                        });
+                    }
+
+                    if (data && data.duplicate) {
+                        toast(`${slotLabel} · DUPLICATE`, 'ok');
+                    } else if (data && String(data.status || '').toUpperCase() === 'TIMEOUT') {
+                        flashPortal('err');
+                        toast(`${slotLabel} · TIMEOUT`, 'err');
+                    }
+                })
+                .catch(err => {
+                    const msg = (err && err.message) || 'Scan ditolak';
+                    const isTransient = /timeout|failed to fetch|network|http 5\d\d/i.test(msg);
+                    const playerLabel = formatPlayerLabel(null, reqPayload.team, reqPayload.squad, reqPayload.rfidId);
+                    if (isTransient) {
+                        retryQueue.push(reqPayload);
+                        scheduleRetry();
+                        toast(`${playerLabel} antre lokal (${formatLocalClock(reqPayload.scannedAt)})`);
+                    } else {
+                        flashPortal('err');
+                        toast(`${playerLabel}: ${msg}`, 'err');
+                    }
+                })
+                .finally(() => {
+                    inflightCount = Math.max(0, inflightCount - 1);
+                    syncBusyVisual();
+                    focusInput();
+                });
+        }
+
+        function scheduleRetry() {
+            clearTimeout(retryTimer);
+            if (!retryQueue.length || !isAuthenticated()) return;
+            retryTimer = setTimeout(() => {
+                if (document.hidden || !retryQueue.length) return;
+                const next = retryQueue.shift();
+                sendTapBackground(next, true);
+                if (retryQueue.length) scheduleRetry();
+            }, RETRY_INTERVAL_MS);
+        }
+
+        function captureScan() {
+            if (!isAuthenticated()) return;
+            const rfidId = normalizeUid(rfidInput.value);
+            rfidInput.value = '';
+            focusInput();
+            if (rfidId.length < 4) return;
+
+            const scannedAt = Date.now();
+            const scannedAtIso = new Date(scannedAt).toISOString();
+            const dedupKey = `${cp}:${batch}:${rfidId}`;
+            if (dedupKey === lastScanKey && scannedAt - lastScanAt < DEDUP_WINDOW_MS) return;
+            lastScanKey = dedupKey;
+            lastScanAt = scannedAt;
+
+            const meta = CHECKPOINT_META[cp];
+            const cached = tagCache.get(rfidId);
+            const reqPayload = {
+                rfidId,
+                zone: meta.apiZone,
+                team: (cached && cached.team) || '',
+                squad: batch,
+                session: session(),
+                checkpoint: cp,
+                readerId: `${cp}_${readerSlot}`,
+                readerSlot,
+                scannedAt,
+                scannedAtIso,
+                resetOverride: true
+            };
+
+            const quickLabel = formatPlayerLabel(null, cached && cached.team, batch, rfidId);
+            flashPortal('ok');
+            toast(`${quickLabel} · ${formatLocalClock(scannedAt)}`, 'ok');
+            sendTapBackground(reqPayload, false);
+        }
+
+        document.getElementById('authForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const val = String(document.getElementById('accessKeyInput').value || '').trim();
+            if (window.OperatorAuth && window.OperatorAuth.unlockWithKey(val)) {
+                setAuthenticated(true);
+            } else {
+                document.getElementById('authError').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('lockBtn').addEventListener('click', () => {
+            if (window.OperatorAuth) window.OperatorAuth.lock();
+            setAuthenticated(false);
+            toast('Sesi operator dikunci');
+        });
+
+        document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { cp = b.dataset.cp; applyThemeAndPills(); focusInput(); }));
+        document.querySelectorAll('[data-batch]').forEach(b => b.addEventListener('click', () => { batch = b.dataset.batch; applyThemeAndPills(); focusInput(); }));
+        document.querySelectorAll('[data-reader]').forEach(b => b.addEventListener('click', () => { readerSlot = b.dataset.reader; applyThemeAndPills(); focusInput(); }));
+
+        rfidInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); captureScan(); } });
+        rfidInput.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(captureScan, SCAN_DEBOUNCE_MS); });
+        document.addEventListener('pointerdown', e => { if (!e.target.closest('button')) setTimeout(focusInput, 15); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && isAuthenticated()) { syncSnapshotCache(); scheduleRetry(); } });
+        window.addEventListener('focus', () => { if (isAuthenticated()) syncSnapshotCache(); });
+        window.addEventListener('arena:updated', syncSnapshotCache);
+
+        if (window.OperatorAuth) {
+            window.OperatorAuth.bindSync(setAuthenticated);
+            setAuthenticated(window.OperatorAuth.isAuthenticated());
+        } else {
+            setAuthenticated(false);
+        }
+    </script>
+</body>
+
+</html>
