@@ -278,8 +278,8 @@
         #confettiCanvas {
             position: fixed;
             inset: 0;
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             z-index: 95;
             pointer-events: none;
         }
@@ -478,6 +478,7 @@
         const SOUND_KEY = 'NITI_LEADERBOARD_SOUND_V1';
         const BGM_KEY = 'NITI_LEADERBOARD_BGM_V1';
         const POLL_MS = 10000;
+        const DEMO_MODE = new URLSearchParams(location.search).get('demo') === '1';
 
         const FORCED_BASE_POINTS = 3360;
         const SPEED_RANK_BONUSES = [600, 550, 520, 500];
@@ -500,6 +501,7 @@
         let isCalculating = true;
         let modalDismissedByUser = false;
         let finalCelebratedOnce = false;
+        let pendingAudioStart = false;
 
         // Web Audio SFX + Champion Ambient BGM
         let audioCtx = null;
@@ -519,19 +521,27 @@
                 comp.threshold.value = -14;
                 comp.ratio.value = 4;
                 const master = audioCtx.createGain();
-                master.gain.value = 0.65;
+                master.gain.value = 0.7;
                 comp.connect(master);
                 master.connect(audioCtx.destination);
                 audioBus = comp;
             }
-            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => {
+                    if (pendingAudioStart) {
+                        pendingAudioStart = false;
+                        playFinishFanfare();
+                        startChampionAmbience(false);
+                    }
+                }).catch(() => {});
+            }
             return audioCtx;
         }
 
         function playTone(freq, startOffset, duration, type = 'triangle', peak = 0.25) {
             if (!soundEnabled) return;
             const ctx = ensureAudio();
-            if (!ctx || !audioBus) return;
+            if (!ctx || !audioBus || ctx.state !== 'running') return;
             const t0 = ctx.currentTime + startOffset;
             const osc = ctx.createOscillator();
             const gain = audioCtx.createGain();
@@ -567,19 +577,23 @@
             if (!force && !bgmEnabled) return;
             const ctx = ensureAudio();
             if (!ctx || !audioBus) return;
+            if (ctx.state !== 'running') {
+                pendingAudioStart = true;
+                return;
+            }
             stopChampionAmbience(true);
 
             const now = ctx.currentTime;
             const padGain = ctx.createGain();
             padGain.gain.setValueAtTime(0.0001, now);
-            padGain.gain.exponentialRampToValueAtTime(0.11, now + 1.4);
+            padGain.gain.exponentialRampToValueAtTime(0.13, now + 1.1);
 
             const filter = ctx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(1150, now);
+            filter.frequency.setValueAtTime(1250, now);
             filter.Q.value = 0.8;
 
-            const freqs = [130.81, 196.0, 261.63, 329.63, 392.0]; // Cmaj9 open champion pad
+            const freqs = [130.81, 196.0, 261.63, 329.63, 392.0];
             const oscs = freqs.map((f, idx) => {
                 const osc = ctx.createOscillator();
                 osc.type = idx < 2 ? 'sine' : 'triangle';
@@ -594,18 +608,17 @@
             padGain.connect(audioBus);
             bgmNodes = { oscs, filter, padGain };
 
-            // Gentle shimmering arpeggio loop (no voice, pure champion vibe)
             const arpNotes = [523.25, 659.25, 783.99, 987.77, 1046.5, 783.99];
             let step = 0;
             const fireArp = () => {
-                if (!bgmNodes || document.hidden) return;
+                if (!bgmNodes || document.hidden || audioCtx.state !== 'running') return;
                 const t0 = ctx.currentTime;
                 const osc = ctx.createOscillator();
                 const g = ctx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(arpNotes[step % arpNotes.length], t0);
                 g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.05);
+                g.gain.exponentialRampToValueAtTime(0.08, t0 + 0.05);
                 g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.35);
                 osc.connect(g);
                 g.connect(audioBus);
@@ -620,6 +633,7 @@
         function stopChampionAmbience(instant = false) {
             clearInterval(bgmArpTimer);
             bgmArpTimer = null;
+            pendingAudioStart = false;
             if (!bgmNodes || !audioCtx) return;
             const { oscs, padGain } = bgmNodes;
             bgmNodes = null;
@@ -638,7 +652,10 @@
             soundEnabled = Boolean(enabled);
             document.getElementById('soundLabel').textContent = soundEnabled ? 'SOUND ON' : 'MUTED';
             try { localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off'); } catch (_) {}
-            if (soundEnabled) playSyncSound();
+            if (soundEnabled) {
+                ensureAudio();
+                playSyncSound();
+            }
         }
 
         function applyBgm(enabled) {
@@ -1023,7 +1040,36 @@
             if (!keepConfetti) stopContinuousConfetti();
         }
 
+        function applyDemoSnapshot() {
+            const demoData = {
+                summary: [
+                    { team: 'macan', avg_time_sec: 142 },
+                    { team: 'harimau', avg_time_sec: 158 },
+                    { team: 'ular', avg_time_sec: 171 },
+                    { team: 'buaya', avg_time_sec: 185 }
+                ],
+                zoneLogs: []
+            };
+            isCalculating = false;
+            standings = computeStandings(demoData);
+            logs = buildLogs(demoData, standings);
+            detectOvertakes(standings);
+            renderPodium();
+            renderFinishList();
+            renderLogs();
+            document.getElementById('finishModal').classList.add('is-open');
+            finalCelebratedOnce = true;
+            startContinuousConfetti();
+            pendingAudioStart = true;
+            playFinishFanfare();
+            startChampionAmbience(false);
+        }
+
         async function syncFromBackend(manual = false) {
+            if (DEMO_MODE) {
+                applyDemoSnapshot();
+                return;
+            }
             if (isSyncing) return;
             isSyncing = true;
             const btn = document.getElementById('syncBtn');
@@ -1048,6 +1094,7 @@
                     if (!finalCelebratedOnce) {
                         finalCelebratedOnce = true;
                         startContinuousConfetti();
+                        pendingAudioStart = true;
                         playFinishFanfare();
                         startChampionAmbience(false);
                     }
@@ -1067,6 +1114,18 @@
                 if (btn) { btn.classList.remove('is-loading'); btn.disabled = false; }
             }
         }
+
+        // Unlock audio on any first user interaction anywhere on the page
+        const unlockOnce = () => {
+            ensureAudio();
+            if (pendingAudioStart && bgmEnabled && !isCalculating) {
+                pendingAudioStart = false;
+                playFinishFanfare();
+                startChampionAmbience(false);
+            }
+        };
+        window.addEventListener('pointerdown', unlockOnce, { once: true });
+        window.addEventListener('keydown', unlockOnce, { once: true });
 
         document.getElementById('bgmBtn').addEventListener('click', () => applyBgm(!bgmEnabled));
         document.getElementById('replayBgmBtn').addEventListener('click', () => {
