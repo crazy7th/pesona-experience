@@ -251,6 +251,12 @@
             color: var(--pill-active-ink);
         }
 
+        .team-pill.active {
+            background: var(--team-accent, var(--pill-active-bg));
+            border-color: var(--team-accent, var(--pill-active-bg));
+            color: #ffffff;
+        }
+
         .log-row {
             display: grid;
             grid-template-columns: 88px 104px minmax(0, 1fr) auto;
@@ -345,32 +351,41 @@
 
         <!-- BOTTOM: POINT LOGS + SYNC -->
         <section class="surface-panel p-5 sm:p-6 flex flex-col gap-4">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div>
-                    <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:var(--muted)">Audit Trail
+            <div class="flex flex-col gap-3">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                        <div class="mono text-[10px] tracking-[.22em] uppercase" style="color:var(--muted)">Audit Trail
+                        </div>
+                        <h2 class="display text-base sm:text-lg font-extrabold mt-0.5">Point Logs</h2>
                     </div>
-                    <h2 class="display text-base sm:text-lg font-extrabold mt-0.5">Point Logs</h2>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="logSearch" type="search" placeholder="Filter zona, slot..."
+                            class="w-full sm:w-48 rounded-xl px-3.5 py-1.5 text-xs mono focus:outline-none"
+                            style="background:var(--input-bg);border:1px solid var(--pill-border);color:var(--ink)">
+                        <button id="syncBtn" type="button" class="btn-action primary">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                <path d="M3 3v5h5" />
+                                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                                <path d="M16 16h5v5" />
+                            </svg>
+                            <span>SYNC</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Log type filter">
-                        <button type="button" class="filter-pill active" data-type="ALL">All</button>
-                        <button type="button" class="filter-pill" data-type="ZONE">Zone</button>
-                        <button type="button" class="filter-pill" data-type="BONUS">Bonus</button>
-                    </div>
-                    <input id="logSearch" type="search" placeholder="Filter tim, zona, slot..."
-                        class="w-full sm:w-52 rounded-xl px-3.5 py-1.5 text-xs mono focus:outline-none"
-                        style="background:var(--input-bg);border:1px solid var(--pill-border);color:var(--ink)">
-                    <button id="syncBtn" type="button" class="btn-action primary">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                            <path d="M3 3v5h5" />
-                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                            <path d="M16 16h5v5" />
-                        </svg>
-                        <span>SYNC</span>
-                    </button>
+                <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Team filter">
+                    <button type="button" class="filter-pill team-pill active" data-team="ALL">All Teams</button>
+                    <button type="button" class="filter-pill team-pill" data-team="macan"
+                        style="--team-accent:#ef4444">Macan</button>
+                    <button type="button" class="filter-pill team-pill" data-team="harimau"
+                        style="--team-accent:#d97706">Harimau</button>
+                    <button type="button" class="filter-pill team-pill" data-team="ular"
+                        style="--team-accent:#2563eb">Ular</button>
+                    <button type="button" class="filter-pill team-pill" data-team="buaya"
+                        style="--team-accent:#059669">Buaya</button>
                 </div>
             </div>
 
@@ -397,7 +412,7 @@
         let logs = [];
         let previousRanks = {};
         let overtakes = [];
-        let activeType = 'ALL';
+        let activeTeam = 'ALL';
         let searchQuery = '';
         let isSyncing = false;
 
@@ -567,7 +582,7 @@
             const q = searchQuery.toLowerCase();
 
             const filtered = logs.filter(l => {
-                if (activeType !== 'ALL' && l.type !== activeType) return false;
+                if (activeTeam !== 'ALL' && l.team !== activeTeam) return false;
                 if (!q) return true;
                 return (
                     TEAM_META[l.team].name.toLowerCase().includes(q) ||
@@ -647,10 +662,10 @@
             applyTheme(cur === 'dark' ? 'light' : 'dark');
         });
 
-        document.querySelectorAll('[data-type]').forEach(btn => {
+        document.querySelectorAll('[data-team]').forEach(btn => {
             btn.addEventListener('click', () => {
-                activeType = btn.dataset.type;
-                document.querySelectorAll('[data-type]').forEach(b => b.classList.toggle('active', b === btn));
+                activeTeam = btn.dataset.team;
+                document.querySelectorAll('[data-team]').forEach(b => b.classList.toggle('active', b === btn));
                 renderLogs();
             });
         });
