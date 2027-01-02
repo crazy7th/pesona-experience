@@ -430,7 +430,6 @@
         function buildLogsFromSnapshot(snap) {
             const out = [];
             const zoneLogs = Array.isArray(snap && snap.zoneLogs) ? snap.zoneLogs : [];
-            const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
 
             zoneLogs.forEach((row, idx) => {
                 const team = normalizeTeam(row.team);
@@ -468,22 +467,6 @@
                 }
             });
 
-            summary.forEach((s, idx) => {
-                const team = normalizeTeam(s.team);
-                const winBonus = Number(s.avg_winner_bonus) || 0;
-                if (team && winBonus > 0) {
-                    out.push({
-                        id: `avg-win-${team}-${idx}`,
-                        type: 'BONUS',
-                        meta: 'AVG 20P',
-                        team,
-                        title: `${TEAM_META[team].name} Fastest Avg Bonus`,
-                        note: `Avg ${Number(s.avg_time_sec) || 0}s`,
-                        points: winBonus
-                    });
-                }
-            });
-
             return out.reverse();
         }
 
@@ -508,7 +491,7 @@
 
             derivedLogs.forEach(l => {
                 if (!map[l.team]) return;
-                if (l.type === 'BONUS' && !String(l.id).startsWith('avg-win-')) {
+                if (l.type === 'BONUS') {
                     map[l.team].bonusPoints += l.points;
                 }
             });
