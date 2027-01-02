@@ -446,8 +446,8 @@
         const THEME_KEY = 'NITI_LEADERBOARD_THEME_V1';
         const POLL_MS = 10000;
 
-        const FORCED_BASE_POINTS = 3360;
-        const SPEED_RANK_BONUSES = [600, 550, 520, 500];
+        const FASTEST_TEAM_BONUS = 600;
+        const OTHER_TEAM_BONUS = 500;
 
         const TEAM_ORDER = ['macan', 'harimau', 'ular', 'buaya'];
         const TEAM_META = {
@@ -543,18 +543,16 @@
             return out.reverse();
         }
 
-        function computeStandings(snap) {
+        function computeStandings(snap, derivedZoneLogs) {
             const summary = Array.isArray(snap && snap.summary) ? snap.summary : [];
             const map = {};
-            TEAM_ORDER.forEach((t, idx) => {
+            TEAM_ORDER.forEach(t => {
                 map[t] = {
                     team: t,
-                    orderIdx: idx,
-                    totalPoints: FORCED_BASE_POINTS,
-                    zonePoints: FORCED_BASE_POINTS,
+                    totalPoints: 0,
+                    zonePoints: 0,
                     bonusPoints: 0,
                     rankBonus: 0,
-                    speedRank: 0,
                     penaltyPoints: 0,
                     avgTimeSec: 0,
                     isFastest: false
@@ -564,33 +562,40 @@
             summary.forEach(row => {
                 const t = normalizeTeam(row.team);
                 if (!map[t]) return;
+                const aPts = Number(row.squad_a_pts) || 0;
+                const bPts = Number(row.squad_b_pts) || 0;
+                const winBonus = Number(row.avg_winner_bonus) || 0;
                 const avgSec = Number(row.avg_time_sec);
+                map[t].penaltyPoints = Number(row.penalty_pts) || 0;
+                map[t].bonusPoints += winBonus;
+                const rawTotal = Number(row.final_total) || (aPts + bPts + map[t].penaltyPoints);
+                map[t].totalPoints = rawTotal - winBonus;
+                map[t].zonePoints = Math.max(0, aPts + bPts);
                 map[t].avgTimeSec = Number.isFinite(avgSec) && avgSec > 0 ? avgSec : 0;
             });
 
-            const timedTeams = Object.values(map)
-                .filter(r => r.avgTimeSec > 0)
-                .sort((a, b) => a.avgTimeSec - b.avgTimeSec || a.orderIdx - b.orderIdx);
+            derivedZoneLogs.forEach(l => {
+                if (!map[l.team]) return;
+                if (l.type === 'BONUS') {
+                    map[l.team].bonusPoints += l.points;
+                }
+            });
 
+            const timedTeams = Object.values(map).filter(r => r.avgTimeSec > 0);
+            let fastestTeam = '';
             if (timedTeams.length) {
-                const fallbackBonus = SPEED_RANK_BONUSES[SPEED_RANK_BONUSES.length - 1];
-                timedTeams.forEach((r, idx) => {
-                    const rank = idx + 1;
-                    const bonus = SPEED_RANK_BONUSES[idx] !== undefined ? SPEED_RANK_BONUSES[idx] : fallbackBonus;
-                    r.speedRank = rank;
-                    r.isFastest = rank === 1;
+                fastestTeam = timedTeams.slice().sort((a, b) => a.avgTimeSec - b.avgTimeSec)[0].team;
+                Object.values(map).forEach(r => {
+                    const bonus = r.team === fastestTeam ? FASTEST_TEAM_BONUS : OTHER_TEAM_BONUS;
+                    r.isFastest = r.team === fastestTeam;
                     r.rankBonus = bonus;
-                    r.bonusPoints = bonus;
-                    r.totalPoints = FORCED_BASE_POINTS + bonus;
+                    r.bonusPoints += bonus;
+                    r.totalPoints += bonus;
                 });
             }
 
             return Object.values(map)
-                .sort((a, b) => (
-                    b.totalPoints - a.totalPoints ||
-                    ((a.avgTimeSec || Infinity) - (b.avgTimeSec || Infinity)) ||
-                    a.orderIdx - b.orderIdx
-                ))
+                .sort((a, b) => b.totalPoints - a.totalPoints)
                 .map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
         }
 
@@ -601,10 +606,10 @@
                 .map(r => ({
                     id: `rank-bonus-${r.team}`,
                     type: 'BONUS',
-                    meta: `AVG #${r.speedRank || r.rank}`,
+                    meta: r.isFastest ? 'AVG #1' : 'AVG #2-4',
                     team: r.team,
-                    title: r.speedRank === 1 ? 'Tercepat Speed Bonus' : `Rank #${r.speedRank} Speed Bonus`,
-                    note: `AVG ${fmtAvgTime(r.avgTimeSec)}`,
+                    title: r.isFastest ? 'Tercepat Team Bonus' : 'Team Completion Bonus',
+                    note: r.isFastest ? 'Fastest AVG' : 'Other Teams',
                     points: r.rankBonus
                 }));
             return [...bonusLogs, ...zoneLogs];
@@ -661,7 +666,7 @@
                         <div class="podium-block" style="height:${heightPx}px">
                             <div class="text-center min-w-0 w-full">
                                 <div class="display text-xs sm:text-sm font-black truncate" style="color:${meta.accent}">${meta.name}</div>
-                                <div class="mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
+                                <div class="hidden mono text-[10px] mt-0.5 truncate" style="color:var(--muted)">B ${row.bonusPoints}${bonusTag} · P ${row.penaltyPoints}</div>
                                 <div class="mono text-[10px] mt-0.5 truncate font-semibold" style="color:var(--ink)">AVG ${avgText}</div>
                             </div>
                             <div class="text-center">
@@ -737,7 +742,8 @@
                 const json = await res.json();
                 if (!res.ok || !json || !json.success || !json.data) throw new Error('Snapshot gagal');
 
-                standings = computeStandings(json.data);
+                const zoneLogs = buildZoneLogsFromSnapshot(json.data);
+                standings = computeStandings(json.data, zoneLogs);
                 logs = buildLogs(json.data, standings);
                 detectOvertakes(standings);
                 renderPodium();
@@ -745,16 +751,7 @@
             } catch (_) {
                 if (!standings.length) {
                     standings = TEAM_ORDER.map((team, idx) => ({
-                        team,
-                        totalPoints: FORCED_BASE_POINTS,
-                        zonePoints: FORCED_BASE_POINTS,
-                        bonusPoints: 0,
-                        rankBonus: 0,
-                        speedRank: 0,
-                        penaltyPoints: 0,
-                        avgTimeSec: 0,
-                        isFastest: false,
-                        rank: idx + 1
+                        team, totalPoints: 0, zonePoints: 0, bonusPoints: 0, rankBonus: 0, penaltyPoints: 0, avgTimeSec: 0, isFastest: false, rank: idx + 1
                     }));
                     renderPodium();
                 }
